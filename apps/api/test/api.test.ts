@@ -125,6 +125,17 @@ describe("answers and citations", () => {
     expect(model.calls).toHaveLength(0);
   });
 
+  it("doesn't let the previous question outrank a short new question", async () => {
+    const model = new FakeModel(({ sources }) => ({ status: "not_found", answer: "", citations: [] }));
+    const { app } = makeApp(model);
+    const agent = await signUp(app, "a@example.com");
+    await agent.post("/api/documents").attach("file", txt("Fees: the Business plan costs INR 1,45,000 per year."), "fees.txt");
+    await agent.post("/api/documents").attach("file", txt("Service levels: monthly uptime target is 99.9%."), "sla.txt");
+    await agent.post("/api/chat").send({ question: "How much does the Business plan cost per year?" });
+    await agent.post("/api/chat").send({ question: "What uptime is promised?" });
+    expect(model.calls.at(-1)!.sources[0].documentName).toBe("sla.txt");
+  });
+
   it("shows matching passages, not an answer, when no model is configured", async () => {
     const { app } = makeApp(undefined);
     const agent = await signUp(app, "a@example.com");

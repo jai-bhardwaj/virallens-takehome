@@ -175,12 +175,16 @@ export async function answerQuestion(
   const hasDocs = deps.db.prepare("SELECT 1 FROM documents WHERE user_id = ? LIMIT 1").get(userId);
   if (!hasDocs) return { status: "no_documents", content: MESSAGES.noDocuments, sources: [] };
 
-  // Short follow-ups ("and for premium?") lean on the previous question for retrieval.
+  // The question itself ranks first. Short follow-ups ("and for premium?") also
+  // search with the previous question, but those hits only fill remaining slots,
+  // so a short standalone question isn't pulled toward the previous topic.
+  let chunks = await retrieve(deps, userId, question, documentIds);
   const lastUser = [...history].reverse().find((t) => t.role === "user")?.content;
-  const words = question.trim().split(/\s+/).length;
-  const retrievalQuery = lastUser && words <= 6 ? `${question}\n${lastUser}` : question;
-
-  const chunks = await retrieve(deps, userId, retrievalQuery, documentIds);
+  if (lastUser && question.trim().split(/\s+/).length <= 6 && chunks.length < TOP_K) {
+    const extra = await retrieve(deps, userId, `${question}\n${lastUser}`, documentIds);
+    const seen = new Set(chunks.map((c) => c.chunkId));
+    chunks = [...chunks, ...extra.filter((c) => !seen.has(c.chunkId))].slice(0, TOP_K);
+  }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
   if (!deps.model) return { status: "no_model", content: MESSAGES.noModel, sources: related(chunks, 3) };
