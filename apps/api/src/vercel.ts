@@ -9,8 +9,10 @@
  * - before each request, the instance checks the Blob's ETag (a conditional GET,
  *   no download when nothing changed) and reloads the file if another instance
  *   wrote a newer copy;
- * - after each request that changes data, the file is uploaded with ifMatch on
- *   the ETag it was loaded from, so a write never silently overwrites a newer one;
+ * - a request that changes data gets its response only after the file is uploaded,
+ *   with ifMatch on the ETag it was loaded from, so the next request on any
+ *   instance sees the change and a write never silently overwrites a newer one;
+ * - work that outlives a request (the document summary) is awaited and saved too;
  * - requests are handled one at a time per instance, so a reload never swaps the
  *   database under a request that is still running.
  *
@@ -40,11 +42,12 @@ if (!snapshots) console.warn("BLOB_READ_WRITE_TOKEN is not set: data lives only 
 
 let state: { app: Express; db: DB; etag: string | null } | undefined;
 let queue: Promise<void> = Promise.resolve();
+const background: Promise<unknown>[] = [];
 
 function open(etag: string | null) {
   state?.db.close();
   const db = openDb(config.dataDir);
-  state = { db, etag, app: createApp({ db, config, model, embedder }) };
+  state = { db, etag, app: createApp({ db, config, model, embedder, background: (task) => background.push(task) }) };
 }
 
 /** Loads the newest database copy if the Blob changed since this instance last saw it. */
@@ -72,8 +75,9 @@ async function sync() {
   open(result.blob.etag);
 }
 
-async function save() {
-  if (!snapshots || !state) return;
+/** Uploads the database file. Returns false when another instance saved first, so this change was dropped. */
+async function save(): Promise<boolean> {
+  if (!snapshots || !state) return true;
   const bytes = fs.readFileSync(path.join(config.dataDir, "app.db"));
   try {
     const result = await put(BLOB_PATH, bytes, {
@@ -84,14 +88,35 @@ async function save() {
       ...(state.etag ? { ifMatch: state.etag } : {}),
     });
     state.etag = result.etag;
+    return true;
   } catch (err) {
-    if (err instanceof BlobPreconditionFailedError) {
-      console.error("Another instance saved first; this change was dropped. Reloading.");
-      state.etag = "stale";
-      return;
-    }
-    throw err;
+    if (!(err instanceof BlobPreconditionFailedError)) console.error("Saving the database copy failed:", err);
+    state.etag = "stale";
+    return false;
   }
+}
+
+const CONFLICT_BODY = JSON.stringify({ error: "Another change was saved at the same moment. Please try again." });
+
+/**
+ * Holds back the end of a successful write's response until the database copy is saved.
+ * Without this, the browser's next request can reach another instance before the
+ * upload finishes and read the old data.
+ */
+function respondAfterSave(res: ServerResponse) {
+  const end = res.end.bind(res) as (...args: unknown[]) => ServerResponse;
+  const held = (...args: unknown[]) => {
+    const saved = res.statusCode < 400 ? save() : Promise.resolve(true);
+    void saved.then((ok) => {
+      if (ok || res.headersSent) return end(...args);
+      res.statusCode = 503;
+      res.removeHeader("content-length");
+      res.setHeader("content-type", "application/json; charset=utf-8");
+      return end(CONFLICT_BODY);
+    });
+    return res;
+  };
+  res.end = held as ServerResponse["end"];
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -100,10 +125,14 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     res.on("finish", resolve);
     res.on("close", resolve);
   });
+  const mutating = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
+  if (mutating) respondAfterSave(res);
   state!.app(req, res);
   await finished;
-  const mutating = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
-  if (mutating && res.statusCode < 400) await save();
+  if (background.length) {
+    await Promise.allSettled(background.splice(0));
+    await save();
+  }
 }
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {

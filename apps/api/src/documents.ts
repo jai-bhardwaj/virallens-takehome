@@ -36,6 +36,8 @@ export interface IngestDeps {
   db: DB;
   embedder?: Embedder;
   model?: AnswerModel;
+  /** Receives work that outlives the request, so a host can wait for it before it saves or shuts down. */
+  background?: (task: Promise<unknown>) => void;
 }
 
 const docRowSchema = z.object({ id: z.string(), name: z.string(), current_version: z.number() });
@@ -140,7 +142,10 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
     return { documentId, version, replaced: !!existing };
   });
 
-  if (deps.model) void summarize(deps, result.documentId, result.version, filename, fullText);
+  if (deps.model) {
+    const task = summarize(deps, result.documentId, result.version, filename, fullText);
+    deps.background?.(task);
+  }
   return { ...result, warnings };
 }
 

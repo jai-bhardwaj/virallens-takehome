@@ -14,7 +14,11 @@ const EXAMPLES = [
   "Where should invoices be sent?",
 ];
 
-const SAMPLES = ["northwind-msa.pdf", "vendor-onboarding-notes.txt"];
+const SAMPLES = [
+  { file: "northwind-msa.pdf", as: "northwind-msa.pdf" },
+  { file: "vendor-onboarding-notes.txt", as: "vendor-onboarding-notes.txt" },
+];
+const SAMPLE_REVISION = { file: "northwind-msa-revision-2.pdf", as: "northwind-msa.pdf" };
 
 const THINKING = ["Searching your documents", "Writing an answer from the best passages", "Checking every quote against the source"];
 
@@ -200,12 +204,12 @@ export default function Home() {
     setUploading(false);
   }
 
-  async function loadSamples() {
+  async function loadSamples(samples: { file: string; as: string }[]) {
     try {
       const files = await Promise.all(
-        SAMPLES.map(async (name) => {
-          const res = await fetch(`/samples/${name}`);
-          return new File([await res.blob()], name, { type: res.headers.get("content-type") ?? "" });
+        samples.map(async (s) => {
+          const res = await fetch(`/samples/${s.file}`);
+          return new File([await res.blob()], s.as, { type: res.headers.get("content-type") ?? "" });
         }),
       );
       await upload(files);
@@ -292,6 +296,7 @@ export default function Home() {
     );
   }
 
+  const sampleContract = documents.find((d) => d.name === SAMPLE_REVISION.as && d.currentVersion === 1);
   const scopeNames = documents.filter((d) => selected.has(d.id)).map((d) => d.name);
   const accept = features.fileTypes.join(",");
 
@@ -411,7 +416,7 @@ export default function Home() {
                     <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading} className="btn-primary">
                       Upload a document
                     </button>
-                    <button type="button" onClick={() => void loadSamples()} disabled={uploading} className="btn-secondary">
+                    <button type="button" onClick={() => void loadSamples(SAMPLES)} disabled={uploading} className="btn-secondary">
                       {uploading && <Spinner />}
                       Try with sample documents
                     </button>
@@ -441,6 +446,20 @@ export default function Home() {
                       </button>
                     ))}
                   </div>
+                  {sampleContract && (
+                    <p className="mt-6 text-xs text-slate-500">
+                      Want to see versions?{" "}
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => void loadSamples([SAMPLE_REVISION])}
+                        className="font-medium text-indigo-600 hover:underline disabled:opacity-50"
+                      >
+                        Upload revision 2 of the contract
+                      </button>{" "}
+                      and answers switch to it.
+                    </p>
+                  )}
                 </div>
               )}
 

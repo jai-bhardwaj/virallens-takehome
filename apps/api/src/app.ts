@@ -22,6 +22,7 @@ export interface AppDeps {
   config: Config;
   model?: AnswerModel;
   embedder?: Embedder;
+  background?: (task: Promise<unknown>) => void;
 }
 
 const credentials = z.object({
