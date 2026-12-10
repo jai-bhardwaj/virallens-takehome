@@ -1,0 +1,212 @@
+import type { DB } from "./db.js";
+import type { Embedder } from "./embeddings.js";
+import { ModelRefusedError, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
+import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
+
+export const TOP_K = 8;
+const MIN_VECTOR_SCORE = 0.35;
+
+export interface RetrievedChunk {
+  chunkId: string;
+  documentId: string;
+  documentName: string;
+  version: number;
+  pageStart: number;
+  pageEnd: number;
+  text: string;
+}
+
+export interface StoredSource {
+  n: number;
+  kind: "cited" | "related";
+  documentId: string;
+  documentName: string;
+  version: number;
+  pageStart: number;
+  pageEnd: number;
+  quotes: string[];
+  excerpt: string;
+}
+
+export type AnswerStatus = "answered" | "partial" | "not_found" | "unverified" | "no_model" | "no_documents" | "error";
+
+export interface RagResult {
+  status: AnswerStatus;
+  content: string;
+  sources: StoredSource[];
+}
+
+export interface RagDeps {
+  db: DB;
+  model?: AnswerModel;
+  embedder?: Embedder;
+}
+
+export async function retrieve(deps: RagDeps, userId: string, query: string, documentIds?: string[]): Promise<RetrievedChunk[]> {
+  const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds)];
+  if (deps.embedder) {
+    try {
+      const [q] = await deps.embedder.embed([query], "query");
+      lists.push(vectorSearch(deps.db, userId, q, documentIds).filter((h) => h.score >= MIN_VECTOR_SCORE));
+    } catch (err) {
+      console.warn("Query embedding failed; using keyword search only.", (err as Error).message);
+    }
+  }
+  const top = fuse(lists).slice(0, TOP_K);
+  if (top.length === 0) return [];
+  const rows = deps.db
+    .prepare(
+      `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
+              c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
+       FROM chunks c JOIN documents d ON d.id = c.document_id
+       WHERE c.user_id = ? AND c.id IN (${top.map(() => "?").join(",")})`,
+    )
+    .all(userId, ...top.map((h) => h.chunkId)) as unknown as RetrievedChunk[];
+  const byId = new Map(rows.map((r) => [r.chunkId, r]));
+  return top.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
+}
+
+/** Lowercases and flattens whitespace, quotes and table pipes so a faithful quote still matches. */
+export function normalizeForMatch(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/[\s|]+/g, " ")
+    .trim();
+}
+
+const pagesLabel = (c: { pageStart: number; pageEnd: number }) =>
+  c.pageStart === c.pageEnd ? `${c.pageStart}` : `${c.pageStart}-${c.pageEnd}`;
+
+const excerpt = (text: string, max = 700) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+function related(chunks: RetrievedChunk[], count: number): StoredSource[] {
+  return chunks.slice(0, count).map((c, i) => ({
+    n: i + 1,
+    kind: "related",
+    documentId: c.documentId,
+    documentName: c.documentName,
+    version: c.version,
+    pageStart: c.pageStart,
+    pageEnd: c.pageEnd,
+    quotes: [],
+    excerpt: excerpt(c.text),
+  }));
+}
+
+/**
+ * The core safety check. The model must back every claim with a quote copied
+ * from a source. We keep only citations whose quote really appears in that
+ * source, renumber them [1], [2]… in order of use, and strip any marker that
+ * points at a source with no verified quote. No verified quote, no answer.
+ */
+export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, RetrievedChunk>): {
+  content: string;
+  sources: StoredSource[];
+  verified: boolean;
+} {
+  const quotesByLabel = new Map<string, string[]>();
+  for (const c of modelAnswer.citations) {
+    const label = String(c.source ?? "").trim().replace(/^\[|\]$/g, "").toUpperCase();
+    const chunk = labelled.get(label);
+    const quote = String(c.quote ?? "").trim();
+    if (!chunk || normalizeForMatch(quote).length < 3) continue;
+    if (!normalizeForMatch(chunk.text).includes(normalizeForMatch(quote))) continue;
+    const list = quotesByLabel.get(label) ?? [];
+    if (!list.includes(quote)) list.push(quote);
+    quotesByLabel.set(label, list);
+  }
+
+  const order: string[] = [];
+  const content = modelAnswer.answer
+    .replace(/\[(S\d+(?:\s*,\s*S\d+)*)\]/gi, (_m, inner: string) => {
+      const kept = inner
+        .split(",")
+        .map((l) => l.trim().toUpperCase())
+        .filter((l) => quotesByLabel.has(l))
+        .map((l) => {
+          if (!order.includes(l)) order.push(l);
+          return `[${order.indexOf(l) + 1}]`;
+        });
+      return kept.join("");
+    })
+    .replace(/[ \t]+([.,;:])/g, "$1")
+    .trim();
+
+  // Verified quotes whose label the prose forgot to mark still count as sources.
+  for (const label of quotesByLabel.keys()) if (!order.includes(label)) order.push(label);
+
+  const sources: StoredSource[] = order.map((label, i) => {
+    const c = labelled.get(label)!;
+    return {
+      n: i + 1,
+      kind: "cited",
+      documentId: c.documentId,
+      documentName: c.documentName,
+      version: c.version,
+      pageStart: c.pageStart,
+      pageEnd: c.pageEnd,
+      quotes: quotesByLabel.get(label)!,
+      excerpt: excerpt(c.text),
+    };
+  });
+  return { content, sources, verified: sources.length > 0 };
+}
+
+export const MESSAGES = {
+  noDocuments: "You haven't uploaded any documents yet. Upload a PDF, Word, text or CSV file and ask again.",
+  notFound: "I couldn't find this in your documents, so I won't guess.",
+  unverified:
+    "I couldn't verify an answer to this against your documents, so I'm not showing one. The closest passages are below if you want to check them yourself.",
+  noModel:
+    "No AI model is configured on this server, so I can't write an answer. These are the passages from your documents that best match your question:",
+  refused: "I can't answer this one. The closest passages from your documents are below.",
+};
+
+export async function answerQuestion(
+  deps: RagDeps,
+  userId: string,
+  question: string,
+  history: Turn[],
+  documentIds?: string[],
+): Promise<RagResult> {
+  const hasDocs = deps.db.prepare("SELECT 1 FROM documents WHERE user_id = ? LIMIT 1").get(userId);
+  if (!hasDocs) return { status: "no_documents", content: MESSAGES.noDocuments, sources: [] };
+
+  // Short follow-ups ("and for premium?") lean on the previous question for retrieval.
+  const lastUser = [...history].reverse().find((t) => t.role === "user")?.content;
+  const words = question.trim().split(/\s+/).length;
+  const retrievalQuery = lastUser && words <= 6 ? `${question}\n${lastUser}` : question;
+
+  const chunks = await retrieve(deps, userId, retrievalQuery, documentIds);
+  if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
+
+  if (!deps.model) return { status: "no_model", content: MESSAGES.noModel, sources: related(chunks, 3) };
+
+  const labelled = new Map<string, RetrievedChunk>();
+  const sources: SourceForModel[] = chunks.map((c, i) => {
+    const label = `S${i + 1}`;
+    labelled.set(label, c);
+    return { label, documentName: c.documentName, version: c.version, pages: pagesLabel(c), text: c.text };
+  });
+
+  let modelAnswer: ModelAnswer;
+  try {
+    modelAnswer = await deps.model.answer({ question, history, sources });
+  } catch (err) {
+    if (err instanceof ModelRefusedError) {
+      return { status: "unverified", content: MESSAGES.refused, sources: related(chunks, 3) };
+    }
+    throw err;
+  }
+
+  if (modelAnswer.status === "not_found") return { status: "not_found", content: MESSAGES.notFound, sources: [] };
+
+  const verified = verifyAnswer(modelAnswer, labelled);
+  if (!verified.verified || !verified.content) {
+    return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3) };
+  }
+  return { status: modelAnswer.status, content: verified.content, sources: verified.sources };
+}
