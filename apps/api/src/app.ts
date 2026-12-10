@@ -61,7 +61,7 @@ export function createApp(deps: AppDeps) {
       .max(limits.maxQuestionChars, `Questions can be up to ${limits.maxQuestionChars} characters. Shorten it and ask again.`),
     documentIds: z.array(z.string().uuid()).max(1000).optional(),
     /** Ask only this folder's documents (narrowed further by documentIds when both are sent). */
-    folderId: z.string().uuid().nullable().optional(),
+    folderId: z.string().uuid("That isn't a valid folder id.").nullable().optional(),
   }).strict();
   const app = express();
   app.disable("x-powered-by");

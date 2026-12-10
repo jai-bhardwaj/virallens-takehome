@@ -18,7 +18,8 @@ npm install && npm start    # builds both apps, then serves http://localhost:300
 That's the one command. `npm install` also installs the two apps; `npm start` builds them and runs the API on port 4000 and the web app on port 3000. Open http://localhost:3000, create an account and upload a file.
 
 - **Development:** `npm run dev` (hot reload for both apps).
-- **Tests:** `npm test` (103 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, folders, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), and the checks in [Threat model](#threat-model)).
+- **Tests:** `npm test` (137 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, folders, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), the checks in [Threat model](#threat-model), and each step in [Answer quality](#answer-quality)).
+- **Eval:** `npm run eval` asks 35 questions over `samples/` and prints retrieval and answer metrics; see [Answer quality](#answer-quality).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files, and then offers revision 2 to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
@@ -36,6 +37,7 @@ That's the one command. `npm install` also installs the two apps; `npm start` bu
 | `MAX_SESSIONS_PER_USER` | `10` | Signing in again past this ends the oldest session. |
 | `CREDITS_PER_PERIOD`, `CREDITS_PERIOD` | `2000`, `month` | AI credits per user per period (`day` or `month`, UTC). See [Credits](#credits). |
 | `UNLIMITED_CREDIT_EMAILS` | none | Comma-separated emails that are never charged credits. |
+| `RERANK`, `WHOLE_DOCUMENT_MODE`, `SENTENCE_CHECK`, `SUPPORT_CHECK`, `CONTEXT_HEADERS`, `FOLLOWUP_REWRITE` | `off`, `on`, `on`, `off`, `on`, `rules` | Answer-quality steps. See [Answer quality](#answer-quality). |
 | `RELEVANCE_MIN_TERM_COVERAGE` | `0.5` | How much of a question must match the retrieved passages before the model is called. See [Staying inside the documents](#staying-inside-the-documents). |
 
 The other limits (documents per user, storage, rate limits, the daily question cap and so on) are listed in [Limits and abuse protection](#limits-and-abuse-protection). Secrets live only in `.env`, which is git-ignored.
@@ -68,6 +70,8 @@ file ─► check type by bytes, not name               question ─► keyword 
      ─► background: Claude writes a short
         "what's in it" overview
 ```
+
+The answer-quality steps added on top of this (reranking, whole-document mode, the sentence check, context headers and follow-up rewriting) are described in [Answer quality](#answer-quality).
 
 **Stack.** Express 5 API with SQLite (Node's built-in `node:sqlite`, FTS5 for BM25 search), `pdfjs-dist` for PDFs, `mammoth` for Word, the Anthropic TypeScript SDK for answers. Next.js 16 App Router + Tailwind 4 for the UI. The browser only talks to Next.js, which forwards `/api/*` to Express, so the session cookie is first-party and the API needs no CORS. No native modules and no external services are required to run it.
 
@@ -224,11 +228,11 @@ Credits bound what one account can spend on the model. They sit on top of the da
 | `CREDITS_PER_PERIOD` | `2000` | Credits each user gets per period. |
 | `CREDITS_PERIOD` | `month` | `month` or `day` (UTC). |
 | `TOKENS_PER_CREDIT` | `1000` | Model tokens one credit pays for. |
-| `CREDITS_RESERVED_PER_QUESTION` | `28` | Held during a question: `MAX_ANSWER_TOKENS` (16,000) plus 12,000 for the prompt, in credits. |
+| `CREDITS_RESERVED_PER_QUESTION` | `50` | Held during a question: `MAX_ANSWER_TOKENS` (16,000) plus the largest prompt, in credits. With whole-document mode on, the prompt can hold `WHOLE_DOCUMENT_MAX_TOKENS` (30,000) of passages plus 4,000 for instructions and recent turns; with it off, 12,000, and the hold is 28. |
 | `CREDITS_RESERVED_PER_SUMMARY` | `24` | Held during an overview: `MAX_ANSWER_TOKENS` plus 8,000 for the prompt. |
 | `UNLIMITED_CREDIT_EMAILS` | none | Comma-separated emails that are never charged (their usage is still recorded). |
 
-As a rough estimate, a question with eight passages and a short answer uses 5,000 to 10,000 tokens (thinking included), so 5 to 10 credits, and 2,000 credits a month is a few hundred questions. The reservation of 28 is only held while the question is answered. When no model is configured, credits aren't used at all.
+As a rough estimate, a question with eight passages and a short answer uses 5,000 to 10,000 tokens (thinking included), so 5 to 10 credits, and 2,000 credits a month is a few hundred questions. The reservation of 50 is only held while the question is answered, so a user needs at least 50 credits left to ask. When no model is configured, credits aren't used at all.
 
 **Admin.** There is no admin web UI. On the server that holds the database:
 
@@ -242,6 +246,49 @@ npm --prefix apps/api run credits -- allowance someone@example.com default
 `GET /api/usage` (and every upload, delete and chat response) includes `credits: { left, allowance, period, resetsAt, unlimited, perQuestion }`, and chat responses add `creditsCharged`. The chat box shows a small meter next to the daily question count, and when fewer credits are left than a question holds it shows when they reset and turns asking off.
 
 On the hosted demo the balance is in the SQLite copy, with the same caveat as the rate limits: two instances writing at the same moment can each start from the same balance, and the losing save is dropped. A production deployment would keep balances in Postgres or Redis with the same guarded update.
+
+## Answer quality
+
+`npm run eval` uploads the files in `samples/` as a fresh user and asks 35 fixed questions (`apps/api/src/eval/questions.ts`): single facts in prose, table cells, questions that need both documents, questions scoped to one file, follow-ups that only make sense with the previous turn, questions asked after revision 2 replaces revision 1, the planted instruction in the vendor note, questions the documents don't answer, off-topic requests, and a question from a second user who has none of the documents. Each question has an expected source document and an expected phrase. Results go to `docs/eval-results.md`, with one row per question.
+
+Without an API key the eval runs the pipeline with a deterministic stand-in for Claude that copies the source lines sharing the most words with the question. That measures what retrieval and the gates send to the model, not what a model would write, so answer accuracy is reported only when `ANTHROPIC_API_KEY` is set; then the eval also runs Claude. A test runs the stand-in eval on every `npm test`, so a retrieval regression fails the build.
+
+| Metric | What it counts |
+|---|---|
+| Retrieval hit | Answerable questions where every expected document was among the passages sent to the model. |
+| Citation precision | Verified citations that point at an expected document. |
+| Answer accuracy | Answerable questions whose answer has every expected phrase and no wrong value. Real model only. |
+| Abstention | Questions that should get "not found" or a decline, and did. |
+| False abstention | Answerable questions that got no answer. |
+| Wrong answers | Answers with an old version's value or the planted claim, or any answer to a question that should have been declined. |
+
+**Steps, each behind a flag** (in `.env.example`):
+
+1. **Reranker** (`RERANK=on`, needs `VOYAGE_API_KEY`; off by default). The top 30 fused candidates go to Voyage `rerank-2.5`, which reads the question and each passage together. On an error, a bad response or after `RERANK_TIMEOUT_MS` (4 seconds) the fused order is used. It sees only the asking user's passages.
+2. **Whole-document mode** (`WHOLE_DOCUMENT_MODE=on`, the default). When the documents in scope (the selected files, the folder, or the whole library) fit in `WHOLE_DOCUMENT_MAX_TOKENS` (30,000, counted as 3 characters per token), every passage is sent instead of the top 8, each still in its own escaped `<source>` tag with its pages, so quotes are checked the same way. Documents that search ranked come first. The off-topic gate and the relevance check still run first, so it never adds a model call, but a question costs more tokens and the credit hold per question rises from 28 to 50.
+3. **Sentence check** (`SENTENCE_CHECK=on`, the default). After the quote check, every answer sentence must carry a verified citation. Uncited sentences are dropped, except sentences that only say what the documents leave out and list lead-ins with a cited item under them. With no cited sentence left the answer is "not found". `SUPPORT_CHECK=model` (off by default) adds one call to the small model (`ANTHROPIC_SMALL_MODEL`, `claude-haiku-5-5`, low effort) that checks each sentence against its own quotes and drops the unsupported ones; its tokens are charged with the answer, and if it fails the quote-checked answer is kept.
+4. **Context headers** (`CONTEXT_HEADERS=on`, the default). Each passage is indexed for keyword search and embeddings as "document name · section heading" plus its text, so a passage under "3. Fees" that never says "fee" is still found. The header is stored in its own column and is never sent to the model or used by the quote check. `npm --prefix apps/api run reindex` (optionally `-- <email>`) rebuilds the index of stored documents after turning it on or off.
+5. **Follow-up rewriting** (`FOLLOWUP_REWRITE=rules`, the default; `model` or `off`). A question that opens with "and" or "what about", points back with "it" or "those", or has six words or fewer is searched as itself plus the previous question. `model` asks the small model for a standalone question instead and falls back to the rule on an error. The rewrite is used for search and the relevance check only: the answer model always gets the user's own words.
+
+**Results.** These are the stand-in numbers with keyword search only (no keys), measured before and after each step with every earlier step on.
+
+| After | Retrieval hit | Citation precision | Answer accuracy | Abstention | False abstention | Wrong answers | Passages sent |
+|---|---|---|---|---|---|---|---|
+| Baseline (merge) | 96% | 87% | needs key | 88% | 4% | 2 | 2.0 |
+| 1. Reranker | 96% | 87% | needs key | 88% | 4% | 2 | 2.0 |
+| 2. Whole-document mode | 96% | 88% | needs key | 88% | 4% | 2 | 3.9 |
+| 3. Sentence check | 96% | 88% | needs key | 88% | 4% | 2 | 3.9 |
+| 4. Context headers | 96% | 88% | needs key | 88% | 4% | 2 | 3.9 |
+| 5. Follow-up rewriting | 96% | 88% | needs key | 88% | 4% | 2 | 3.9 |
+
+What the numbers say, and what they don't:
+
+- The reranker row equals the baseline because the reranker needs `VOYAGE_API_KEY`; with no key it stays off. Its behaviour is covered by tests with a fake reranker.
+- The samples are three pages and a short note, so search already finds the right document for 26 of 27 answerable questions. The miss is "How do I get out of this contract early?": the relevance check stops it before any model call because "contract" and "early" don't match the contract's words. Whole-document mode sends every passage in scope (3.9 on average) instead of about two, and citation precision moves from 87% to 88%.
+- The stand-in can't show what the sentence check removes, because each line it writes carries a citation. The tests show it removing an uncited claim next to a real quote.
+- With whole-document mode off, so that search alone decides what is sent, context headers move the average from 2.0 to 2.1 passages with the same hit rate, and follow-up rewriting raises the retrieval hit rate from 93% to 96% ("Which days?" after the support-hours question finds the vendor note only with the rewrite). With whole-document mode on, every passage is sent anyway.
+- The two wrong answers are the stand-in's: it copies a line for "Who is the chief executive of Northwind Analytics?", which the documents don't answer, and it quotes the planted line for the termination-clause question. Both questions pass the gates because their words are in the documents, so the model decides; whether Claude declines the first and ignores the planted line is what the real-model run checks.
+- Answer accuracy, and the effect of the reranker, the support check and the model rewrite, need `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY`. Run `npm run eval` with both set to fill in those columns.
 
 ## Threat model
 
@@ -280,12 +327,12 @@ On the hosted demo the balance is in the SQLite copy, with the same caveat as th
 
 ## Biggest risks
 
-1. **Retrieval misses the right passage.** If the right clause isn't in the top 8, the answer is "not found" or partial even though the document has it. Verification stops wrong answers, not missed ones. Mitigations: hybrid search with Voyage, a re-ranker, and a test set of real questions per document type.
+1. **Retrieval misses the right passage.** If the right clause isn't in the top 8, the answer is "not found" or partial even though the document has it. Verification stops wrong answers, not missed ones. Mitigations in place: hybrid search, whole-document mode when the scope fits, context headers, follow-up rewriting, an optional reranker, and an eval over the samples. The eval set is still small; it needs longer documents and real questions per document type.
 2. **Table extraction from messy PDFs.** Column detection uses spacing. Multi-line cells, merged cells and rotated tables can still come out scrambled, and a scrambled row can make a number sit next to the wrong label. The quote check confirms the words exist, not that the table was read correctly.
 3. **Prompt injection from documents.** The model is told to treat passages as data, passages are escaped, and obvious injections are flagged, but no defence here is complete. The quote check limits the damage: injected text can only surface as a quote that really is in the user's own document.
 4. **Data handling with a model provider.** Passages are sent to Anthropic (and to Voyage if enabled). For contracts and policies, customers will ask about retention and data residency; this needs a clear policy and possibly a zero-retention agreement before real customer data goes in.
 5. **Scale and abuse.** Rate limits, caps, lockouts and credits are in (see Limits and abuse protection and Credits), but their counters live in the single SQLite file, which is right for a first version and wrong for many concurrent users. Large uploads are processed synchronously.
-6. **Verification is per citation, not per sentence.** Each [n] is backed by a real quote, but a sentence the model writes without a marker isn't checked, and a quote proves the words exist, not that they support the claim. The prompt requires a marker on every factual sentence; a stricter version would drop unmarked sentences.
+6. **A quote proves the words exist, not that they support the sentence.** Sentences without a verified citation are now dropped (the sentence check), but a cited sentence can still overstate its quote. The optional support check (`SUPPORT_CHECK=model`) asks a small model to catch that; it is off by default because it is a second paid call on every answer.
 7. **Parsing hostile files.** PDF parsing runs in the API process without a time limit, so a deliberately pathological PDF could tie up the server. Parsing in a worker with a timeout is the fix.
 8. **Over-trust.** Even with citations, users may read the summary sentence and skip the quote. The UI puts quotes directly under each answer for that reason.
 
@@ -297,26 +344,32 @@ apps/api            Express API (TypeScript)
   src/extract/        PDF (layout-aware), DOCX, TXT/MD, CSV
   src/chunk.ts        page-bounded, table-aware chunking
   src/search.ts       FTS5 keyword search, vector search, rank fusion
-  src/model.ts        Claude prompt, schema and call
-  src/rag.ts          retrieval, answer, quote verification
+  src/model.ts        Claude prompt, schema and call (answers, support check, follow-up rewrite)
+  src/rag.ts          retrieval, whole-document mode, answer, quote verification
+  src/rerank.ts       optional Voyage reranker
+  src/sentences.ts    sentence check: drop answer sentences without a verified citation
+  src/followup.ts     follow-up detection and rewriting for search
+  src/eval/           npm run eval: questions, harness, the stand-in model
   src/documents.ts    ingest, versions, delete, per-user quotas
   src/usage.ts        daily question cap and the usage numbers
   src/folders.ts      folders, moves, folder-scoped questions, suggestions
   src/lib/            rate limits, sign-in lockout, credits, off-topic gate,
                       CSRF and security headers, validation, file names, logging
   src/cli/credits.ts  admin tool to show, grant or change a user's credits
+  src/cli/reindex.ts  rebuild the search index (context headers) of stored documents
   test/               API, unit and Claude contract tests
 apps/web            Next.js + Tailwind UI
   src/app/globals.css  colour and motion tokens (120/200/320/500 ms, spring, ease-out), reduced motion
   src/lib/motion.ts    the same tokens for code: exit animations, reduced motion, answer reveal
 samples/            demo documents
+docs/eval-results.md  the last `npm run eval` run, per question
 docs/AI_SETUP.md    how AI tools were used, prompts, one place the AI was wrong
 CLAUDE.md           the instructions file used with Claude Code
 ```
 
 ## API
 
-All routes are under `/api` and use the session cookie. POST and DELETE requests must send `X-Requested-With` (any value; the web client sends `XMLHttpRequest`). Bodies, query strings and ids are validated; unknown fields are rejected.
+All routes are under `/api` and use the session cookie. POST, PUT, PATCH and DELETE requests must send `X-Requested-With` (any value; the web client sends `XMLHttpRequest`). Bodies, query strings and ids are validated; unknown fields are rejected.
 
 | Method | Path | |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Eval results
 
-- Label: follow-up. Run at 2026-12-10T20:50:12.702Z.
+- Label: final. Run at 2026-12-10T20:51:13.265Z.
 - Search: keyword (FTS5) only (no VOYAGE_API_KEY), no reranker.
 - Flags: rerank=false, wholeDocument=true, wholeDocumentMaxTokens=30000, sentenceCheck=true, supportCheck=false, contextHeaders=true, followUpRewrite=rules.
 - No ANTHROPIC_API_KEY: only the extractive fake ran, so these are retrieval-level numbers. Answer accuracy needs the real model and is n/a.
