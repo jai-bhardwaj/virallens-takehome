@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { CheckIcon, Logo, Spinner } from "./ui";
+
+const POINTS = [
+  { title: "Cited or nothing.", body: "Every quote is checked against your file before you see it. If the documents don't say, you are told so." },
+  { title: "Private by default.", body: "Your files and chat are visible only to your account. Delete means the text, the search index and old answers go too." },
+  { title: "Always the latest version.", body: "Upload a file with the same name and answers switch to the new version." },
+];
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -30,56 +37,89 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <main className="flex min-h-full items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">Ask Your Docs</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Upload your documents and ask questions. Every answer shows the exact passage it came from.
-        </p>
-        <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-medium">{isSignup ? "Create your account" : "Sign in"}</h2>
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Email</span>
-            <input
-              type="email"
-              name="email"
-              required
-              autoComplete="email"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Password</span>
-            <input
-              type="password"
-              name="password"
-              required
-              minLength={8}
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            />
-            {isSignup && <span className="mt-1 block text-xs text-slate-500">At least 8 characters.</span>}
-          </label>
-          {error && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-600">
-          {isSignup ? "Already have an account? " : "New here? "}
-          <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-indigo-600 hover:underline">
-            {isSignup ? "Sign in" : "Create an account"}
-          </Link>
-        </p>
-      </div>
+    <main className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
+      <section className="hidden flex-col justify-between bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 p-12 text-white lg:flex">
+        <div className="flex items-center gap-2.5 text-lg font-semibold">
+          <span className="rounded-lg bg-white/15 p-0.5">
+            <Logo size={30} />
+          </span>
+          Ask Your Docs
+        </div>
+        <div className="max-w-md">
+          <h2 className="text-3xl font-semibold leading-tight tracking-tight">
+            Answers from your documents, with the exact passage to prove it.
+          </h2>
+          <ul className="mt-8 space-y-4 text-sm text-indigo-50">
+            {POINTS.map((p) => (
+              <li key={p.title} className="flex gap-3">
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20">
+                  <CheckIcon />
+                </span>
+                <span>
+                  <span className="font-medium text-white">{p.title}</span> {p.body}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs text-indigo-200">PDF, Word, TXT, Markdown and CSV.</p>
+      </section>
+
+      <section className="flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <Logo />
+            <span className="text-lg font-semibold tracking-tight">Ask Your Docs</span>
+          </div>
+          <p className="mt-2 text-sm text-slate-600 lg:hidden">
+            Ask questions about your documents. Every answer shows the exact passage it came from.
+          </p>
+          <h1 className="mt-8 text-2xl font-semibold tracking-tight lg:mt-0">
+            {isSignup ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {isSignup ? "It takes ten seconds. Your files stay private to you." : "Sign in to your documents and chat."}
+          </p>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">Email</span>
+              <input type="email" name="email" required autoComplete="email" autoFocus className="field" />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">Password</span>
+              <input
+                type="password"
+                name="password"
+                required
+                minLength={8}
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                aria-describedby={isSignup ? "password-hint" : undefined}
+                className="field"
+              />
+              {isSignup && (
+                <span id="password-hint" className="mt-1 block text-xs text-slate-500">
+                  At least 8 characters.
+                </span>
+              )}
+            </label>
+            {error && (
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </p>
+            )}
+            <button type="submit" disabled={busy} className="btn-primary w-full">
+              {busy && <Spinner />}
+              {busy ? (isSignup ? "Creating account" : "Signing in") : isSignup ? "Create account" : "Sign in"}
+            </button>
+          </form>
+          <p className="mt-6 text-center text-sm text-slate-600">
+            {isSignup ? "Already have an account? " : "New here? "}
+            <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-indigo-600 hover:underline">
+              {isSignup ? "Sign in" : "Create an account"}
+            </Link>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

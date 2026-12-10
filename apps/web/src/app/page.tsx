@@ -2,23 +2,118 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DocumentPanel } from "@/components/DocumentPanel";
+import { DocumentPanel, type UploadItem } from "@/components/DocumentPanel";
 import { MessageView } from "@/components/MessageView";
-import { api, ApiError } from "@/lib/api";
+import { Logo, Spinner, useConfirm } from "@/components/ui";
+import { api, ApiError, uploadFile } from "@/lib/api";
 import type { DocumentInfo, Features, Message, User } from "@/lib/types";
 
-const EXAMPLES = ["What is the notice period for termination?", "Summarise the pricing table.", "What changed in the latest version?"];
+const EXAMPLES = [
+  "What is the notice period for termination?",
+  "Summarise the pricing table.",
+  "Where should invoices be sent?",
+];
+
+const SAMPLES = ["northwind-msa.pdf", "vendor-onboarding-notes.txt"];
+
+const THINKING = ["Searching your documents", "Writing an answer from the best passages", "Checking every quote against the source"];
+
+function Thinking() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timers = [setTimeout(() => setStep(1), 1200), setTimeout(() => setStep(2), 4500)];
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="flex gap-3" role="status" aria-live="polite">
+      <div className="mt-1 hidden sm:block">
+        <Logo size={26} />
+      </div>
+      <div className="rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-1" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="typing-dot h-1.5 w-1.5 rounded-full bg-indigo-500" style={{ animationDelay: `${i * 0.15}s` }} />
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-slate-500">{THINKING[step]}…</p>
+      </div>
+    </div>
+  );
+}
+
+function UserMenu({ email, onSignOut, onDelete }: { email: string; onSignOut: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm text-slate-600 hover:bg-slate-100"
+      >
+        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold uppercase text-white">
+          {email[0]}
+        </span>
+        <span className="hidden max-w-48 truncate sm:inline">{email}</span>
+        <svg viewBox="0 0 20 20" className="h-4 w-4 text-slate-400" fill="currentColor" aria-hidden>
+          <path d="M5.2 7.2a1 1 0 0 1 1.4 0L10 10.6l3.4-3.4a1 1 0 1 1 1.4 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L5.2 8.6a1 1 0 0 1 0-1.4Z" />
+        </svg>
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+          <p className="truncate px-3 py-2 text-xs text-slate-500">Signed in as {email}</p>
+          <button type="button" role="menuitem" onClick={onSignOut} className="block w-full px-3 py-2 text-left hover:bg-slate-50">
+            Sign out
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+            className="block w-full px-3 py-2 text-left text-red-600 hover:bg-red-50"
+          >
+            Delete account and all data
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   const router = useRouter();
+  const { confirm, dialog } = useConfirm();
   const [user, setUser] = useState<User | null>(null);
   const [features, setFeatures] = useState<Features | null>(null);
   const [documents, setDocuments] = useState<DocumentInfo[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<"docs" | "chat">("chat");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const versionInput = useRef<HTMLInputElement>(null);
+  const versionTarget = useRef<DocumentInfo | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   const loadDocuments = useCallback(async () => {
@@ -48,7 +143,6 @@ export default function Home() {
     })();
   }, [router, loadDocuments, loadMessages]);
 
-  // Overviews are written in the background after upload; check back a few times.
   const summaryPolls = useRef(0);
   useEffect(() => {
     if (!features?.answers || !documents.some((d) => !d.summary) || summaryPolls.current >= 6) return;
@@ -63,12 +157,87 @@ export default function Home() {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, asking]);
 
+  const patchUpload = (id: string, patch: Partial<UploadItem>) =>
+    setUploads((list) => list.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+
+  async function upload(files: File[], target?: DocumentInfo) {
+    if (!features) return;
+    setUploading(true);
+    const items: UploadItem[] = files.map((f) => ({
+      id: `${Date.now()}-${f.name}-${Math.random()}`,
+      name: f.name,
+      stage: "sending",
+      progress: 0,
+      message: "Uploading",
+    }));
+    setUploads((list) => [...items, ...list.filter((u) => u.stage !== "done")].slice(0, 6));
+    for (const [i, file] of files.entries()) {
+      const id = items[i].id;
+      if (file.size > features.maxUploadMb * 1024 * 1024) {
+        patchUpload(id, { stage: "error", message: `Larger than ${features.maxUploadMb} MB. Split it or upload a smaller file.` });
+        continue;
+      }
+      try {
+        const res = await uploadFile<{ replaced: boolean; version: number; document: DocumentInfo }>(
+          target ? `/documents/${target.id}/versions` : "/documents",
+          file,
+          (fraction) =>
+            patchUpload(id, fraction < 1 ? { progress: fraction } : { stage: "reading", progress: 1, message: "Reading and indexing" }),
+        );
+        patchUpload(id, {
+          stage: "done",
+          message: res.replaced
+            ? `Now version ${res.version}. Answers use only this version.`
+            : `Ready · ${res.document.pages} page${res.document.pages === 1 ? "" : "s"}`,
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) router.replace("/login");
+        patchUpload(id, { stage: "error", message: (err as Error).message });
+      }
+      await loadDocuments().catch(() => {});
+    }
+    summaryPolls.current = 0;
+    setUploading(false);
+  }
+
+  async function loadSamples() {
+    try {
+      const files = await Promise.all(
+        SAMPLES.map(async (name) => {
+          const res = await fetch(`/samples/${name}`);
+          return new File([await res.blob()], name, { type: res.headers.get("content-type") ?? "" });
+        }),
+      );
+      await upload(files);
+      setMobileView("chat");
+    } catch {
+      setError("Couldn't load the sample documents.");
+    }
+  }
+
+  async function removeDocument(doc: DocumentInfo) {
+    const ok = await confirm({
+      title: `Delete ${doc.name}?`,
+      body: "Its text, every version, its search index and any answers that quoted it are deleted for good.",
+      confirmLabel: "Delete document",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/documents/${doc.id}`, { method: "DELETE" });
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await Promise.all([loadDocuments(), loadMessages()]);
+  }
+
   async function ask(text: string) {
     const q = text.trim();
     if (!q || asking) return;
     setAsking(true);
     setError(null);
     setQuestion("");
+    setMobileView("chat");
     const temp: Message = { id: "pending", role: "user", content: q, status: null, createdAt: new Date().toISOString(), sources: [] };
     setMessages((m) => [...m, temp]);
     try {
@@ -84,6 +253,7 @@ export default function Home() {
       setError((err as Error).message);
     }
     setAsking(false);
+    composer.current?.focus();
   }
 
   async function signOut() {
@@ -92,45 +262,96 @@ export default function Home() {
   }
 
   async function deleteAccount() {
-    if (!window.confirm("Delete your account, every document and the whole chat history permanently? This can't be undone.")) return;
+    const ok = await confirm({
+      title: "Delete your account?",
+      body: "Your account, every document and the whole chat history are deleted permanently. This can't be undone.",
+      confirmLabel: "Delete everything",
+      danger: true,
+    });
+    if (!ok) return;
     await api("/auth/account", { method: "DELETE" });
     router.replace("/signup");
   }
 
   async function clearChat() {
-    if (!window.confirm("Clear the whole chat history?")) return;
+    const ok = await confirm({ title: "Clear the chat?", body: "All questions and answers are removed. Your documents stay.", confirmLabel: "Clear chat" });
+    if (!ok) return;
     await api("/chat/messages", { method: "DELETE" });
     setMessages([]);
   }
 
   if (!user || !features) {
-    return <main className="flex h-full items-center justify-center text-sm text-slate-500">{error ?? "Loading…"}</main>;
+    return (
+      <main className="flex h-full items-center justify-center gap-2 text-sm text-slate-500">
+        {error ?? (
+          <>
+            <Spinner /> Loading
+          </>
+        )}
+      </main>
+    );
   }
+
+  const scopeNames = documents.filter((d) => selected.has(d.id)).map((d) => d.name);
+  const accept = features.fileTypes.join(",");
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2">
-        <h1 className="font-semibold tracking-tight">Ask Your Docs</h1>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-slate-500 sm:inline">{user.email}</span>
-          <button type="button" onClick={() => void clearChat()} className="text-slate-600 hover:underline">
-            Clear chat
-          </button>
-          <button type="button" onClick={() => void signOut()} className="text-slate-600 hover:underline">
-            Sign out
-          </button>
-          <button type="button" onClick={() => void deleteAccount()} className="text-red-600 hover:underline">
-            Delete account
-          </button>
+      {dialog}
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) void upload(Array.from(e.target.files));
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={versionInput}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length && versionTarget.current) void upload(Array.from(e.target.files), versionTarget.current);
+          e.target.value = "";
+        }}
+      />
+
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4">
+        <div className="flex items-center gap-2.5">
+          <Logo />
+          <span className="font-semibold tracking-tight">Ask Your Docs</span>
         </div>
+        <UserMenu email={user.email} onSignOut={() => void signOut()} onDelete={() => void deleteAccount()} />
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_1fr]">
-        <div className="min-h-0 max-md:max-h-[45vh]">
+      <nav className="flex shrink-0 border-b border-slate-200 bg-white text-sm md:hidden" aria-label="View">
+        {(["chat", "docs"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setMobileView(v)}
+            aria-pressed={mobileView === v}
+            className={`flex-1 py-2.5 font-medium ${
+              mobileView === v ? "border-b-2 border-indigo-600 text-indigo-700" : "text-slate-500"
+            }`}
+          >
+            {v === "chat" ? "Chat" : `Documents (${documents.length})`}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[340px_1fr]">
+        <div className={`min-h-0 ${mobileView === "docs" ? "" : "max-md:hidden"}`}>
           <DocumentPanel
             documents={documents}
             features={features}
             selected={selected}
+            uploads={uploads}
+            busy={uploading}
             onToggle={(id) =>
               setSelected((prev) => {
                 const next = new Set(prev);
@@ -139,49 +360,96 @@ export default function Home() {
                 return next;
               })
             }
-            onChanged={() => {
-              summaryPolls.current = 0;
-              void loadDocuments();
+            onClearSelection={() => setSelected(new Set())}
+            onPickFiles={() => fileInput.current?.click()}
+            onDropFiles={(files) => void upload(Array.from(files))}
+            onPickVersion={(doc) => {
+              versionTarget.current = doc;
+              versionInput.current?.click();
             }}
-            onDeleted={() => void Promise.all([loadDocuments(), loadMessages()])}
+            onDelete={(doc) => void removeDocument(doc)}
+            onDismissUpload={(id) => setUploads((list) => list.filter((u) => u.id !== id))}
           />
         </div>
 
-        <main className="flex min-h-0 flex-col">
+        <main className={`flex min-h-0 flex-col ${mobileView === "chat" ? "" : "max-md:hidden"}`}>
           {!features.answers && (
-            <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
-              Written answers are off on this server (no Anthropic API key set). You&apos;ll see the best-matching passages instead.
-            </p>
+            <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+              <span className="rounded bg-amber-200/70 px-1.5 py-0.5 font-semibold">Demo mode</span>
+              <p className="pt-0.5">
+                No AI key is set on this server, so you&apos;ll see the best-matching passages instead of written answers.
+              </p>
+            </div>
           )}
-          <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
-            {messages.length === 0 && (
-              <div className="mx-auto max-w-lg text-center text-sm text-slate-600">
-                <p className="font-medium text-slate-800">Ask anything about your documents.</p>
-                <p className="mt-1">
-                  Answers only use what your documents say. Each one cites the exact passage, and if the documents don&apos;t
-                  say, you&apos;ll be told instead of getting a guess.
-                </p>
-                {documents.length > 0 && (
-                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+
+          <div className="flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+              {messages.length === 0 && documents.length === 0 && (
+                <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                  <h2 className="text-xl font-semibold tracking-tight">Ask questions about your own documents</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Every answer quotes the exact passage it came from. If your documents don&apos;t say, you&apos;re told
+                    so instead of getting a guess.
+                  </p>
+                  <ol className="mt-6 space-y-3 text-sm">
+                    {[
+                      ["Upload", "a PDF, Word file, text, Markdown or CSV."],
+                      ["Ask", "a question in plain words."],
+                      ["Check", "the highlighted passage behind each answer."],
+                    ].map(([title, body], i) => (
+                      <li key={title} className="flex items-center gap-3">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">
+                          {i + 1}
+                        </span>
+                        <span>
+                          <span className="font-medium">{title}</span> {body}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="mt-7 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading} className="btn-primary">
+                      Upload a document
+                    </button>
+                    <button type="button" onClick={() => void loadSamples()} disabled={uploading} className="btn-secondary">
+                      {uploading && <Spinner />}
+                      Try with sample documents
+                    </button>
+                  </div>
+                  <p className="mt-3 text-xs text-slate-500">
+                    The samples are a made-up 3-page contract with a pricing table and a vendor note that hides an instruction
+                    to AI.
+                  </p>
+                </div>
+              )}
+
+              {messages.length === 0 && documents.length > 0 && (
+                <div className="mx-auto mt-10 max-w-xl text-center">
+                  <h2 className="text-lg font-semibold tracking-tight">What would you like to know?</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Answers use only your documents and cite the exact passage.
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
                     {EXAMPLES.map((e) => (
                       <button
                         key={e}
                         type="button"
                         onClick={() => void ask(e)}
-                        className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs hover:border-indigo-400"
+                        className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700"
                       >
                         {e}
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
-            )}
-            {messages.map((m) => (
-              <MessageView key={m.id} message={m} />
-            ))}
-            {asking && <p className="text-sm text-slate-500">Reading your documents…</p>}
-            <div ref={bottom} />
+                </div>
+              )}
+
+              {messages.map((m) => (
+                <MessageView key={m.id} message={m} />
+              ))}
+              {asking && <Thinking />}
+              <div ref={bottom} />
+            </div>
           </div>
 
           <form
@@ -189,33 +457,66 @@ export default function Home() {
               e.preventDefault();
               void ask(question);
             }}
-            className="border-t border-slate-200 bg-white p-3"
+            className="shrink-0 border-t border-slate-200 bg-white px-4 py-3"
           >
-            {error && <p className="mb-2 text-sm text-red-700">{error}</p>}
-            <div className="flex gap-2">
-              <textarea
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void ask(question);
-                  }
-                }}
-                rows={2}
-                maxLength={2000}
-                placeholder={
-                  selected.size ? `Ask about the ${selected.size} selected document(s)…` : "Ask a question about your documents…"
-                }
-                className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-              />
-              <button
-                type="submit"
-                disabled={asking || !question.trim()}
-                className="self-end rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-              >
-                Ask
-              </button>
+            <div className="mx-auto max-w-3xl">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Asking</span>
+                {scopeNames.length ? (
+                  <>
+                    {scopeNames.map((n) => (
+                      <span key={n} className="max-w-48 truncate rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
+                        {n}
+                      </span>
+                    ))}
+                    <button type="button" onClick={() => setSelected(new Set())} className="text-indigo-600 hover:underline">
+                      Ask all instead
+                    </button>
+                  </>
+                ) : (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+                    all documents ({documents.length})
+                  </span>
+                )}
+                {messages.length > 0 && (
+                  <button type="button" onClick={() => void clearChat()} className="ml-auto text-slate-500 hover:text-slate-800">
+                    Clear chat
+                  </button>
+                )}
+              </div>
+              {error && (
+                <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
+              <div className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200">
+                <textarea
+                  ref={composer}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void ask(question);
+                    }
+                  }}
+                  rows={1}
+                  maxLength={2000}
+                  aria-label="Your question"
+                  placeholder={documents.length ? "Ask a question about your documents" : "Upload a document first, then ask"}
+                  className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm outline-none [field-sizing:content]"
+                />
+                <button type="submit" disabled={asking || !question.trim()} className="btn-primary h-10 px-3.5" aria-label="Ask">
+                  {asking ? (
+                    <Spinner />
+                  ) : (
+                    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
+                      <path d="M3.1 2.6a1 1 0 0 1 1.1-.1l13 6.6a1 1 0 0 1 0 1.8l-13 6.6a1 1 0 0 1-1.4-1.2L4.6 11H10a1 1 0 1 0 0-2H4.6L2.8 3.7a1 1 0 0 1 .3-1.1Z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              <p className="mt-1.5 hidden text-[11px] text-slate-400 sm:block">Enter to ask · Shift+Enter for a new line</p>
             </div>
           </form>
         </main>

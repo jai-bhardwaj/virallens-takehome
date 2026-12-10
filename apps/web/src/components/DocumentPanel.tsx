@@ -1,75 +1,72 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { api, formatBytes } from "@/lib/api";
+import { useState } from "react";
+import { formatBytes } from "@/lib/api";
 import type { DocumentInfo, Features } from "@/lib/types";
+import { FileBadge, Spinner } from "./ui";
+
+export interface UploadItem {
+  id: string;
+  name: string;
+  stage: "sending" | "reading" | "done" | "error";
+  progress: number;
+  message: string;
+}
 
 interface Props {
   documents: DocumentInfo[];
   features: Features;
   selected: Set<string>;
+  uploads: UploadItem[];
+  busy: boolean;
   onToggle: (id: string) => void;
-  onChanged: () => void;
-  onDeleted: () => void;
+  onClearSelection: () => void;
+  onPickFiles: () => void;
+  onDropFiles: (files: FileList) => void;
+  onPickVersion: (doc: DocumentInfo) => void;
+  onDelete: (doc: DocumentInfo) => void;
+  onDismissUpload: (id: string) => void;
 }
 
-export function DocumentPanel({ documents, features, selected, onToggle, onChanged, onDeleted }: Props) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const versionInput = useRef<HTMLInputElement>(null);
-  const [versionTarget, setVersionTarget] = useState<DocumentInfo | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+const INJECTION_PREFIX = "This document contains text that reads like instructions to an AI";
+
+function UploadRow({ item, onDismiss }: { item: UploadItem; onDismiss: () => void }) {
+  const tone =
+    item.stage === "error"
+      ? "border-red-200 bg-red-50 text-red-800"
+      : item.stage === "done"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+        : "border-slate-200 bg-white text-slate-700";
+  return (
+    <li className={`rounded-lg border px-3 py-2 text-xs ${tone}`}>
+      <div className="flex items-center gap-2">
+        {(item.stage === "sending" || item.stage === "reading") && <Spinner className="h-3.5 w-3.5 text-indigo-600" />}
+        <span className="min-w-0 flex-1 truncate font-medium" title={item.name}>
+          {item.name}
+        </span>
+        {(item.stage === "done" || item.stage === "error") && (
+          <button type="button" onClick={onDismiss} className="text-current opacity-60 hover:opacity-100" aria-label="Dismiss">
+            ×
+          </button>
+        )}
+      </div>
+      <p className="mt-0.5">{item.message}</p>
+      {item.stage === "sending" && (
+        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${Math.round(item.progress * 100)}%` }} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function DocumentPanel(props: Props) {
+  const { documents, features, selected, uploads, busy } = props;
   const [dragging, setDragging] = useState(false);
-  const accept = features.fileTypes.join(",");
-
-  async function uploadFiles(files: FileList | File[], target?: DocumentInfo) {
-    setNotice(null);
-    for (const file of Array.from(files)) {
-      if (file.size > features.maxUploadMb * 1024 * 1024) {
-        setNotice({ tone: "error", text: `${file.name} is larger than ${features.maxUploadMb} MB.` });
-        continue;
-      }
-      setBusy(`Reading ${file.name}…`);
-      const form = new FormData();
-      form.append("file", file);
-      try {
-        const res = await api<{ replaced: boolean; version: number; document: DocumentInfo }>(
-          target ? `/documents/${target.id}/versions` : "/documents",
-          { method: "POST", body: form },
-        );
-        setNotice({
-          tone: "ok",
-          text: res.replaced
-            ? `${file.name} is now version ${res.version} of "${res.document.name}". Answers use only this version.`
-            : `${file.name} is ready (${res.document.pages} page${res.document.pages === 1 ? "" : "s"}).`,
-        });
-      } catch (err) {
-        setNotice({ tone: "error", text: `${file.name}: ${(err as Error).message}` });
-      }
-    }
-    setBusy(null);
-    onChanged();
-  }
-
-  async function remove(doc: DocumentInfo) {
-    const ok = window.confirm(
-      `Delete "${doc.name}" permanently?\n\nIts text, all its versions and any answers that quoted it will be deleted. This can't be undone.`,
-    );
-    if (!ok) return;
-    setBusy(`Deleting ${doc.name}…`);
-    try {
-      await api(`/documents/${doc.id}`, { method: "DELETE" });
-      setNotice({ tone: "ok", text: `Deleted "${doc.name}".` });
-    } catch (err) {
-      setNotice({ tone: "error", text: (err as Error).message });
-    }
-    setBusy(null);
-    onDeleted();
-  }
 
   return (
     <aside className="flex h-full flex-col border-r border-slate-200 bg-white">
-      <div className="p-4">
+      <div className="space-y-3 p-4">
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -79,141 +76,137 @@ export function DocumentPanel({ documents, features, selected, onToggle, onChang
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
+            if (e.dataTransfer.files.length) props.onDropFiles(e.dataTransfer.files);
           }}
-          className={`rounded-lg border-2 border-dashed p-4 text-center transition ${
-            dragging ? "border-indigo-500 bg-indigo-50" : "border-slate-300"
+          className={`rounded-xl border-2 border-dashed px-4 py-5 text-center transition ${
+            dragging ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-slate-50/60"
           }`}
         >
-          <p className="text-sm text-slate-600">Drop files here or</p>
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={() => fileInput.current?.click()}
-            className="mt-2 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-          >
+          <button type="button" disabled={busy} onClick={props.onPickFiles} className="btn-primary">
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
+              <path d="M10 3a1 1 0 0 1 .7.3l4 4a1 1 0 1 1-1.4 1.4L11 6.4V13a1 1 0 1 1-2 0V6.4L6.7 8.7a1 1 0 0 1-1.4-1.4l4-4A1 1 0 0 1 10 3Zm-6 12a1 1 0 0 1 1 1v1h10v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z" />
+            </svg>
             Upload documents
           </button>
-          <p className="mt-2 text-xs text-slate-500">
-            PDF, Word (.docx), TXT, Markdown, CSV · up to {features.maxUploadMb} MB
+          <p className="mt-2 text-xs text-slate-500">or drop files here</p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            PDF, Word, TXT, Markdown, CSV · up to {features.maxUploadMb} MB each
           </p>
-          <p className="mt-1 text-xs text-slate-500">Same file name again = new version.</p>
-          <input
-            ref={fileInput}
-            type="file"
-            multiple
-            accept={accept}
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) void uploadFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <input
-            ref={versionInput}
-            type="file"
-            accept={accept}
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length && versionTarget) void uploadFiles(e.target.files, versionTarget);
-              e.target.value = "";
-            }}
-          />
         </div>
-        {busy && <p className="mt-3 text-sm text-slate-600">{busy}</p>}
-        {notice && (
-          <p
-            role="status"
-            className={`mt-3 rounded-md px-3 py-2 text-sm ${
-              notice.tone === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"
-            }`}
-          >
-            {notice.text}
-          </p>
+        {uploads.length > 0 && (
+          <ul className="space-y-2" aria-live="polite">
+            {uploads.map((u) => (
+              <UploadRow key={u.id} item={u} onDismiss={() => props.onDismissUpload(u.id)} />
+            ))}
+          </ul>
         )}
       </div>
 
-      <div className="flex items-baseline justify-between px-4">
-        <h2 className="text-sm font-semibold text-slate-700">Your documents</h2>
-        <span className="text-xs text-slate-500">
-          {selected.size ? `Asking ${selected.size} selected` : "Asking all"}
-        </span>
+      <div className="flex items-center justify-between border-t border-slate-100 px-4 pt-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Your documents {documents.length > 0 && <span className="text-slate-400">({documents.length})</span>}
+        </h2>
+        {selected.size > 0 && (
+          <button type="button" onClick={props.onClearSelection} className="text-xs text-indigo-600 hover:underline">
+            Clear selection
+          </button>
+        )}
       </div>
       <ul className="mt-2 flex-1 space-y-2 overflow-y-auto px-4 pb-4">
         {documents.length === 0 && (
-          <li className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">
-            Nothing here yet. Your files are private to your account.
+          <li className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500">
+            No documents yet. Files you upload are private to your account.
           </li>
         )}
-        {documents.map((doc) => (
-          <li key={doc.id} className="rounded-lg border border-slate-200 p-3">
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                aria-label={`Ask only about ${doc.name}`}
-                title="Ask only about the selected documents"
-                checked={selected.has(doc.id)}
-                onChange={() => onToggle(doc.id)}
-                className="mt-1 h-4 w-4 accent-indigo-600"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium" title={doc.name}>
-                  {doc.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  v{doc.currentVersion} · {doc.pages} page{doc.pages === 1 ? "" : "s"} · {formatBytes(doc.sizeBytes)} ·{" "}
-                  {new Date(doc.updatedAt).toLocaleDateString()}
-                </p>
+        {documents.map((doc) => {
+          const isSelected = selected.has(doc.id);
+          const injection = doc.warnings.find((w) => w.startsWith(INJECTION_PREFIX));
+          const otherWarnings = doc.warnings.filter((w) => w !== injection);
+          return (
+            <li
+              key={doc.id}
+              className={`group rounded-xl border p-3 transition ${
+                isSelected ? "border-indigo-300 bg-indigo-50/50 ring-1 ring-indigo-200" : "border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <FileBadge name={doc.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-900" title={doc.name}>
+                    {doc.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    <span className="rounded bg-slate-100 px-1 font-medium text-slate-600">v{doc.currentVersion}</span> ·{" "}
+                    {doc.pages} page{doc.pages === 1 ? "" : "s"} · {formatBytes(doc.sizeBytes)}
+                  </p>
+                </div>
               </div>
-            </div>
-            {doc.warnings.map((w) => (
-              <p key={w} className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
-                {w}
-              </p>
-            ))}
-            {doc.summary ? (
-              <details className="mt-2 text-xs text-slate-600">
-                <summary className="cursor-pointer select-none text-slate-500">What&apos;s in it</summary>
-                <p className="mt-1 whitespace-pre-line">{doc.summary}</p>
-                <p className="mt-1 text-[11px] text-slate-400">AI-written overview; check answers against the cited text.</p>
-              </details>
-            ) : null}
-            {doc.history.length > 1 && (
-              <details className="mt-1 text-xs text-slate-500">
-                <summary className="cursor-pointer select-none">Version history</summary>
-                <ul className="mt-1 space-y-0.5">
-                  {doc.history.map((h) => (
-                    <li key={h.version}>
-                      v{h.version}: {h.filename} · {new Date(h.uploadedAt).toLocaleString()}
-                      {h.version === doc.currentVersion ? " (current)" : " (text deleted)"}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <div className="mt-2 flex gap-3 text-xs">
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => {
-                  setVersionTarget(doc);
-                  versionInput.current?.click();
-                }}
-                className="font-medium text-indigo-600 hover:underline disabled:opacity-50"
-              >
-                Upload new version
-              </button>
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => void remove(doc)}
-                className="font-medium text-red-600 hover:underline disabled:opacity-50"
-              >
-                Delete
-              </button>
-            </div>
-          </li>
-        ))}
+
+              {injection && (
+                <details className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                  <summary className="cursor-pointer select-none font-medium">Contains instructions aimed at AI: ignored</summary>
+                  <p className="mt-1 text-amber-800">{injection}</p>
+                </details>
+              )}
+              {otherWarnings.map((w) => (
+                <p key={w} className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                  {w}
+                </p>
+              ))}
+              {doc.summary && (
+                <details className="mt-2 text-xs text-slate-600">
+                  <summary className="cursor-pointer select-none text-slate-500 hover:text-slate-700">What&apos;s in it</summary>
+                  <p className="mt-1 whitespace-pre-line">{doc.summary}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">AI-written overview. Answers always cite the text itself.</p>
+                </details>
+              )}
+              {doc.history.length > 1 && (
+                <details className="mt-2 text-xs text-slate-500">
+                  <summary className="cursor-pointer select-none hover:text-slate-700">
+                    Version history ({doc.history.length})
+                  </summary>
+                  <ol className="mt-1 space-y-0.5">
+                    {doc.history.map((h) => (
+                      <li key={h.version} className={h.version === doc.currentVersion ? "text-slate-700" : "text-slate-400"}>
+                        v{h.version} · {new Date(h.uploadedAt).toLocaleString()}
+                        {h.version === doc.currentVersion ? " · current" : " · text deleted"}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+
+              <div className="mt-3 flex items-center gap-1 border-t border-slate-100 pt-2 text-xs">
+                <label className="mr-auto inline-flex cursor-pointer select-none items-center gap-1.5 text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => props.onToggle(doc.id)}
+                    className="h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  Ask only this
+                </label>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => props.onPickVersion(doc)}
+                  className="btn-ghost text-xs"
+                  title="Replace with a newer file. Answers will use only the new version."
+                >
+                  New version
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => props.onDelete(doc)}
+                  className="btn-ghost text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </aside>
   );

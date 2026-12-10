@@ -16,7 +16,7 @@ function Inline({ text, onCite }: { text: string; onCite: (n: number) => void })
               key={i}
               type="button"
               onClick={() => onCite(n)}
-              className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-1 items-center justify-center rounded bg-indigo-100 px-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-200"
+              className="mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-0.5 items-center justify-center rounded-md bg-indigo-100 px-1 align-middle text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white"
               aria-label={`Show source ${n}`}
             >
               {n}

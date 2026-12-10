@@ -28,3 +28,42 @@ export const formatBytes = (n: number) =>
 
 export const pagesLabel = (s: { pageStart: number; pageEnd: number }) =>
   s.pageStart === s.pageEnd ? `p. ${s.pageStart}` : `pp. ${s.pageStart}-${s.pageEnd}`;
+
+/**
+ * Upload one file with progress. fetch() cannot report upload progress, so this uses XHR.
+ * onProgress gets 0-1 while the bytes are sent; the promise settles when the server has read the file.
+ */
+export function uploadFile<T>(path: string, file: File, onProgress: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.upload.onload = () => onProgress(1);
+    xhr.onerror = () => reject(new ApiError(0, "Can't reach the server. Check your connection and try again."));
+    xhr.onload = () => {
+      let body: { error?: string } = {};
+      try {
+        body = JSON.parse(xhr.responseText) as { error?: string };
+      } catch {
+        body = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
+      else reject(new ApiError(xhr.status, body.error ?? `Upload failed (${xhr.status}).`));
+    };
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}
+
+export const fileKind = (name: string) => {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  if (ext === "pdf") return { label: "PDF", tone: "bg-red-50 text-red-700 ring-red-200" };
+  if (ext === "docx") return { label: "DOC", tone: "bg-blue-50 text-blue-700 ring-blue-200" };
+  if (ext === "csv") return { label: "CSV", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
+  if (ext === "md" || ext === "markdown") return { label: "MD", tone: "bg-violet-50 text-violet-700 ring-violet-200" };
+  return { label: "TXT", tone: "bg-slate-100 text-slate-700 ring-slate-200" };
+};
