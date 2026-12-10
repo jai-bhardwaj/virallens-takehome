@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { CheckIcon, deadlineIn, Logo, shortWait, Spinner, useSecondsLeft } from "./ui";
+import { CheckIcon, deadlineIn, shortWait, Spinner, useSecondsLeft, Wordmark } from "./ui";
 
 const POINTS = [
   { title: "Cited or nothing.", body: "Every quote is checked against your file before you see it. If the documents don't say, you are told so." },
@@ -40,57 +40,28 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
-  return (
-    <main className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
-      <section className="hidden flex-col justify-between bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 p-12 text-white lg:flex">
-        <div className="flex items-center gap-2.5 text-lg font-semibold">
-          <span className="rounded-lg bg-white/15 p-0.5">
-            <Logo size={30} />
-          </span>
-          Ask Your Docs
-        </div>
-        <div className="max-w-md">
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight">
-            Answers from your documents, with the exact passage to prove it.
-          </h2>
-          <ul className="mt-8 space-y-4 text-sm text-indigo-50">
-            {POINTS.map((p) => (
-              <li key={p.title} className="flex gap-3">
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20">
-                  <CheckIcon />
-                </span>
-                <span>
-                  <span className="font-medium text-white">{p.title}</span> {p.body}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-xs text-indigo-200">PDF, Word, TXT, Markdown and CSV.</p>
-      </section>
+  const delay = (i: number) => ({ animationDelay: `${i * 60}ms` });
 
-      <section className="flex items-center justify-center px-4 py-12">
+  return (
+    <main className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
+      <section className="flex items-center justify-center px-5 pb-[calc(3rem+var(--safe-bottom))] pt-[calc(3rem+var(--safe-top))]">
         <div className="w-full max-w-sm">
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <Logo />
-            <span className="text-lg font-semibold tracking-tight">Ask Your Docs</span>
+          <div className="animate-rise" style={delay(0)}>
+            <Wordmark size={28} />
           </div>
-          <p className="mt-2 text-sm text-slate-600 lg:hidden">
-            Ask questions about your documents. Every answer shows the exact passage it came from.
-          </p>
-          <h1 className="mt-8 text-2xl font-semibold tracking-tight lg:mt-0">
+          <h1 className="animate-rise mt-12 font-serif text-[40px] font-normal leading-[1.05] tracking-[-0.01em]" style={delay(1)}>
             {isSignup ? "Create your account" : "Welcome back"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {isSignup ? "It takes ten seconds. Your files stay private to you." : "Sign in to your documents and chat."}
+          <p className="animate-rise mt-2.5 text-sm leading-relaxed text-sand-600" style={delay(2)}>
+            Ask questions about your own documents. Every answer shows the exact passage it came from.
           </p>
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form onSubmit={submit} className="animate-rise mt-8 space-y-4" style={delay(3)}>
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Email</span>
-              <input type="email" name="email" required autoComplete="email" autoFocus className="field" />
+              <span className="text-[13px] font-medium text-sand-700">Email</span>
+              <input type="email" name="email" required autoComplete="email" autoFocus placeholder="you@company.com" className="field tap" />
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Password</span>
+              <span className="text-[13px] font-medium text-sand-700">Password</span>
               <input
                 type="password"
                 name="password"
@@ -98,20 +69,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 minLength={8}
                 autoComplete={isSignup ? "new-password" : "current-password"}
                 aria-describedby={isSignup ? "password-hint" : undefined}
-                className="field"
+                className="field tap"
               />
               {isSignup && (
-                <span id="password-hint" className="mt-1 block text-xs text-slate-500">
+                <span id="password-hint" className="mt-1 block text-xs text-sand-500">
                   At least 8 characters.
                 </span>
               )}
             </label>
             {error && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p role="alert" className="animate-rise rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 {error}
               </p>
             )}
-            <button type="submit" disabled={busy || waitLeft > 0} className="btn-primary w-full">
+            <button type="submit" disabled={busy || waitLeft > 0} className="btn-primary tap h-11 w-full">
               {busy && <Spinner />}
               {waitLeft > 0
                 ? `Try again in ${shortWait(waitLeft)}`
@@ -124,12 +95,33 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                     : "Sign in"}
             </button>
           </form>
-          <p className="mt-6 text-center text-sm text-slate-600">
+          <p className="animate-rise mt-6 text-center text-sm text-sand-600" style={delay(4)}>
             {isSignup ? "Already have an account? " : "New here? "}
-            <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-indigo-600 hover:underline">
+            <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-sand-900 underline decoration-sand-300 underline-offset-4 hover:decoration-sand-900">
               {isSignup ? "Sign in" : "Create an account"}
             </Link>
           </p>
+        </div>
+      </section>
+
+      <section className="hidden flex-col justify-center border-l border-sand-200 bg-sand-100 p-12 lg:flex">
+        <div className="animate-rise mx-auto max-w-md" style={delay(5)}>
+          <h2 className="font-serif text-[34px] leading-[1.1] tracking-[-0.01em] text-sand-900">
+            Answers from your documents, with the exact passage to prove it.
+          </h2>
+          <ul className="mt-8 space-y-4 text-sm text-sand-700">
+            {POINTS.map((p, i) => (
+              <li key={p.title} className="animate-rise flex gap-3" style={delay(6 + i)}>
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white">
+                  <CheckIcon className="h-3 w-3" />
+                </span>
+                <span>
+                  <span className="font-medium text-sand-900">{p.title}</span> {p.body}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-10 text-xs text-sand-500">PDF, Word, TXT, Markdown and CSV.</p>
         </div>
       </section>
     </main>
