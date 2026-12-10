@@ -99,7 +99,10 @@ function renderNode(node: ChildNode, scope: Scope, key: number): ReactNode {
     const text = node.textContent ?? "";
     if (!text.includes("{{")) return text;
     const v = resolve(scope, text);
-    return v === undefined || v === null || typeof v === "boolean" ? "" : String(v);
+    const lead = /^\s*/.exec(text)?.[0] ? " " : "";
+    const trail = /\s*$/.exec(text)?.[0] ? " " : "";
+    const shown = v === undefined || v === null || typeof v === "boolean" ? "" : String(v);
+    return WHOLE.test(text.trim()) ? lead + shown + trail : shown;
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return null;
   const el = node as Element;

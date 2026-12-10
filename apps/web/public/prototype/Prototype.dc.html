@@ -108,10 +108,10 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
             <div class="{{ d.cardCls }}" draggable="true" title="{{ d.dragTitle }}" onDragStart="{{ d.onDragStart }}" onDragEnd="{{ d.onDragEnd }}" onTouchStart="{{ d.onTouchStart }}" onTouchEnd="{{ d.onTouchEnd }}" onTouchMove="{{ d.onTouchEnd }}" style="border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: grab; -webkit-user-select: none; user-select: none">
               <span style="width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font: 600 8px 'Geist Mono', monospace; color: #4A4743">{{ d.kind }}</span>
               <div style="min-width: 0; flex: 1">
-                <button type="button" class="ell" onClick="{{ d.onChat }}" title="Chat with this file" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
+                <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
                 <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
                 <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
-                <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions inside · ignored</span></div></sc-if>
+                <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
                 <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
                   <div class="sug" style="margin-top: 7px; display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0">
                     <span style="font-size: 11.5px; color: #6E6A64; flex: none">File in</span>
@@ -144,7 +144,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
             <span style="{{ scopeDot }}"></span><span style="font-size: 14px; font-weight: 600; color: #1D1C1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ scopeName }}</span><span style="font-size: 12.5px; color: #6E6A64; white-space: nowrap">{{ scopeCount }}</span>
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="#6E6A64"><path d="M5.2 7.2a1 1 0 0 1 1.4 0L10 10.6l3.4-3.4a1 1 0 1 1 1.4 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L5.2 8.6a1 1 0 0 1 0-1.4Z"></path></svg>
           </button>
-          <div class="{{ scopeTopCls }}" role="menu" style="position: absolute; left: 0; top: 40px; z-index: 30; width: 270px; max-height: 60vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
+          <div class="{{ scopeTopCls }}" aria-hidden="{{ scopeTopHidden }}" role="menu" style="position: absolute; left: 0; top: 40px; z-index: 30; width: 270px; max-height: 60vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
             <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">This chat answers from</div>
             <sc-for list="{{ scopeItems }}" as="o" hint-placeholder-count="5"><sc-if value="{{ o.isHeading }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 8px 4px; font-size: 11.5px; color: #6E6A64">{{ o.name }}</div></sc-if><sc-if value="{{ o.isItem }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" class="btn fold" onClick="{{ o.onClick }}" style="width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: #1D1C1A; text-align: left"><span style="{{ o.dotStyle }}"></span><span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ o.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ o.mark }}</span></button></sc-if></sc-for>
           </div>
@@ -157,7 +157,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
         <div class="rise" style="max-width: 640px; margin: 0 auto; padding-top: 16vh; text-align: center">
           <h2 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.01em">{{ greeting }}</h2>
-          <p style="margin: 12px auto 0; max-width: 460px; color: #6E6A64; line-height: 1.6">{{ greetingSub }}</p>
+          <p style="margin: 12px auto 0; max-width: 460px; color: #6E6A64; line-height: 1.6; text-wrap: balance">{{ greetingSub }}</p>
           <sc-if value="{{ showSteps }}" hint-placeholder-val="{{ true }}">
             <div class="steps" style="margin: 28px auto 0; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left">
               <sc-for list="{{ steps }}" as="sp" hint-placeholder-count="3">
@@ -218,7 +218,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
         <form onSubmit="{{ submitAsk }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 16px 40px -24px rgba(29,28,26,.18)">
           <label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Your question</span><textarea rows="1" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="{{ placeholder }}" style="display: block; width: 100%; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 0; color: #1D1C1A; min-height: 34px"></textarea></label>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px; position: relative">
-            <div class="{{ scopeMenuCls }}" role="menu" style="position: absolute; left: 0; bottom: 42px; z-index: 20; width: 270px; max-height: 50vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
+            <div class="{{ scopeMenuCls }}" aria-hidden="{{ scopeMenuHidden }}" role="menu" style="position: absolute; left: 0; bottom: 42px; z-index: 20; width: 270px; max-height: 50vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
               <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">Ask within</div>
               <sc-for list="{{ scopeItems }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.isHeading }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 8px 4px; font-size: 11.5px; color: #6E6A64">{{ o.name }}</div></sc-if><sc-if value="{{ o.isItem }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" class="btn fold" onClick="{{ o.onClick }}" style="width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: #1D1C1A; text-align: left"><span style="{{ o.dotStyle }}"></span><span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ o.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ o.mark }}</span></button></sc-if></sc-for>
             </div>
@@ -246,7 +246,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
   </main>
 
   <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="sheetscrim fade" aria-label="Close source" onClick="{{ closeSheets }}"></button></sc-if>
-  <div class="{{ actCls }}">
+  <div class="{{ actCls }}" aria-hidden="{{ actHidden }}">
     <div role="dialog" aria-modal="true" aria-labelledby="act-title" style="width: min(92vw, 340px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 14px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)">
       <span class="grab" aria-hidden="true"></span>
       <h2 id="act-title" class="ell" style="margin: 2px 8px 8px; font-size: 14px; font-weight: 600">{{ actTitle }}</h2>
@@ -254,7 +254,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       <button type="button" class="btn tap" onClick="{{ closeAct }}" style="margin-top: 8px; width: 100%; height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 13px; color: #4A4743">Cancel</button>
     </div>
   </div>
-  <div class="{{ mvCls }}">
+  <div class="{{ mvCls }}" aria-hidden="{{ mvHidden }}">
     <div role="dialog" aria-modal="true" aria-labelledby="mv-title" style="width: min(92vw, 360px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 18px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)">
       <span class="grab" aria-hidden="true"></span>
       <h2 id="mv-title" style="margin: 0 4px; font-size: 15px; font-weight: 600">{{ mvTitle }}</h2>
@@ -264,7 +264,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       <button type="button" class="btn tap" onClick="{{ closeMove }}" style="margin-top: 10px; width: 100%; height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 13px; color: #4A4743">Cancel</button>
     </div>
   </div>
-  <div class="{{ ovCls }}">
+  <div class="{{ ovCls }}" aria-hidden="{{ ovHidden }}">
     <div role="dialog" aria-modal="true" aria-labelledby="dlg-title" style="width: min(92vw, 400px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)">
       <h2 id="dlg-title" style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em">{{ dlgTitle }}</h2>
       <p style="margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743">Its text, every version, its search index and any answers that quoted it are deleted for good.</p>
@@ -277,7 +277,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 </div>
 </sc-if>
 
-<div class="{{ toastCls }}" role="status"><div style="background: #1D1C1A; color: #FAF9F6; border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span>{{ toast }}</span><sc-for list="{{ toastActions }}" as="ta" hint-placeholder-count="0"><button type="button" class="btn tap" onClick="{{ ta.onClick }}" style="{{ ta.style }}">{{ ta.label }}</button></sc-for></div></div>
+<div class="{{ toastCls }}" aria-hidden="{{ toastHidden }}" role="status"><div style="background: #1D1C1A; color: #FAF9F6; border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span>{{ toast }}</span><sc-for list="{{ toastActions }}" as="ta" hint-placeholder-count="0"><button type="button" class="btn tap" onClick="{{ ta.onClick }}" style="{{ ta.style }}">{{ ta.label }}</button></sc-for></div></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
@@ -515,7 +515,7 @@ class Component extends DCLogic {
       onDragEnd: () => { this.dragId = null; this.setState({ dropOn: null }); },
       onTouchStart: () => { clearTimeout(this.lp); this.lp = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(8); this.setState({ moveFor: d }); }, 480); },
       onTouchEnd: () => clearTimeout(this.lp),
-      name: d.name, kind: d.kind, warn: !!d.warn && d.status === "ready",
+      nameTitle: d.name + " · chat with this file", name: d.name, kind: d.kind, warn: !!d.warn && d.status === "ready",
       busy: d.status !== "ready", ready: d.status === "ready",
       meta: d.status === "sending" ? "Uploading · " + Math.round(d.pct) + "%" : d.status === "reading" ? "Reading and indexing" : "v" + d.version + " · " + d.pages + " page" + (d.pages === 1 ? "" : "s") + " · " + d.size,
       barStyle: "width: " + Math.round(d.pct) + "%",
@@ -560,7 +560,7 @@ class Component extends DCLogic {
       isSignup: st.screen === "signup", isApp: st.screen === "app", signing: st.signing, email: st.email,
       initial: (st.email || "y").charAt(0).toUpperCase(),
       authTitle: st.mode === "signup" ? "Create your account" : "Welcome back",
-      authButton: st.signing ? "" : st.mode === "signup" ? "Create account" : "Sign in",
+      authButton: st.signing ? (st.mode === "signup" ? "Creating account" : "Signing in") : st.mode === "signup" ? "Create account" : "Sign in",
       authSwitchLead: st.mode === "signup" ? "Already have an account?" : "New here?",
       authSwitch: st.mode === "signup" ? "Sign in" : "Create an account",
       switchMode: () => this.setState({ mode: st.mode === "signup" ? "signin" : "signup" }),
@@ -580,7 +580,7 @@ class Component extends DCLogic {
       loadSamples: () => { this.sampling = true; this.upload("msa", 0); this.upload("vendor", 450); },
       docs, noDocs: docs.length === 0,
       emptyList: st.docs.length === 0 ? "Nothing yet. Files you upload are private to your account." : "No documents in this folder yet. Drag one here, or use Move.",
-      listTitle: st.scope === "all" || st.scope.indexOf("doc:") === 0 ? "All documents" : this.folderOf(st.scope).name,
+      listTitle: st.scope === "all" || st.scope.indexOf("doc:") === 0 ? "Files" : "Files in " + this.folderOf(st.scope).name,
       dragHint: st.docs.length && !this.isPhone() ? "Drag to a folder" : st.docs.length ? "Hold to move" : "",
       folders: [{ id: "all", name: "All documents", color: "#1D1C1A" }, ...this.folderList()].map((f) => ({
         name: f.name, count: f.id === "all" ? docsReady.length : st.docs.filter((d) => d.folder === f.id && d.status === "ready").length,
@@ -595,7 +595,8 @@ class Component extends DCLogic {
       scopeAria: "Chat scope: " + info.name + ". Change scope",
       toggleScope: () => this.setState({ scopeMenu: !st.scopeMenu, scopeTop: false }),
       toggleScopeTop: () => this.setState({ scopeTop: !st.scopeTop, scopeMenu: false }),
-      scopeMenuCls: st.scopeMenu ? "menu on" : "menu",
+      scopeMenuCls: st.scopeMenu ? "menu on" : "menu", scopeMenuHidden: st.scopeMenu ? "false" : "true", scopeTopHidden: st.scopeTop ? "false" : "true",
+      mvHidden: st.moveFor ? "false" : "true", actHidden: st.actFor ? "false" : "true", ovHidden: st.dialog ? "false" : "true", toastHidden: st.toastOn ? "false" : "true",
       scopeTopCls: st.scopeTop ? "menu on" : "menu",
       scopeItems: [
         { kind: "item", id: "all", name: "All documents" },
