@@ -7,14 +7,17 @@ import { api } from "@/lib/api";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Read the fields from the form itself, not from React state: browser autofill
+    // and password managers can fill a field without firing the change event.
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "");
+    const password = String(form.get("password") ?? "");
     setBusy(true);
     setError(null);
     try {
@@ -39,10 +42,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <span className="text-sm font-medium text-slate-700">Email</span>
             <input
               type="email"
+              name="email"
               required
               autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             />
           </label>
@@ -50,11 +52,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <span className="text-sm font-medium text-slate-700">Password</span>
             <input
               type="password"
+              name="password"
               required
               minLength={8}
               autoComplete={isSignup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             />
             {isSignup && <span className="mt-1 block text-xs text-slate-500">At least 8 characters.</span>}
