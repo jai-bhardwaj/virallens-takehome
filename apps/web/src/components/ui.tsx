@@ -54,7 +54,9 @@ export function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string })
 
 /** Whole seconds left until `until` (a Date.now() value), updated once a second; 0 once it has passed. */
 export function useSecondsLeft(until: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
+  // No clock read while the page is prerendered on the server: Next.js refuses Date.now() there,
+  // and the value only matters once `until` is set, which happens in the browser.
+  const [now, setNow] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   useEffect(() => {
     if (!until) return;
     const tick = () => {
