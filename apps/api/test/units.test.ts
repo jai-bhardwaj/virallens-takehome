@@ -42,6 +42,12 @@ describe("chunking", () => {
 });
 
 describe("docx html", () => {
+  it("keeps tables as rows when mammoth wraps cells in paragraphs", () => {
+    const html =
+      "<p>Leave</p><table><tr><td><p>Type</p></td><td><p>Days</p></td></tr><tr><td><p>Sick</p><p>(paid)</p></td><td><p>8</p></td></tr></table>";
+    expect(htmlToText(html)).toBe("Leave\nType | Days\nSick (paid) | 8");
+  });
+
   it("keeps tables as rows", () => {
     expect(htmlToText("<p>Fees</p><table><tr><td>Plan</td><td>Fee</td></tr><tr><td>Gold</td><td>&amp; 5</td></tr></table>")).toBe(
       "Fees\nPlan | Fee\nGold | & 5",

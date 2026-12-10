@@ -6,6 +6,10 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
 /** Converts mammoth's HTML to plain text, keeping table rows as "a | b | c" lines. */
 export function htmlToText(html: string): string {
   return html
+    // mammoth wraps each table cell's text in <p>; flatten cells first so a row stays on one line.
+    .replace(/<(td|th)([^>]*)>([\s\S]*?)<\/\1>/gi, (_m, tag: string, attrs: string, inner: string) =>
+      `<${tag}${attrs}>${inner.replace(/<\/p>\s*<p[^>]*>/gi, " ").replace(/<\/?p[^>]*>/gi, "").trim()}</${tag}>`,
+    )
     .replace(/<\/(td|th)>\s*<(td|th)[^>]*>/gi, " | ")
     .replace(/<\/(p|h[1-6]|li|tr|table)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
