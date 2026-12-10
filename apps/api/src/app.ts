@@ -10,6 +10,7 @@ import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
 import { deleteDocument, HttpError, ingest, listDocuments } from "./documents.js";
 import type { Embedder } from "./embeddings.js";
+import { folderRoutes } from "./folders.js";
 import { ExtractionError, SUPPORTED_EXTENSIONS } from "./extract/index.js";
 import { newId } from "./lib/ids.js";
 import { accountKey, clearFailures, ipLoginKey, lockedFor, recordFailure } from "./lib/loginGuard.js";
@@ -169,6 +170,9 @@ export function createApp(deps: AppDeps) {
     clearSessionCookie(res, config);
     res.json({ ok: true });
   });
+
+  // Folders, document moves and folder-scoped questions (it must sit before the chat route).
+  api.use(folderRoutes({ db, config }));
 
   api.get("/documents", requireUser, (req, res) => {
     res.json({ documents: listDocuments(db, req.user!.id) });

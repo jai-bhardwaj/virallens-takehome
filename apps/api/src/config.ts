@@ -48,6 +48,10 @@ export interface Limits {
   jsonBodyKb: number;
   modelTimeoutSeconds: number;
   embeddingTimeoutSeconds: number;
+  /** Flat folders one account can make. */
+  maxFoldersPerUser: number;
+  /** Folder creates, renames, deletes and document moves per minute. */
+  folderChangesPerMinute: number;
 }
 
 export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
@@ -72,6 +76,8 @@ export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
     jsonBodyKb: num(env.JSON_BODY_LIMIT_KB, 64),
     modelTimeoutSeconds: num(env.MODEL_TIMEOUT_SECONDS, 90),
     embeddingTimeoutSeconds: num(env.EMBEDDING_TIMEOUT_SECONDS, 30),
+    maxFoldersPerUser: num(env.MAX_FOLDERS_PER_USER, 20),
+    folderChangesPerMinute: num(env.FOLDER_CHANGES_PER_MINUTE, 120),
   };
 }
 

@@ -112,7 +112,28 @@ CREATE TABLE IF NOT EXISTS daily_usage (
   questions INTEGER NOT NULL,
   PRIMARY KEY (user_id, day)
 );
+
+-- Flat folders (no nesting). A document is in at most one folder; documents.folder_id
+-- is NULL for "Unfiled". Deleting a folder sets its documents back to NULL, never deletes them.
+CREATE TABLE IF NOT EXISTS folders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  color TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, name_key)
+);
 `;
+
+/** Columns added after the first release. ADD COLUMN keeps databases made by older builds (the hosted demo's Blob copy) working. */
+function migrate(db: DB) {
+  const columns = db.prepare("PRAGMA table_info(documents)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "folder_id")) {
+    db.exec("ALTER TABLE documents ADD COLUMN folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS documents_folder ON documents(user_id, folder_id)");
+}
 
 export function openDb(dataDir: string | ":memory:"): DB {
   let file = ":memory:";
@@ -126,6 +147,7 @@ export function openDb(dataDir: string | ":memory:"): DB {
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = DELETE;");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 
