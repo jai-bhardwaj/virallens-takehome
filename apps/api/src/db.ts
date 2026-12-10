@@ -130,10 +130,25 @@ CREATE TABLE IF NOT EXISTS credits (
   allowance_override INTEGER CHECK (allowance_override IS NULL OR allowance_override >= 0),
   spent_tokens INTEGER NOT NULL DEFAULT 0
 );
+
+-- Flat folders (no nesting). A document is in at most one folder; documents.folder_id
+-- is NULL for "Unfiled". Deleting a folder sets its documents back to NULL, never deletes them.
+CREATE TABLE IF NOT EXISTS folders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  color TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, name_key)
+);
 `;
 
-/** Columns added after the first release; CREATE TABLE IF NOT EXISTS doesn't add them to an existing file. */
-function migrate(db: DatabaseSync) {
+/**
+ * Session columns added after the first release; CREATE TABLE IF NOT EXISTS doesn't add them
+ * to an existing file. Runs before SCHEMA because the schema's sessions index uses them.
+ */
+function migrateSessions(db: DatabaseSync) {
   const cols = new Set(
     (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name),
   );
@@ -148,6 +163,18 @@ function migrate(db: DatabaseSync) {
   db.exec("CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id, created_at)");
 }
 
+/**
+ * documents.folder_id, added with folders. Runs after SCHEMA so the folders table exists.
+ * ADD COLUMN keeps databases made by older builds (the hosted demo's Blob copy) working.
+ */
+function migrateFolders(db: DB) {
+  const columns = db.prepare("PRAGMA table_info(documents)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "folder_id")) {
+    db.exec("ALTER TABLE documents ADD COLUMN folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS documents_folder ON documents(user_id, folder_id)");
+}
+
 export function openDb(dataDir: string | ":memory:"): DB {
   let file = ":memory:";
   if (dataDir !== ":memory:") {
@@ -160,8 +187,9 @@ export function openDb(dataDir: string | ":memory:"): DB {
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = DELETE;");
   // An existing database may predate newer columns: add them before the schema's indexes use them.
-  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'").get()) migrate(db);
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'").get()) migrateSessions(db);
   db.exec(SCHEMA);
+  migrateFolders(db);
   return db;
 }
 

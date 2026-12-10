@@ -1,7 +1,193 @@
 @import "tailwindcss";
 
+/*
+ * Sourced design tokens.
+ * Colour: warm neutrals ("sand", ink #1D1C1A), one accent (#17695A) for verified and focus.
+ * Motion: four durations, a spring and a standard ease-out. Only transform and opacity move.
+ */
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+}
+
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-sand-50: #faf9f6;
+  --color-sand-100: #f4f2ee;
+  --color-sand-150: #eeebe5;
+  --color-sand-200: #e7e4de;
+  --color-sand-300: #d9d5cd;
+  --color-sand-400: #a8a39a;
+  --color-sand-500: #8a857d;
+  --color-sand-600: #6e6a64;
+  --color-sand-700: #4a4743;
+  --color-sand-800: #2e2c29;
+  --color-sand-900: #1d1c1a;
+
+  --color-accent-50: #eaf3ef;
+  --color-accent-100: #d6e9e1;
+  --color-accent-200: #bfd9cf;
+  --color-accent-300: #8fbfae;
+  --color-accent-400: #4f9a84;
+  --color-accent-500: #227d6a;
+  --color-accent-600: #17695a;
+  --color-accent-700: #12574a;
+  --color-accent-800: #0e463c;
+
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 24.3%, 1.104 28.1%, 1.098 31.4%, 1.067 35.8%, 1.002 43.5%, 0.984 49.2%, 0.981 55.3%, 0.997 71.7%, 1.001 84.5%, 1);
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-rise: rise var(--motion-slow) var(--ease-spring) both;
+  --animate-fade: fade var(--motion-base) var(--ease-standard) both;
+  --animate-pop: pop var(--motion-base) var(--ease-spring) both;
+}
+
+:root {
+  /* Durations. Every animation and transition in the app uses one of these. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-slower: 500ms;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  color-scheme: light;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes row-out {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.45;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 
 html,
@@ -10,49 +196,231 @@ body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
+  @apply bg-sand-50 text-sand-900;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {
-  @apply outline-2 outline-offset-2 outline-indigo-500;
+  @apply outline-2 outline-offset-2 outline-accent-600;
+}
+
+::selection {
+  background: #fbebc3;
+}
+
+/* Press feedback for anything clickable that looks like a button. */
+@utility press {
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard);
+  &:not(:disabled):active {
+    transform: scale(0.98);
+  }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-sand-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-sand-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-accent {
+    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply press inline-flex items-center justify-center gap-2 rounded-lg border border-sand-200 bg-white px-4 py-2 text-sm font-medium text-sand-800 shadow-sm hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-red-700;
+    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-800;
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50;
+    @apply press inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-sand-600 hover:bg-sand-100 hover:text-sand-900 disabled:opacity-50;
   }
   .field {
-    @apply mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
+    @apply mt-1 w-full rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-100;
+  }
+
+  /* Placeholder blocks while data loads. The sheen is a moving transform, not a moving background. */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-sand-150);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.4s var(--ease-standard) infinite;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -2px;
+    background: currentColor;
+    animation: blink 1s steps(1) infinite;
+  }
+
+  .typing-dot {
+    animation: dot 1.2s infinite ease-in-out;
+  }
+  .breathe {
+    animation: breathe 1.6s var(--ease-standard) infinite;
+  }
+  .ring-pulse {
+    animation: ring 1.2s var(--ease-standard) infinite;
+  }
+
+  /* A bar that fills by scaling, so progress never animates width. */
+  .meter {
+    transform-origin: left center;
+    transition: transform var(--motion-slow) var(--ease-standard);
+  }
+
+  /* Leaving rows and closing surfaces. Mount animations use animate-rise / animate-pop. */
+  .row-leaving {
+    animation: row-out var(--motion-slow) var(--ease-standard) forwards;
+    pointer-events: none;
+  }
+  .fade-leaving {
+    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
+    pointer-events: none;
+  }
+
+  /* Menus pop from their button on desktop and become bottom sheets on phones. */
+  .menu {
+    animation: pop var(--motion-base) var(--ease-spring) both;
+    transform-origin: top right;
+  }
+  .menu[data-state="closed"] {
+    animation: pop-out var(--motion-fast) var(--ease-standard) forwards;
+    pointer-events: none;
+  }
+  .menu-scrim {
+    display: none;
+  }
+
+  .dialog {
+    animation: dialog-in var(--motion-slow) var(--ease-spring) both;
+  }
+  .dialog[data-state="closed"] {
+    animation: dialog-out var(--motion-base) var(--ease-standard) forwards;
+  }
+  .dialog::backdrop {
+    background: rgb(29 28 26 / 0.3);
+    animation: fade var(--motion-base) var(--ease-standard) both;
+  }
+  .dialog[data-state="closed"]::backdrop {
+    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
+  }
+
+  .toast {
+    animation: toast-in var(--motion-slow) var(--ease-spring) both;
+  }
+  .toast[data-state="closed"] {
+    animation: toast-out var(--motion-base) var(--ease-standard) forwards;
+  }
+
+  /* Phone drawer for the sidebar. */
+  .drawer-scrim {
+    animation: fade var(--motion-base) var(--ease-standard) both;
+  }
+  .drawer-scrim[data-state="closed"] {
+    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
   }
 }
 
-@keyframes dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.25;
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(88vw, 340px);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    transform: translateX(-102%);
+    transition: transform var(--motion-slow) var(--ease-spring);
+    box-shadow: 0 0 40px rgb(0 0 0 / 0.12);
   }
-  40% {
-    opacity: 1;
+  .sidebar[data-open="true"] {
+    transform: none;
+  }
+  .menu {
+    position: fixed !important;
+    inset: auto 8px calc(8px + var(--safe-bottom)) 8px !important;
+    width: auto !important;
+    max-height: 70dvh;
+    overflow-y: auto;
+    border-radius: 18px !important;
+    animation: sheet-in var(--motion-slow) var(--ease-spring) both;
+    z-index: 61 !important;
+  }
+  .menu[data-state="closed"] {
+    animation: sheet-out var(--motion-base) var(--ease-standard) forwards;
+  }
+  .menu-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(29 28 26 / 0.25);
+    animation: fade var(--motion-base) var(--ease-standard) both;
+  }
+  .menu-scrim[data-state="closed"] {
+    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
+  }
+  .dialog {
+    margin: auto 0 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: var(--safe-bottom);
+    animation: sheet-in var(--motion-slow) var(--ease-spring) both;
+  }
+  .dialog[data-state="closed"] {
+    animation: sheet-out var(--motion-base) var(--ease-standard) forwards;
   }
 }
 
-.typing-dot {
-  animation: dot 1.2s infinite ease-in-out;
+/* Touch screens get 44 px targets. */
+@media (pointer: coarse) {
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing-dot,
-  .animate-spin {
-    animation: none;
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-slower: 0ms;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton::after,
+  .caret,
+  .ring-pulse {
+    display: none;
   }
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { pagesLabel } from "@/lib/api";
+import { reducedMotionNow, useReveal } from "@/lib/motion";
 import type { Message, Source } from "@/lib/types";
 import { AnswerText } from "./AnswerText";
 import { CheckIcon, FileBadge, Logo } from "./ui";
@@ -22,10 +23,10 @@ function markQuotes(excerpt: string, quotes: string[]) {
 function Passage({ excerpt, quotes }: { excerpt: string; quotes: string[] }) {
   const parts = markQuotes(excerpt, quotes);
   return (
-    <p className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 leading-relaxed text-slate-700">
+    <p className="animate-rise mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-sand-50 p-3 leading-relaxed text-sand-700">
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded bg-yellow-200/80 px-0.5 text-slate-900">
+          <mark key={i} className="rounded bg-[#fbebc3] px-0.5 text-sand-900">
             {part}
           </mark>
         ) : (
@@ -49,12 +50,12 @@ function SourceCard({ source, highlighted, open, onToggle, domId }: CardProps) {
     <li
       id={domId}
       className={`scroll-mt-4 rounded-xl border p-3 text-xs transition ${
-        highlighted ? "border-indigo-400 bg-indigo-50/60 ring-2 ring-indigo-100" : "border-slate-200 bg-white"
+        highlighted ? "border-accent-400 bg-accent-50/60 ring-2 ring-accent-100" : "border-sand-200 bg-white"
       }`}
     >
       <div className="flex items-start gap-2.5">
         {source.kind === "cited" ? (
-          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-indigo-600 px-1 text-[11px] font-semibold text-white">
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-accent-600 px-1 text-[11px] font-semibold text-white">
             {source.n}
           </span>
         ) : (
@@ -62,9 +63,9 @@ function SourceCard({ source, highlighted, open, onToggle, domId }: CardProps) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate font-medium text-slate-800">{source.documentName}</span>
-            {isPaged(source.documentName) && <span className="text-slate-500">{pagesLabel(source)}</span>}
-            <span className="rounded bg-slate-100 px-1 text-slate-500">v{source.version}</span>
+            <span className="truncate font-medium text-sand-800">{source.documentName}</span>
+            {isPaged(source.documentName) && <span className="text-sand-500">{pagesLabel(source)}</span>}
+            <span className="rounded bg-sand-100 px-1 text-sand-500">v{source.version}</span>
           </div>
           {source.outdated && (
             <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">
@@ -74,7 +75,7 @@ function SourceCard({ source, highlighted, open, onToggle, domId }: CardProps) {
             </p>
           )}
           {source.quotes.map((q) => (
-            <blockquote key={q} className="mt-2 border-l-2 border-indigo-400 pl-2.5 text-[13px] leading-snug text-slate-800">
+            <blockquote key={q} className="mt-2 border-l-2 border-accent-400 pl-2.5 text-[13px] leading-snug text-sand-800">
               “{q}”
             </blockquote>
           ))}
@@ -82,7 +83,7 @@ function SourceCard({ source, highlighted, open, onToggle, domId }: CardProps) {
             type="button"
             onClick={onToggle}
             aria-expanded={open}
-            className="mt-2 font-medium text-indigo-600 hover:underline"
+            className="mt-2 font-medium text-accent-600 hover:underline"
           >
             {open ? "Hide passage" : source.kind === "cited" ? "Show it in the document" : "Show passage"}
           </button>
@@ -94,23 +95,26 @@ function SourceCard({ source, highlighted, open, onToggle, domId }: CardProps) {
 }
 
 const BUBBLE: Partial<Record<NonNullable<Message["status"]>, string>> = {
-  not_found: "border-slate-200 bg-slate-100",
+  not_found: "border-sand-200 bg-sand-100",
   unverified: "border-amber-200 bg-amber-50",
   no_model: "border-amber-200 bg-amber-50",
-  no_documents: "border-slate-200 bg-slate-100",
-  declined: "border-slate-200 bg-slate-100",
+  no_documents: "border-sand-200 bg-sand-100",
+  declined: "border-sand-200 bg-sand-100",
   error: "border-red-200 bg-red-50",
-  deleted: "border-slate-200 bg-slate-100 italic text-slate-500",
+  deleted: "border-sand-200 bg-sand-100 italic text-sand-500",
 };
 
 function VerifiedBadge({ count, partial }: { count: number; partial: boolean }) {
   return (
     <p
-      className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-        partial ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+      className={`animate-rise mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${
+        partial ? "border-amber-200 bg-amber-50 text-amber-800" : "border-accent-200 bg-accent-50 text-accent-700"
       }`}
     >
-      <CheckIcon className="h-3 w-3" />
+      <span className="relative inline-flex">
+        {!partial && <span aria-hidden className="ring-pulse absolute inset-0 rounded-full bg-accent-400 [animation-iteration-count:2]" />}
+        <CheckIcon className="relative h-3 w-3" />
+      </span>
       {partial
         ? "Partial answer: your documents only cover part of this"
         : `Verified: ${count} quote${count === 1 ? "" : "s"} matched in the source text`}
@@ -118,15 +122,25 @@ function VerifiedBadge({ count, partial }: { count: number; partial: boolean }) 
   );
 }
 
-export function MessageView({ message }: { message: Message }) {
+/**
+ * One message. `fresh` is true only for an answer that just arrived: its text, already verified
+ * on the server, is revealed with a caret, and the badge and sources follow once it's all shown.
+ */
+export function MessageView({ message, fresh = false }: { message: Message; fresh?: boolean }) {
+  const reveal = useReveal(message.content, fresh && message.role === "assistant");
+  const end = useRef<HTMLSpanElement>(null);
+  // When a fresh answer has finished appearing, bring its badge and sources into view.
+  useEffect(() => {
+    if (fresh && reveal.done) end.current?.scrollIntoView({ block: "nearest", behavior: reducedMotionNow() ? "auto" : "smooth" });
+  }, [fresh, reveal.done]);
   const [highlight, setHighlight] = useState<number | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [copied, setCopied] = useState(false);
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-indigo-600 px-4 py-2.5 text-sm text-white shadow-sm">
+      <div className={`flex justify-end ${message.id === "pending" ? "animate-rise" : ""}`}>
+        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-sand-150 px-4 py-2.5 text-sm text-sand-900">
           {message.content}
         </p>
       </div>
@@ -159,29 +173,29 @@ export function MessageView({ message }: { message: Message }) {
   }
 
   return (
-    <div className="flex gap-3">
+    <div className={`flex gap-3 ${fresh ? "animate-fade" : ""}`}>
       <div className="mt-1 hidden sm:block">
         <Logo size={26} />
       </div>
       <div className="min-w-0 max-w-[92%] flex-1 space-y-3">
-        <div className={`group relative rounded-2xl rounded-tl-md border px-4 py-3 shadow-sm ${bubble ?? "border-slate-200 bg-white"}`}>
-          {(message.status === "answered" || message.status === "partial") && (
+        <div className={`group relative rounded-2xl rounded-tl-md border px-4 py-3 shadow-sm ${bubble ?? "border-sand-200 bg-white"}`}>
+          <AnswerText text={reveal.text} onCite={cite} caret={!reveal.done} />
+          {reveal.done && (message.status === "answered" || message.status === "partial") && (
             <VerifiedBadge count={quoteCount} partial={message.status === "partial"} />
           )}
-          <AnswerText text={message.content} onCite={cite} />
-          {message.status === "answered" || message.status === "partial" ? (
+          {reveal.done && (message.status === "answered" || message.status === "partial") ? (
             <button
               type="button"
               onClick={() => void copy()}
-              className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[11px] text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-700 focus:opacity-100 group-hover:opacity-100"
+              className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[11px] text-sand-400 opacity-0 transition hover:bg-sand-100 hover:text-sand-700 focus:opacity-100 group-hover:opacity-100"
             >
               {copied ? "Copied" : "Copy"}
             </button>
           ) : null}
         </div>
-        {cited.length > 0 && (
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        {reveal.done && cited.length > 0 && (
+          <div className={fresh ? "animate-rise" : undefined}>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-sand-500">
               Sources · click a number to jump to it
             </p>
             <ol className="space-y-2">
@@ -198,9 +212,9 @@ export function MessageView({ message }: { message: Message }) {
             </ol>
           </div>
         )}
-        {related.length > 0 && (
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        {reveal.done && related.length > 0 && (
+          <div className={fresh ? "animate-rise" : undefined}>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-sand-500">
               Closest passages (not an answer)
             </p>
             <ul className="space-y-2">
@@ -210,6 +224,7 @@ export function MessageView({ message }: { message: Message }) {
             </ul>
           </div>
         )}
+        <span ref={end} aria-hidden className="block h-px" />
       </div>
     </div>
   );

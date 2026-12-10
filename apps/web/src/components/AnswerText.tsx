@@ -16,7 +16,7 @@ function Inline({ text, onCite }: { text: string; onCite: (n: number) => void })
               key={i}
               type="button"
               onClick={() => onCite(n)}
-              className="mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-0.5 items-center justify-center rounded-md bg-indigo-100 px-1 align-middle text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white"
+              className="press mx-0.5 inline-flex h-[19px] min-w-[19px] -translate-y-0.5 items-center justify-center rounded-md border border-sand-200 bg-sand-100 px-1 align-middle font-mono text-[10.5px] font-medium text-sand-700 hover:-translate-y-[3px] hover:border-accent-600 hover:bg-accent-600 hover:text-white"
               aria-label={`Show source ${n}`}
             >
               {n}
@@ -31,8 +31,10 @@ function Inline({ text, onCite }: { text: string; onCite: (n: number) => void })
 }
 
 /** Minimal block formatting: paragraphs, "- " bullets and "1. " numbered items. */
-export function AnswerText({ text, onCite }: { text: string; onCite: (n: number) => void }) {
+export function AnswerText({ text, onCite, caret = false }: { text: string; onCite: (n: number) => void; caret?: boolean }) {
   const blocks = text.split(/\n{2,}/);
+  const last = blocks.length - 1;
+  const caretEl = caret ? <span aria-hidden className="caret text-sand-900" /> : null;
   return (
     <div className="space-y-2 text-sm leading-relaxed">
       {blocks.map((block, bi) => {
@@ -46,6 +48,7 @@ export function AnswerText({ text, onCite }: { text: string; onCite: (n: number)
               {lines.map((l, li) => (
                 <li key={li}>
                   <Inline text={l.replace(/^\s*([-*•]|\d+[.)])\s+/, "")} onCite={onCite} />
+                  {bi === last && li === lines.length - 1 && caretEl}
                 </li>
               ))}
             </Tag>
@@ -54,6 +57,7 @@ export function AnswerText({ text, onCite }: { text: string; onCite: (n: number)
         return (
           <p key={bi} className="whitespace-pre-line">
             <Inline text={block} onCite={onCite} />
+            {bi === last && caretEl}
           </p>
         );
       })}

@@ -18,7 +18,7 @@ npm install && npm start    # builds both apps, then serves http://localhost:300
 That's the one command. `npm install` also installs the two apps; `npm start` builds them and runs the API on port 4000 and the web app on port 3000. Open http://localhost:3000, create an account and upload a file.
 
 - **Development:** `npm run dev` (hot reload for both apps).
-- **Tests:** `npm test` (103 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), and the checks in [Threat model](#threat-model)).
+- **Tests:** `npm test` (103 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, folders, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), and the checks in [Threat model](#threat-model)).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files, and then offers revision 2 to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
@@ -128,11 +128,20 @@ A user with 50 to 100 documents is a normal case. `apps/api/test/scale.test.ts` 
 - Object storage for the original files, uploaded straight from the browser with a signed URL, which also removes the 4.5 MB request limit.
 - A job queue with retries for extraction, embeddings and overviews, with a status per document (queued, indexing, ready, failed) instead of an upload request that stays open while the file is read.
 - Rate limits in a shared store such as Redis, since the SQLite counters are only as shared as the database file (see Limits and abuse protection).
-- A re-ranking step over a larger candidate set, and folders or tags so a question can be scoped without picking documents one by one from a long list.
+- A re-ranking step over a larger candidate set, and tags on top of folders (see [Folders](#folders)).
+
+## Folders
+
+Documents can be grouped into folders, and a question can be asked about one folder instead of everything.
+
+- **In the app.** The sidebar lists All documents, each folder with its colour and count, and Unfiled. "New folder" opens a name field in place (Enter saves, Esc cancels); rename and delete are in each folder's ⋯ menu. A document moves with its Move menu (which can also make a new folder), or by dragging it onto a folder on desktop. Picking a folder filters the list and scopes the chat to it, and the composer says what is being asked ("Asking Legal · 3 files"). Files uploaded while a folder is open go into it. A new upload that looks like a contract, invoice or handbook gets a suggestion chip (Legal, Finance, People) from a fixed keyword rule on its name and opening text; nothing is filed until the user accepts.
+- **Rules.** Names are trimmed, 1 to 40 characters, and unique per user ignoring case. Each account can have 20 folders (`MAX_FOLDERS_PER_USER`); at the cap the button is off with a one-line reason. Deleting a folder moves its documents to Unfiled and never deletes a document. Deleting the account removes its folders.
+- **Scoping.** Every folder query and move is scoped by `user_id`, and a move checks that both the document and the folder belong to the signed-in user. A question with `folderId` is turned into that folder's document ids on the server, for the signed-in user only; another user's folder id gets a 404, and an empty folder is refused rather than treated as "all documents". Tests cover two users, duplicates, the cap, delete-moves-to-Unfiled and folder-scoped answers.
+- **Why flat.** One level keeps scoping a question, and later a permission, to a single lookup: a document is in one folder or none. Nesting would need inherited scope and permission rules and a tree walk on every question, and it makes "where is this file" harder on a phone. When one document needs to be in several groups, tags are the next step; they would scope questions the same way.
 
 ## Limits and abuse protection
 
-Every limit is set in `apps/api/src/config.ts` and can be changed with the environment variable shown. A request over a limit gets a JSON error with a short `code` the web app reads (`document_limit`, `storage_quota`, `file_too_large`, `file_type`, `rate_limited`, `login_locked`, `daily_question_limit`, `question_too_long`, `out_of_credits`, `csrf_failed`, `invalid_request`). Every 429 also has a `Retry-After` header and a message that says when to try again.
+Every limit is set in `apps/api/src/config.ts` and can be changed with the environment variable shown. A request over a limit gets a JSON error with a short `code` the web app reads (`document_limit`, `storage_quota`, `file_too_large`, `file_type`, `rate_limited`, `login_locked`, `daily_question_limit`, `question_too_long`, `out_of_credits`, `csrf_failed`, `invalid_request`, `folder_limit`, `folder_name_taken`, `invalid_folder_name`, `folder_not_found`, `folder_empty`). Every 429 also has a `Retry-After` header and a message that says when to try again.
 
 | Limit | Default | Env var | Why |
 |---|---|---|---|
@@ -155,6 +164,8 @@ Every limit is set in `apps/api/src/config.ts` and can be changed with the envir
 | JSON request body | 64 KB | `JSON_BODY_LIMIT_KB` | Room for a question scoped to 1,000 documents, and no more. |
 | Model call | 90 s, retries included | `MODEL_TIMEOUT_SECONDS` | Stays under the hosted function's 120 s limit. A timed-out answer shows "took too long" and the closest passages. |
 | Embedding call | 30 s per batch | `EMBEDDING_TIMEOUT_SECONDS` | On timeout the document or question falls back to keyword search. |
+| Folders per user | 20 | `MAX_FOLDERS_PER_USER` | Keeps the sidebar and the folder picker usable; a name is 1 to 40 characters. |
+| Folder changes | 120 per minute per user | `FOLDER_CHANGES_PER_MINUTE` | Creates, renames, deletes and moves are cheap, but each one is a database write. |
 | Duplicate uploads | none | none | The same file uploaded twice by the same user returns the existing document (matched by a SHA-256 of the bytes, scoped to the user). A retried upload never creates a copy. "Upload new version" with a different file still makes a new version. |
 
 `GET /api/usage` returns the signed-in user's documents, storage and questions today against their limits, and upload, delete and chat responses carry the same `usage` object. The document panel shows it as "42 of 100 documents", turns uploads off at the cap with a one-line reason, and the chat box shows the daily count and when asking opens again.
@@ -290,11 +301,14 @@ apps/api            Express API (TypeScript)
   src/rag.ts          retrieval, answer, quote verification
   src/documents.ts    ingest, versions, delete, per-user quotas
   src/usage.ts        daily question cap and the usage numbers
+  src/folders.ts      folders, moves, folder-scoped questions, suggestions
   src/lib/            rate limits, sign-in lockout, credits, off-topic gate,
                       CSRF and security headers, validation, file names, logging
   src/cli/credits.ts  admin tool to show, grant or change a user's credits
   test/               API, unit and Claude contract tests
 apps/web            Next.js + Tailwind UI
+  src/app/globals.css  colour and motion tokens (120/200/320/500 ms, spring, ease-out), reduced motion
+  src/lib/motion.ts    the same tokens for code: exit animations, reduced motion, answer reveal
 samples/            demo documents
 docs/AI_SETUP.md    how AI tools were used, prompts, one place the AI was wrong
 CLAUDE.md           the instructions file used with Claude Code
@@ -315,4 +329,8 @@ All routes are under `/api` and use the session cookie. POST and DELETE requests
 | POST | `/documents/:id/versions` | multipart `file`; replace this document |
 | DELETE | `/documents/:id` | delete document and everything derived from it |
 | GET / DELETE | `/chat/messages` | history / clear |
-| POST | `/chat` | `{ question, documentIds? }`; returns the two new messages, `creditsCharged` and `usage`. 402 `out_of_credits` when credits are too low. |
+| POST | `/chat` | `{ question, documentIds?, folderId? }` (`folderId` asks only that folder's documents); returns the two new messages, `creditsCharged` and `usage`. 402 `out_of_credits` when credits are too low. |
+| GET / POST | `/folders` | list (with counts, Unfiled count and the limit) / create `{ name, color? }` |
+| PATCH / DELETE | `/folders/:id` | rename or recolour `{ name?, color? }` / delete (its documents move to Unfiled) |
+| PUT | `/documents/:id/folder` | `{ folderId }`, or `null` for Unfiled |
+| GET | `/documents/:id/folder-suggestion` | a suggested folder for an unfiled document, or null |

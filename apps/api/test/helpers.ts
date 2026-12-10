@@ -48,6 +48,8 @@ export const anon = (app: App) => {
     get: (url: string) => r.get(url).set(CSRF),
     post: (url: string) => r.post(url).set(CSRF),
     delete: (url: string) => r.delete(url).set(CSRF),
+    patch: (url: string) => r.patch(url).set(CSRF),
+    put: (url: string) => r.put(url).set(CSRF),
   };
 };
 

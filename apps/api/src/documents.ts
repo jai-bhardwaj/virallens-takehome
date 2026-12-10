@@ -368,8 +368,8 @@ export function listDocuments(db: DB, userId: string, documentId?: string) {
   const one = documentId ? " AND id = ?" : "";
   const docs = queryAll(
     db,
-    docRowSchema.extend({ created_at: z.string(), updated_at: z.string() }),
-    `SELECT id, name, current_version, created_at, updated_at FROM documents WHERE user_id = ?${one} ORDER BY updated_at DESC`,
+    docRowSchema.extend({ created_at: z.string(), updated_at: z.string(), folder_id: z.string().nullable() }),
+    `SELECT id, name, current_version, created_at, updated_at, folder_id FROM documents WHERE user_id = ?${one} ORDER BY updated_at DESC`,
     userId,
     ...(documentId ? [documentId] : []),
   );
@@ -401,6 +401,7 @@ export function listDocuments(db: DB, userId: string, documentId?: string) {
       id: d.id,
       name: d.name,
       currentVersion: d.current_version,
+      folderId: d.folder_id,
       createdAt: d.created_at,
       updatedAt: d.updated_at,
       pages: current?.page_count ?? 0,

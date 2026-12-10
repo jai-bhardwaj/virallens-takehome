@@ -25,6 +25,8 @@ describe("CSRF protection", () => {
     const { app } = makeApp();
     const agent = await signUp(app, "a@example.com");
     const cookie = sessionCookie(await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD }));
+    const folderId = (await agent.post("/api/folders").send({ name: "Keep" })).body.folder.id as string;
+    const docId = (await agent.post("/api/documents").attach("file", txt("Leave: 12 days."), "leave.txt")).body.document.id as string;
     const bare = request(app);
     for (const res of [
       await bare.post("/api/auth/signup").send({ email: "b@example.com", password: PASSWORD }),
@@ -34,6 +36,11 @@ describe("CSRF protection", () => {
       await bare.delete("/api/chat/messages").set("Cookie", cookie),
       await bare.delete("/api/auth/account").set("Cookie", cookie),
       await bare.post("/api/auth/logout").set("Cookie", cookie),
+      await bare.post("/api/folders").set("Cookie", cookie).send({ name: "Legal" }),
+      await bare.patch(`/api/folders/${folderId}`).set("Cookie", cookie).send({ name: "Renamed" }),
+      await bare.delete(`/api/folders/${folderId}`).set("Cookie", cookie),
+      await bare.put(`/api/documents/${docId}/folder`).set("Cookie", cookie).send({ folderId }),
+      await bare.post("/api/chat").set("Cookie", cookie).send({ question: "hello", folderId }),
     ]) {
       expect(res.status).toBe(403);
       expect(res.body.code).toBe("csrf_failed");
@@ -41,6 +48,10 @@ describe("CSRF protection", () => {
     // The account is still there and still signed in; reads need no header.
     expect((await bare.get("/api/auth/me").set("Cookie", cookie)).body.user.email).toBe("a@example.com");
     expect((await agent.get("/api/documents")).status).toBe(200);
+    // Nothing the blocked folder requests asked for happened.
+    const folders = (await agent.get("/api/folders")).body;
+    expect(folders.folders.map((f: { name: string }) => f.name)).toEqual(["Keep"]);
+    expect((await agent.get("/api/documents")).body.documents[0].folderId).toBeNull();
   });
 
   it("rejects cross-site requests by Sec-Fetch-Site or Origin, and accepts same-origin ones", async () => {
@@ -189,6 +200,13 @@ describe("input validation", () => {
       await anon(app).post("/api/auth/signup").send({ email: "not-an-email", password: PASSWORD }),
       await anon(app).post("/api/auth/login").send({ email: ["a@example.com"], password: PASSWORD }),
       await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: "x".repeat(300) }),
+      await agent.post("/api/chat").send({ question: "hi", folderId: "not-a-uuid" }),
+      await agent.post("/api/chat").send({ question: "hi", folderId: 7 }),
+      await agent.post("/api/folders").send({ name: "Legal", userId: "someone-else" }),
+      await agent.post("/api/folders").send({ name: ["Legal"] }),
+      await agent.get("/api/folders?userId=someone-else"),
+      await agent.patch("/api/folders/00000000-0000-4000-8000-000000000000").send({ name: "x", owner: "me" }),
+      await agent.put("/api/documents/00000000-0000-4000-8000-000000000000/folder").send({ folderId: null, extra: 1 }),
     ];
     for (const [i, res] of bad.entries()) {
       expect([400, 404], `request ${i}`).toContain(res.status);
@@ -196,6 +214,7 @@ describe("input validation", () => {
     }
     expect(bad.filter((r) => r.status === 400).length).toBeGreaterThanOrEqual(bad.length - 1);
     expect((await agent.get("/api/documents")).body.documents).toHaveLength(0);
+    expect((await agent.get("/api/folders")).body.folders).toHaveLength(0);
     expect(model.calls).toHaveLength(0);
   });
 });
@@ -264,7 +283,11 @@ describe("isolation between users, route by route", () => {
     await alice.post("/api/chat").send({ question: "What is the launch code?" });
     await new Promise((r) => setTimeout(r, 20));
     const aliceUsage = (await alice.get("/api/usage")).body.usage;
-    await bob.post("/api/documents").attach("file", txt("Bob's grocery list: apples."), "groceries.txt");
+    const aliceFolder = (await alice.post("/api/folders").send({ name: "Secrets" })).body.folder.id as string;
+    await alice.put(`/api/documents/${doc.id}/folder`).send({ folderId: aliceFolder });
+    const bobDoc = (await bob.post("/api/documents").attach("file", txt("Bob's grocery list: apples."), "groceries.txt")).body.document;
+    const bobFolder = (await bob.post("/api/folders").send({ name: "Groceries" })).body.folder.id as string;
+    const aliceFoldersBefore = (await alice.get("/api/folders")).body;
 
     // GET /auth/me and GET /usage describe the caller only.
     expect((await bob.get("/api/auth/me")).body.user.email).toBe("bob@example.com");
@@ -280,6 +303,17 @@ describe("isolation between users, route by route", () => {
     // POST /chat scoped to Alice's document finds nothing of hers.
     const ask = await bob.post("/api/chat").send({ question: "What is the launch code?", documentIds: [doc.id] });
     expect(JSON.stringify(ask.body)).not.toContain("4471");
+    // Folder routes: Bob can't see, rename, delete, fill, empty or ask Alice's folder.
+    expect(JSON.stringify((await bob.get("/api/folders")).body)).not.toContain("Secrets");
+    expect((await bob.patch(`/api/folders/${aliceFolder}`).send({ name: "Mine" })).status).toBe(404);
+    expect((await bob.delete(`/api/folders/${aliceFolder}`)).status).toBe(404);
+    expect((await bob.put(`/api/documents/${bobDoc.id}/folder`).send({ folderId: aliceFolder })).status).toBe(404);
+    expect((await bob.put(`/api/documents/${doc.id}/folder`).send({ folderId: bobFolder })).status).toBe(404);
+    expect((await bob.put(`/api/documents/${doc.id}/folder`).send({ folderId: null })).status).toBe(404);
+    expect((await bob.get(`/api/documents/${doc.id}/folder-suggestion`)).status).toBe(404);
+    const folderAsk = await bob.post("/api/chat").send({ question: "What is the launch code?", folderId: aliceFolder });
+    expect(folderAsk.status).toBe(404);
+    expect(JSON.stringify(folderAsk.body)).not.toContain("4471");
     // DELETE /chat/messages, POST /auth/logout and DELETE /auth/account act on Bob only.
     await bob.delete("/api/chat/messages");
     await bob.post("/api/auth/logout");
@@ -293,7 +327,8 @@ describe("isolation between users, route by route", () => {
     // Alice's document, chat, credits and session are untouched.
     const docs = (await alice.get("/api/documents")).body.documents;
     expect(docs).toHaveLength(1);
-    expect(docs[0]).toMatchObject({ id: doc.id, currentVersion: 1 });
+    expect(docs[0]).toMatchObject({ id: doc.id, currentVersion: 1, folderId: aliceFolder });
+    expect((await alice.get("/api/folders")).body).toEqual(aliceFoldersBefore);
     expect((await alice.get("/api/chat/messages")).body.messages).toHaveLength(2);
     expect((await alice.get("/api/usage")).body.usage).toEqual(aliceUsage);
     expect((db.prepare("SELECT count(*) AS n FROM chunks WHERE text LIKE '%4471%'").get() as { n: number }).n).toBe(1);
@@ -311,6 +346,13 @@ describe("isolation between users, route by route", () => {
       await nobody.post(`/api/documents/${doc.id}/versions`).attach("file", txt("x"), "x.txt"),
       await nobody.delete(`/api/documents/${doc.id}`),
       await nobody.delete("/api/auth/account"),
+      await nobody.get("/api/folders"),
+      await nobody.post("/api/folders").send({ name: "x" }),
+      await nobody.patch(`/api/folders/${aliceFolder}`).send({ name: "x" }),
+      await nobody.delete(`/api/folders/${aliceFolder}`),
+      await nobody.put(`/api/documents/${doc.id}/folder`).send({ folderId: null }),
+      await nobody.get(`/api/documents/${doc.id}/folder-suggestion`),
+      await nobody.post("/api/chat").send({ question: "launch code", folderId: aliceFolder }),
     ]) {
       expect(res.status).toBe(401);
     }

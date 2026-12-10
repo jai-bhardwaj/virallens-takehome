@@ -34,6 +34,8 @@ export interface DocumentInfo {
   id: string;
   name: string;
   currentVersion: number;
+  /** The folder it's filed in, or null for Unfiled. */
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
   pages: number;
@@ -78,3 +80,24 @@ export interface Message {
   createdAt: string;
   sources: Source[];
 }
+
+export type FolderColor = "blue" | "sage" | "tan" | "clay" | "teal" | "ochre" | "rose" | "stone";
+
+export interface Folder {
+  id: string;
+  name: string;
+  color: FolderColor;
+  createdAt: string;
+  /** Set while a create is waiting for the server (optimistic row). */
+  pending?: boolean;
+}
+
+/** GET /api/folders and every folder write. Counts are worked out from the document list instead. */
+export interface FolderList {
+  folders: (Folder & { documentCount: number })[];
+  unfiledCount: number;
+  limit: number;
+}
+
+/** What a question is asked about: everything, one folder, or the documents not in any folder. */
+export type Scope = { kind: "all" } | { kind: "folder"; id: string } | { kind: "unfiled" };

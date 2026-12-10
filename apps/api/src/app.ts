@@ -10,6 +10,7 @@ import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
 import { deleteDocument, HttpError, ingest, listDocuments } from "./documents.js";
 import type { Embedder } from "./embeddings.js";
+import { folderRoutes, resolveFolderScope } from "./folders.js";
 import { ExtractionError, SUPPORTED_EXTENSIONS } from "./extract/index.js";
 import { creditAccount, reserve, settle } from "./lib/credits.js";
 import { newId } from "./lib/ids.js";
@@ -57,6 +58,8 @@ export function createApp(deps: AppDeps) {
       .min(1, "Type a question first.")
       .max(limits.maxQuestionChars, `Questions can be up to ${limits.maxQuestionChars} characters. Shorten it and ask again.`),
     documentIds: z.array(z.string().uuid()).max(1000).optional(),
+    /** Ask only this folder's documents (narrowed further by documentIds when both are sent). */
+    folderId: z.string().uuid().nullable().optional(),
   }).strict();
   const app = express();
   app.disable("x-powered-by");
@@ -186,6 +189,9 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
 
+  // Folders, document moves and folder suggestions.
+  api.use(folderRoutes({ db, config }));
+
   api.get("/documents", requireUser, (req, res) => {
     validate(req);
     res.json({ documents: listDocuments(db, req.user!.id) });
@@ -283,6 +289,8 @@ export function createApp(deps: AppDeps) {
     const me = meOf(req);
     const userId = me.id;
     const { body } = validate(req, { body: chatBody });
+    // A folder becomes its document ids here, for this user only, before any credit is held.
+    const documentIds = body.folderId ? resolveFolderScope(db, userId, body.folderId, body.documentIds) : body.documentIds;
     // Credits are held before anything else is spent on the question, and only when
     // a model is configured. Whatever the model doesn't use is given back below.
     const hold = deps.model ? reserve(db, me, config.credits, config.credits.reservePerQuestion) : undefined;
@@ -301,10 +309,10 @@ export function createApp(deps: AppDeps) {
         userId,
       ).reverse();
       userMsgId = newId();
-      insert.run(userMsgId, userId, "user", body.question, null, "[]", JSON.stringify(body.documentIds ?? []), now());
+      insert.run(userMsgId, userId, "user", body.question, null, "[]", JSON.stringify(documentIds ?? []), now());
 
       try {
-        result = await answerQuestion({ ...deps, relevance: config.relevance }, userId, body.question, history, body.documentIds);
+        result = await answerQuestion({ ...deps, relevance: config.relevance }, userId, body.question, history, documentIds);
       } catch (err) {
         logError("Answering failed", err);
         result = { status: "error" as const, content: "Something went wrong while answering. Please try again.", sources: [] };
