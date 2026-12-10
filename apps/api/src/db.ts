@@ -85,6 +85,33 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS messages_user ON messages(user_id, created_at);
+
+-- Finds "this user already uploaded this exact file" without reading every version.
+CREATE INDEX IF NOT EXISTS document_versions_hash ON document_versions(user_id, sha256);
+
+-- Fixed-window request counters for rate limits ("chat:user:<id>", "signup:ip:<ip>").
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  reset_at INTEGER NOT NULL
+);
+
+-- Failed sign-ins per account ("acct:<email>") and per IP ("ip:<ip>"), for lockouts.
+CREATE TABLE IF NOT EXISTS login_failures (
+  key TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  last_failure_at INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL
+);
+
+-- Questions asked per user per UTC day, for the daily cap. Kept apart from
+-- messages so clearing the chat doesn't reset the count.
+CREATE TABLE IF NOT EXISTS daily_usage (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  questions INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
 `;
 
 export function openDb(dataDir: string | ":memory:"): DB {

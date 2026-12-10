@@ -6,8 +6,11 @@ import { ClaudeModel } from "./model.js";
 
 const config = loadConfig();
 const db = openDb(config.dataDir);
-const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort) : undefined;
-const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel) : undefined;
+const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
+      timeoutMs: config.limits.modelTimeoutSeconds * 1000,
+      maxTokens: config.limits.maxAnswerTokens,
+    }) : undefined;
+const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel, config.limits.embeddingTimeoutSeconds * 1000) : undefined;
 
 const app = createApp({ db, config, model, embedder });
 app.listen(config.port, config.host, () => {

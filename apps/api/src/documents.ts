@@ -1,23 +1,18 @@
 import path from "node:path";
 import { z } from "zod";
 import { chunkPages } from "./chunk.js";
+import { type Limits, loadLimits } from "./config.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
-import { extractText } from "./extract/index.js";
+import { checkFileType, extractText } from "./extract/index.js";
+import { HttpError } from "./lib/errors.js";
 import { newId, sha256 } from "./lib/ids.js";
 import { findInstructionLikeText } from "./lib/injection.js";
 import { queryAll, queryOne } from "./lib/sql.js";
 import type { AnswerModel } from "./model.js";
 import { toBlob } from "./search.js";
 
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { HttpError } from "./lib/errors.js";
 
 /** "Leave Policy_v2.PDF" and "leave policy v2.pdf" are the same document. */
 export function nameKey(filename: string): string {
@@ -38,12 +33,63 @@ export interface IngestDeps {
   model?: AnswerModel;
   /** Receives work that outlives the request, so a host can wait for it before it saves or shuts down. */
   background?: (task: Promise<unknown>) => void;
+  /** Per-user caps. Defaults to the built-in defaults when not given. */
+  limits?: Limits;
+}
+
+const MB = 1024 * 1024;
+
+/** Number of documents and bytes of current files the user holds now. */
+export function storageUsed(db: DB, userId: string): { documents: number; bytes: number } {
+  const row = queryOne(
+    db,
+    z.object({ documents: z.number(), bytes: z.number() }),
+    `SELECT count(*) AS documents, COALESCE(SUM(v.size_bytes), 0) AS bytes
+     FROM documents d LEFT JOIN document_versions v ON v.document_id = d.id AND v.version = d.current_version AND v.user_id = ?
+     WHERE d.user_id = ?`,
+    userId,
+    userId,
+  );
+  return row ?? { documents: 0, bytes: 0 };
+}
+
+/** The user's document whose current version is this exact file, if any. */
+function findByHash(db: DB, userId: string, hash: string): DocRow | undefined {
+  return queryOne(
+    db,
+    docRowSchema,
+    `SELECT d.id AS id, d.name AS name, d.current_version AS current_version
+     FROM document_versions v JOIN documents d ON d.id = v.document_id AND v.version = d.current_version
+     WHERE v.user_id = ? AND d.user_id = ? AND v.sha256 = ? LIMIT 1`,
+    userId,
+    userId,
+    hash,
+  );
+}
+
+/** Throws 403 if adding `addBytes` (and a new document, when `newDocument`) would pass the user's caps. */
+function assertWithinQuota(db: DB, userId: string, limits: Limits, newDocument: boolean, addBytes: number) {
+  const used = storageUsed(db, userId);
+  if (newDocument && used.documents >= limits.maxDocumentsPerUser) {
+    throw new HttpError(
+      403,
+      `You have ${used.documents} documents, the most one account can hold. Delete some to upload more, or upload a new version of an existing one.`,
+      { code: "document_limit" },
+    );
+  }
+  if (used.bytes + addBytes > limits.maxStorageMbPerUser * MB) {
+    throw new HttpError(
+      403,
+      `This file would take you past your ${limits.maxStorageMbPerUser} MB storage limit. Delete some documents to make room.`,
+      { code: "storage_quota" },
+    );
+  }
 }
 
 const docRowSchema = z.object({ id: z.string(), name: z.string(), current_version: z.number() });
 type DocRow = z.infer<typeof docRowSchema>;
 const warningsSchema = z.array(z.string());
-const sourceDocIdsSchema = z.array(z.object({ documentId: z.string() }));
+const sourceDocIdsSchema = z.array(z.object({ documentId: z.string(), version: z.number().optional() }));
 
 /**
  * Adds a document, or a new version of one. A file with the same name as an
@@ -53,34 +99,55 @@ const sourceDocIdsSchema = z.array(z.object({ documentId: z.string() }));
  */
 export async function ingest(deps: IngestDeps, userId: string, file: UploadedFile, targetDocumentId?: string) {
   const { db } = deps;
+  const limits = deps.limits ?? loadLimits({});
   const filename = path.basename(file.originalname).slice(0, 200) || "untitled";
-  const extraction = await extractText(filename, file.buffer);
+  checkFileType(filename, file.buffer);
   const hash = sha256(file.buffer);
 
-  // Early checks give fast, friendly errors. They are repeated inside the write
-  // transaction below, because other requests can change things while this one
-  // awaits extraction and embeddings.
+  // Early checks give fast, friendly errors before the file is parsed. They are
+  // repeated inside the write transaction below, because other requests can
+  // change things while this one awaits extraction and embeddings.
   const findTarget = (): DocRow | undefined =>
     targetDocumentId
       ? queryOne(db, docRowSchema, "SELECT id, name, current_version FROM documents WHERE id = ? AND user_id = ?", targetDocumentId, userId)
       : queryOne(db, docRowSchema, "SELECT id, name, current_version FROM documents WHERE user_id = ? AND name_key = ?", userId, nameKey(filename));
-  const assertNotDuplicate = (doc: DocRow | undefined) => {
-    if (!doc) return;
+  const currentSize = (doc: DocRow) =>
+    queryOne(
+      db,
+      z.object({ size_bytes: z.number() }),
+      "SELECT size_bytes FROM document_versions WHERE document_id = ? AND user_id = ? AND version = ?",
+      doc.id,
+      userId,
+      doc.current_version,
+    )?.size_bytes ?? 0;
+  /**
+   * Uploading a file this user already has is a no-op that returns the existing
+   * document, so a retried or repeated upload never creates a duplicate. For an
+   * explicit replace, only the target's own current file counts as the same.
+   */
+  const findDuplicate = (target: DocRow | undefined): DocRow | undefined => {
+    if (!targetDocumentId) return findByHash(db, userId, hash);
+    if (!target) return undefined;
     const current = queryOne(
       db,
       z.object({ sha256: z.string() }),
-      "SELECT sha256 FROM document_versions WHERE document_id = ? AND version = ?",
-      doc.id,
-      doc.current_version,
+      "SELECT sha256 FROM document_versions WHERE document_id = ? AND user_id = ? AND version = ?",
+      target.id,
+      userId,
+      target.current_version,
     );
-    if (current?.sha256 === hash) {
-      throw new HttpError(409, `This exact file is already the current version of "${doc.name}".`);
-    }
+    return current?.sha256 === hash ? target : undefined;
   };
+  const checkQuota = (target: DocRow | undefined) =>
+    assertWithinQuota(db, userId, limits, !target, file.size - (target ? currentSize(target) : 0));
+
   const early = findTarget();
   if (targetDocumentId && !early) throw new HttpError(404, "Document not found.");
-  assertNotDuplicate(early);
+  const earlyDuplicate = findDuplicate(early);
+  if (earlyDuplicate) return { documentId: earlyDuplicate.id, version: earlyDuplicate.current_version, replaced: false, duplicate: true, warnings: [] };
+  checkQuota(early);
 
+  const extraction = await extractText(filename, file.buffer, { maxPdfPages: limits.maxPdfPages });
   const chunks = chunkPages(extraction.pages);
   if (chunks.length === 0) throw new HttpError(422, "No text could be found in this file.");
 
@@ -107,13 +174,15 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
   const result = tx(db, () => {
     const existing = findTarget();
     if (targetDocumentId && !existing) throw new HttpError(404, "This document was deleted while the new version was uploading.");
-    assertNotDuplicate(existing);
+    const duplicate = findDuplicate(existing);
+    if (duplicate) return { documentId: duplicate.id, version: duplicate.current_version, replaced: false, duplicate: true };
+    checkQuota(existing);
     let documentId: string;
     let version: number;
     if (existing) {
       documentId = existing.id;
       version = existing.current_version + 1;
-      deleteChunks(db, documentId);
+      deleteChunks(db, userId, documentId);
       db.prepare("UPDATE documents SET name = ?, current_version = ?, updated_at = ? WHERE id = ?").run(filename, version, ts, documentId);
       // The old version's summary described old text; drop it with the text.
       db.prepare("UPDATE document_versions SET summary = NULL WHERE document_id = ?").run(documentId);
@@ -139,8 +208,10 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
       insertChunk.run(id, userId, documentId, version, c.ordinal, c.pageStart, c.pageEnd, c.text, embeddings ? toBlob(embeddings[i]) : null);
       insertFts.run(c.text, id, userId);
     });
-    return { documentId, version, replaced: !!existing };
+    pruneOldVersions(db, userId, documentId, version, limits.maxVersionsPerDocument);
+    return { documentId, version, replaced: !!existing, duplicate: false };
   });
+  if (result.duplicate) return { ...result, warnings: [] };
 
   if (deps.model) {
     const task = summarize(deps, result.documentId, result.version, filename, fullText);
@@ -186,9 +257,53 @@ async function summarize(deps: IngestDeps, documentId: string, version: number, 
   }
 }
 
-function deleteChunks(db: DB, documentId: string) {
-  db.prepare("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE document_id = ?)").run(documentId);
-  db.prepare("DELETE FROM chunks WHERE document_id = ?").run(documentId);
+function deleteChunks(db: DB, userId: string, documentId: string) {
+  db.prepare("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE document_id = ? AND user_id = ?)").run(documentId, userId);
+  db.prepare("DELETE FROM chunks WHERE document_id = ? AND user_id = ?").run(documentId, userId);
+}
+
+export const PRUNED_ANSWER =
+  "This answer quoted an older version of a document. Only the most recent versions are kept, so it was removed along with that version.";
+
+/**
+ * Keeps the newest `keep` versions of a document and deletes the rest, with
+ * everything derived from them: their rows (file name, hash, summary), any
+ * leftover passages, search rows and embeddings, and chat answers that quoted them.
+ * Runs inside the caller's transaction.
+ */
+function pruneOldVersions(db: DB, userId: string, documentId: string, newest: number, keep: number) {
+  const cutoff = newest - keep + 1;
+  if (cutoff <= 1) return;
+  const pruned = queryAll(
+    db,
+    z.object({ version: z.number() }),
+    "SELECT version FROM document_versions WHERE document_id = ? AND user_id = ? AND version < ?",
+    documentId,
+    userId,
+    cutoff,
+  ).map((r) => r.version);
+  if (pruned.length === 0) return;
+  db.prepare(
+    "DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE document_id = ? AND user_id = ? AND version < ?)",
+  ).run(documentId, userId, cutoff);
+  db.prepare("DELETE FROM chunks WHERE document_id = ? AND user_id = ? AND version < ?").run(documentId, userId, cutoff);
+  db.prepare("DELETE FROM document_versions WHERE document_id = ? AND user_id = ? AND version < ?").run(documentId, userId, cutoff);
+  redactAnswers(db, userId, (s) => s.documentId === documentId && s.version !== undefined && s.version < cutoff, PRUNED_ANSWER);
+}
+
+/** Replaces every assistant answer of this user that cites a matching source with `note`. */
+function redactAnswers(db: DB, userId: string, matches: (s: { documentId: string; version?: number }) => boolean, note: string) {
+  const rows = queryAll(
+    db,
+    z.object({ id: z.string(), sources: z.string() }),
+    "SELECT id, sources FROM messages WHERE user_id = ? AND role = 'assistant'",
+    userId,
+  );
+  const redact = db.prepare("UPDATE messages SET content = ?, status = 'deleted', sources = '[]' WHERE id = ? AND user_id = ?");
+  for (const row of rows) {
+    const sources = sourceDocIdsSchema.parse(JSON.parse(row.sources));
+    if (sources.some(matches)) redact.run(note, row.id, userId);
+  }
 }
 
 export const DELETED_ANSWER =
@@ -203,20 +318,10 @@ export function deleteDocument(db: DB, userId: string, documentId: string): bool
   return tx(db, () => {
     const doc = db.prepare("SELECT id FROM documents WHERE id = ? AND user_id = ?").get(documentId, userId);
     if (!doc) return false;
-    deleteChunks(db, documentId);
+    deleteChunks(db, userId, documentId);
     db.prepare("DELETE FROM document_versions WHERE document_id = ?").run(documentId);
     db.prepare("DELETE FROM documents WHERE id = ?").run(documentId);
-    const rows = queryAll(
-      db,
-      z.object({ id: z.string(), sources: z.string() }),
-      "SELECT id, sources FROM messages WHERE user_id = ? AND role = 'assistant'",
-      userId,
-    );
-    const redact = db.prepare("UPDATE messages SET content = ?, status = 'deleted', sources = '[]' WHERE id = ?");
-    for (const row of rows) {
-      const sources = sourceDocIdsSchema.parse(JSON.parse(row.sources));
-      if (sources.some((s) => s.documentId === documentId)) redact.run(DELETED_ANSWER, row.id);
-    }
+    redactAnswers(db, userId, (s) => s.documentId === documentId, DELETED_ANSWER);
     return true;
   });
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatBytes } from "@/lib/api";
-import type { DocumentInfo, Features } from "@/lib/types";
+import type { DocumentInfo, Features, Usage } from "@/lib/types";
 import { FileBadge, Spinner } from "./ui";
 
 export interface UploadItem {
@@ -16,6 +16,7 @@ export interface UploadItem {
 interface Props {
   documents: DocumentInfo[];
   features: Features;
+  usage: Usage | null;
   selected: Set<string>;
   uploads: UploadItem[];
   busy: boolean;
@@ -93,9 +94,50 @@ function UploadSummary({ uploads }: { uploads: UploadItem[] }) {
   );
 }
 
+/** Why new uploads are off right now, or null when they're allowed. New versions of existing documents still go through. */
+export function uploadBlockedReason(usage: Usage | null): string | null {
+  if (!usage) return null;
+  if (usage.documents.used >= usage.documents.limit) {
+    return `You've reached the ${usage.documents.limit}-document limit. Delete a document to upload another.`;
+  }
+  if (usage.storageBytes.used >= usage.storageBytes.limit) {
+    return `Your ${formatBytes(usage.storageBytes.limit)} of storage is full. Delete a document to make room.`;
+  }
+  return null;
+}
+
+function UsageMeter({ usage }: { usage: Usage }) {
+  const docs = usage.documents.used / usage.documents.limit;
+  const bytes = usage.storageBytes.used / usage.storageBytes.limit;
+  const fullest = Math.min(1, Math.max(docs, bytes));
+  const tone = fullest >= 1 ? "bg-red-500" : fullest >= 0.9 ? "bg-amber-500" : "bg-indigo-500";
+  return (
+    <div className="px-4 pt-2" aria-label="Storage used">
+      <div className="flex justify-between gap-2 text-[11px] text-slate-500">
+        <span>
+          {usage.documents.used} of {usage.documents.limit} documents
+        </span>
+        <span>
+          {formatBytes(usage.storageBytes.used)} of {formatBytes(usage.storageBytes.limit)}
+        </span>
+      </div>
+      <div
+        className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100"
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(fullest * 100)}
+      >
+        <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.round(fullest * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export function DocumentPanel(props: Props) {
-  const { documents, features, selected, uploads, busy } = props;
+  const { documents, features, usage, selected, uploads, busy } = props;
   const [dragging, setDragging] = useState(false);
+  const blocked = uploadBlockedReason(usage);
 
   return (
     <aside className="flex h-full flex-col border-r border-slate-200 bg-white">
@@ -109,22 +151,30 @@ export function DocumentPanel(props: Props) {
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            if (e.dataTransfer.files.length) props.onDropFiles(e.dataTransfer.files);
+            if (e.dataTransfer.files.length && !blocked) props.onDropFiles(e.dataTransfer.files);
           }}
           className={`rounded-xl border-2 border-dashed px-4 py-5 text-center transition ${
             dragging ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-slate-50/60"
           }`}
         >
-          <button type="button" disabled={busy} onClick={props.onPickFiles} className="btn-primary">
+          <button type="button" disabled={busy || !!blocked} onClick={props.onPickFiles} className="btn-primary">
             <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
               <path d="M10 3a1 1 0 0 1 .7.3l4 4a1 1 0 1 1-1.4 1.4L11 6.4V13a1 1 0 1 1-2 0V6.4L6.7 8.7a1 1 0 0 1-1.4-1.4l4-4A1 1 0 0 1 10 3Zm-6 12a1 1 0 0 1 1 1v1h10v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z" />
             </svg>
             Upload documents
           </button>
-          <p className="mt-2 text-xs text-slate-500">or drop files here</p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            PDF, Word, TXT, Markdown, CSV · up to {features.maxUploadMb} MB each
-          </p>
+          {blocked ? (
+            <p className="mt-2 text-xs text-amber-800" role="status">
+              {blocked}
+            </p>
+          ) : (
+            <>
+              <p className="mt-2 text-xs text-slate-500">or drop files here</p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                PDF, Word, TXT, Markdown, CSV · up to {features.maxUploadMb} MB each
+              </p>
+            </>
+          )}
         </div>
         {uploads.length > MAX_UPLOAD_ROWS && <UploadSummary uploads={uploads} />}
         {uploads.length > 0 && (
@@ -146,6 +196,7 @@ export function DocumentPanel(props: Props) {
           </button>
         )}
       </div>
+      {usage && <UsageMeter usage={usage} />}
       <ul className="mt-2 flex-1 space-y-2 overflow-y-auto px-4 pb-4">
         {documents.length === 0 && (
           <li className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500">

@@ -52,6 +52,33 @@ export function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string })
   );
 }
 
+/** Whole seconds left until `until` (a Date.now() value), updated once a second; 0 once it has passed. */
+export function useSecondsLeft(until: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const tick = () => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= until) clearInterval(t);
+    };
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [until]);
+  return until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
+}
+
+/** The Date.now() value `seconds` from now, for useSecondsLeft. */
+export const deadlineIn = (seconds: number) => Date.now() + seconds * 1000;
+
+/** "45s", "3 min", "2 h": a short wait for a button or a hint. */
+export const shortWait = (seconds: number) =>
+  seconds < 90 ? `${seconds}s` : seconds < 90 * 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds / 3600)} h`;
+
 interface ConfirmOptions {
   title: string;
   body: string;

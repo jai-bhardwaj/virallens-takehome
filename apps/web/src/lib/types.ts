@@ -10,6 +10,15 @@ export interface Features {
   fileTypes: string[];
 }
 
+/** What the signed-in user has used against each limit (GET /api/usage, also returned by writes). */
+export interface Usage {
+  documents: { used: number; limit: number };
+  storageBytes: { used: number; limit: number };
+  questionsToday: { used: number; limit: number; resetsAt: string };
+  maxUploadBytes: number;
+  maxQuestionChars: number;
+}
+
 export interface DocumentInfo {
   id: string;
   name: string;

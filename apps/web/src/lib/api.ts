@@ -4,10 +4,17 @@ export class ApiError extends Error {
     message: string,
     /** Seconds the server asked us to wait before trying again (Retry-After), if it said. */
     public retryAfter?: number,
+    /** The server's error code, e.g. "rate_limited", "document_limit", "login_locked". */
+    public code?: string,
   ) {
     super(message);
   }
 }
+
+const retryAfterSeconds = (header: string | null) => {
+  const wait = Number(header);
+  return Number.isFinite(wait) && wait > 0 ? wait : undefined;
+};
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -20,7 +27,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(res.status, (body as { error?: string }).error ?? `Request failed (${res.status}).`);
+    const { error, code } = body as { error?: string; code?: string };
+    throw new ApiError(res.status, error ?? `Request failed (${res.status}).`, retryAfterSeconds(res.headers.get("Retry-After")), code);
   }
   return body as T;
 }
@@ -46,16 +54,17 @@ export function uploadFile<T>(path: string, file: File, onProgress: (fraction: n
     xhr.upload.onload = () => onProgress(1);
     xhr.onerror = () => reject(new ApiError(0, "Can't reach the server. Check your connection and try again."));
     xhr.onload = () => {
-      let body: { error?: string } = {};
+      let body: { error?: string; code?: string } = {};
       try {
-        body = JSON.parse(xhr.responseText) as { error?: string };
+        body = JSON.parse(xhr.responseText) as { error?: string; code?: string };
       } catch {
         body = {};
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
       else {
-        const wait = Number(xhr.getResponseHeader("Retry-After"));
-        reject(new ApiError(xhr.status, body.error ?? `Upload failed (${xhr.status}).`, Number.isFinite(wait) && wait > 0 ? wait : undefined));
+        reject(
+          new ApiError(xhr.status, body.error ?? `Upload failed (${xhr.status}).`, retryAfterSeconds(xhr.getResponseHeader("Retry-After")), body.code),
+        );
       }
     };
     const form = new FormData();

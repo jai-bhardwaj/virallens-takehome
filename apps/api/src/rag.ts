@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { DB } from "./db.js";
 import { queryAll } from "./lib/sql.js";
 import type { Embedder } from "./embeddings.js";
-import { ModelOutputError, ModelRefusedError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
+import { ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
 import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
 
 /** Most passages sent to the model for one question. */
@@ -219,6 +219,8 @@ export const MESSAGES = {
   noModel:
     "No AI model is configured on this server, so I can't write an answer. These are the passages from your documents that best match your question:",
   refused: "I can't answer this one. The closest passages from your documents are below.",
+  timeout:
+    "Writing an answer took too long, so I stopped. Please try again in a moment, or ask about fewer documents. The closest passages are below.",
 };
 
 export async function answerQuestion(
@@ -257,6 +259,10 @@ export async function answerQuestion(
   } catch (err) {
     if (err instanceof ModelRefusedError) {
       return { status: "unverified", content: MESSAGES.refused, sources: related(chunks, 3) };
+    }
+    if (err instanceof ModelTimeoutError) {
+      console.warn(err.message);
+      return { status: "unverified", content: MESSAGES.timeout, sources: related(chunks, 3) };
     }
     if (err instanceof ModelOutputError) {
       console.warn(err.message);

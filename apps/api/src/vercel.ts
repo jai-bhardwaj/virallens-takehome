@@ -30,13 +30,17 @@ import type { Express } from "express";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { type DB, openDb } from "./db.js";
+import { isMarkedForSave } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
 
 const BLOB_PATH = "ask-your-docs/app.db";
 const config = { ...loadConfig(), dataDir: path.join("/tmp", "ask-your-docs") };
-const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort) : undefined;
-const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel) : undefined;
+const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
+      timeoutMs: config.limits.modelTimeoutSeconds * 1000,
+      maxTokens: config.limits.maxAnswerTokens,
+    }) : undefined;
+const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel, config.limits.embeddingTimeoutSeconds * 1000) : undefined;
 const snapshots = !!process.env.BLOB_READ_WRITE_TOKEN;
 if (!snapshots) console.warn("BLOB_READ_WRITE_TOKEN is not set: data lives only in this instance's /tmp and will be lost.");
 
@@ -106,9 +110,13 @@ const CONFLICT_BODY = JSON.stringify({ error: "Another change was saved at the s
 function respondAfterSave(res: ServerResponse) {
   const end = res.end.bind(res) as (...args: unknown[]) => ServerResponse;
   const held = (...args: unknown[]) => {
-    const saved = res.statusCode < 400 ? save() : Promise.resolve(true);
+    // Successful writes must be saved before they are answered. A few error answers
+    // (a failed sign-in counting toward a lockout) are saved too, best effort: if that
+    // save loses a race, the original error still goes out.
+    const success = res.statusCode < 400;
+    const saved = success || isMarkedForSave(res) ? save() : Promise.resolve(true);
     void saved.then((ok) => {
-      if (ok || res.headersSent) return end(...args);
+      if (ok || !success || res.headersSent) return end(...args);
       res.statusCode = 503;
       res.removeHeader("content-length");
       res.setHeader("content-type", "application/json; charset=utf-8");

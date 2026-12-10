@@ -13,7 +13,7 @@ interface Item {
   height: number;
 }
 
-const MAX_PAGES = 1000;
+export const DEFAULT_MAX_PAGES = 1000;
 
 /**
  * Rebuilds each page's reading order from text positions instead of trusting the
@@ -56,7 +56,7 @@ export function itemsToLines(items: Item[]): string[] {
   });
 }
 
-export async function extractPdf(data: Buffer): Promise<Extraction> {
+export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Promise<Extraction> {
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: false, verbosity: 0 });
   let doc;
@@ -69,8 +69,9 @@ export async function extractPdf(data: Buffer): Promise<Extraction> {
   }
 
   const warnings: string[] = [];
-  if (doc.numPages > MAX_PAGES) {
-    throw new ExtractionError(`This PDF has ${doc.numPages} pages; the limit is ${MAX_PAGES}.`);
+  if (doc.numPages > maxPages) {
+    await task.destroy().catch(() => {});
+    throw new ExtractionError(`This PDF has ${doc.numPages} pages; the limit is ${maxPages}. Split it into smaller files.`, "too_many_pages");
   }
 
   const pages: ExtractedPage[] = [];

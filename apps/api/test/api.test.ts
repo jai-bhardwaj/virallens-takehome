@@ -181,11 +181,13 @@ describe("versions", () => {
     expect(history[3].sources[0]).toMatchObject({ version: 2, outdated: false });
   });
 
-  it("rejects re-uploading an identical file and supports explicit replace under a new name", async () => {
+  it("treats re-uploading an identical file as a no-op and supports explicit replace under a new name", async () => {
     const { app } = makeApp();
     const agent = await signUp(app, "a@example.com");
     const v1 = await agent.post("/api/documents").attach("file", txt("Leave: 12 days."), "leave-policy-2025.txt");
-    expect((await agent.post("/api/documents").attach("file", txt("Leave: 12 days."), "leave-policy-2025.txt")).status).toBe(409);
+    const again = await agent.post("/api/documents").attach("file", txt("Leave: 12 days."), "leave-policy-2025.txt");
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ duplicate: true, replaced: false, document: { id: v1.body.document.id, currentVersion: 1 } });
     const v2 = await agent
       .post(`/api/documents/${v1.body.document.id}/versions`)
       .attach("file", txt("Leave: 15 days."), "leave-policy-2026.txt");

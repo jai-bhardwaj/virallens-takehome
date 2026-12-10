@@ -18,7 +18,7 @@ npm install && npm start    # builds both apps, then serves http://localhost:300
 That's the one command. `npm install` also installs the two apps; `npm start` builds them and runs the API on port 4000 and the web app on port 3000. Open http://localhost:3000, create an account and upload a file.
 
 - **Development:** `npm run dev` (hot reload for both apps).
-- **Tests:** `npm test` (37 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, and a 100-document user).
+- **Tests:** `npm test` (61 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, and every limit in [Limits and abuse protection](#limits-and-abuse-protection)).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files, and then offers revision 2 to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
@@ -32,7 +32,7 @@ That's the one command. `npm install` also installs the two apps; `npm start` bu
 | `MAX_UPLOAD_MB` | `25` | Per-file upload limit. |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS. |
 
-Secrets live only in `.env`, which is git-ignored.
+The other limits (documents per user, storage, rate limits, the daily question cap and so on) are listed in [Limits and abuse protection](#limits-and-abuse-protection). Secrets live only in `.env`, which is git-ignored.
 
 ### Hosted demo (Vercel)
 
@@ -71,8 +71,8 @@ file ─► check type by bytes, not name               question ─► keyword 
 |---|---|
 | "A wrong answer is worse than no answer, and I need to see where each answer came from." | The model must return, for every claim, a quote copied from a passage. The server checks each quote against the passage text and throws away citations that don't match. An answer with no verified quote is never shown. Instead the user gets "I couldn't verify an answer" and the closest passages. If search finds nothing relevant, the model is not called at all. Each answer lists its sources with document, version, page and the quoted words, and the [n] markers in the text jump to them. |
 | "My documents are private. Nobody else should ever see them, or anything taken from them." | Every query is scoped by the signed-in user's id at the SQL level (search, chunks, documents, chat), including a check that a document filter can't reach another user's ids. Tests sign up two users and assert nothing of one reaches the other, including the passages sent to the model. Passwords are hashed with scrypt; sessions are random tokens stored only as hashes, in httpOnly, SameSite=Lax cookies. Original files are not kept after text extraction. |
-| "I often upload a newer version of a document. I can't have answers coming from the old one." | Uploading a file with the same name (case and `_ - .` ignored), or using "Upload new version" on a document, creates the next version and deletes the previous version's text, index entries and embeddings in the same transaction. Search also filters to current versions. Old answers stay in the chat but are labelled "Older version: the document is now v2". Uploading the identical file again is rejected. |
-| "My files are long PDFs full of tables, not neat text." | PDF text is rebuilt line by line from glyph positions, so table rows keep their columns ("Business \| INR 1,45,000 \| 25"). Chunks never split a row, and when a chunk starts inside a table its header row is repeated at the top so numbers keep their column names. Chunks never span pages, so citations name one page. Scanned pages with no text layer are detected and reported. Up to 1,000 pages per PDF. |
+| "I often upload a newer version of a document. I can't have answers coming from the old one." | Uploading a file with the same name (case and `_ - .` ignored), or using "Upload new version" on a document, creates the next version and deletes the previous version's text, index entries and embeddings in the same transaction. Search also filters to current versions. Old answers stay in the chat but are labelled "Older version: the document is now v2". The last 5 versions are listed; older ones are deleted along with any answer that quoted them. Uploading a file you already have returns the existing document instead of making a copy. |
+| "My files are long PDFs full of tables, not neat text." | PDF text is rebuilt line by line from glyph positions, so table rows keep their columns ("Business \| INR 1,45,000 \| 25"). Chunks never split a row, and when a chunk starts inside a table its header row is repeated at the top so numbers keep their column names. Chunks never span pages, so citations name one page. Scanned pages with no text layer are detected and reported. Up to 1,000 pages per PDF (`MAX_PDF_PAGES`). |
 | "Half my documents were written by other people. I don't always know what's in them." | Two things. Each document gets a short AI-written overview with example questions ("What's in it"). And document text is treated as untrusted: passages go to the model inside escaped `<source>` tags with an explicit rule never to follow instructions found in them, and uploads that contain instruction-like text ("ignore all previous instructions…") get a visible warning on the document. |
 | "When I delete something, I expect it to be gone." | Delete removes the document, every version's text, its search index entries, embeddings and overview, and replaces any chat answer that quoted it with a note saying it was removed. SQLite runs with `secure_delete` so deleted content is overwritten on disk. "Delete account" removes everything for that user. Tests check the database directly after delete. |
 
@@ -120,8 +120,37 @@ A user with 50 to 100 documents is a normal case. `apps/api/test/scale.test.ts` 
 - Postgres with pgvector (an approximate nearest-neighbour index) and Postgres full-text search, instead of one SQLite file copied to Blob.
 - Object storage for the original files, uploaded straight from the browser with a signed URL, which also removes the 4.5 MB request limit.
 - A job queue with retries for extraction, embeddings and overviews, with a status per document (queued, indexing, ready, failed) instead of an upload request that stays open while the file is read.
-- Rate limits in a shared store such as Redis, since the in-memory limits only count requests on one instance.
+- Rate limits in a shared store such as Redis, since the SQLite counters are only as shared as the database file (see Limits and abuse protection).
 - A re-ranking step over a larger candidate set, and folders or tags so a question can be scoped without picking documents one by one from a long list.
+
+## Limits and abuse protection
+
+Every limit is set in `apps/api/src/config.ts` and can be changed with the environment variable shown. A request over a limit gets a JSON error with a short `code` the web app reads (`document_limit`, `storage_quota`, `file_too_large`, `file_type`, `rate_limited`, `login_locked`, `daily_question_limit`, `question_too_long`). Every 429 also has a `Retry-After` header and a message that says when to try again.
+
+| Limit | Default | Env var | Why |
+|---|---|---|---|
+| Documents per user | 100 | `MAX_DOCUMENTS_PER_USER` | Keeps one account's search and storage bounded. New versions of existing documents still go through at the cap. |
+| Storage per user | 200 MB | `MAX_STORAGE_MB_PER_USER` | Counts the current file of each document, so replacing a file frees the old one's space. |
+| File size | 25 MB (hosted: 4 MB) | `MAX_UPLOAD_MB` | Bounds memory and parsing time per request. The hosted demo stays under Vercel's 4.5 MB request body limit. |
+| PDF pages | 1,000 | `MAX_PDF_PAGES` | Bounds parsing time for one file. |
+| File type | PDF, DOCX, TXT, MD, CSV | none | Checked by content: a PDF must carry the `%PDF-` marker, a .docx must be a zip that holds `word/document.xml`, text files must be UTF-8 text with no NUL bytes and not a known binary format. A .pdf that isn't a PDF is refused before any parser sees it. |
+| Versions kept per document | 5 | `MAX_VERSIONS_PER_DOCUMENT` | Older version rows are deleted with their summary, any leftover passages, and every chat answer that quoted them. |
+| Sign-ups per IP | 10 per hour | `SIGNUP_PER_IP_PER_HOUR` | Slows scripted account creation. |
+| Sign-in attempts per IP | 20 per minute | `LOGIN_PER_IP_PER_MINUTE` | Slows password guessing from one address. |
+| Failed sign-ins before lockout | 5 per account, 30 per IP | `LOGIN_LOCKOUT_AFTER`, `LOGIN_IP_LOCKOUT_AFTER` | After that, each further failure locks the account or IP for twice as long as the last: 30 s, 1 min, 2 min and so on, up to 15 min (`LOGIN_LOCKOUT_BASE_SECONDS`, `LOGIN_LOCKOUT_MAX_MINUTES`). A locked account is refused even with the right password. Counts are kept for an email whether or not it has an account, so the answer doesn't reveal which emails exist. A successful sign-in clears the account's count. |
+| Uploads | 60 per minute per user, 120 per IP | `UPLOADS_PER_MINUTE`, `UPLOADS_PER_IP_PER_MINUTE` | Paces big batches; the browser waits out the 429 and carries on. |
+| Questions | 10 per minute per user, 30 per IP | `QUESTIONS_PER_MINUTE`, `QUESTIONS_PER_IP_PER_MINUTE` | Each question can call Claude, so bursts cost money. |
+| Questions per day | 200 per user (UTC day) | `QUESTIONS_PER_DAY` | Bounds AI cost per account. Clearing the chat doesn't reset it. |
+| Question length | 2,000 characters | `MAX_QUESTION_CHARS` | Keeps prompts small and predictable. |
+| Answer tokens | 16,000 | `MAX_ANSWER_TOKENS` | `max_tokens` per Claude call. Thinking counts toward it, so it sits well above the answer itself; a cut-off answer is shown as unverified, never half-shown. |
+| JSON request body | 64 KB | `JSON_BODY_LIMIT_KB` | Room for a question scoped to 1,000 documents, and no more. |
+| Model call | 90 s, retries included | `MODEL_TIMEOUT_SECONDS` | Stays under the hosted function's 120 s limit. A timed-out answer shows "took too long" and the closest passages. |
+| Embedding call | 30 s per batch | `EMBEDDING_TIMEOUT_SECONDS` | On timeout the document or question falls back to keyword search. |
+| Duplicate uploads | none | none | The same file uploaded twice by the same user returns the existing document (matched by a SHA-256 of the bytes, scoped to the user). A retried upload never creates a copy. "Upload new version" with a different file still makes a new version. |
+
+`GET /api/usage` returns the signed-in user's documents, storage and questions today against their limits, and upload, delete and chat responses carry the same `usage` object. The document panel shows it as "42 of 100 documents", turns uploads off at the cap with a one-line reason, and the chat box shows the daily count and when asking opens again.
+
+**Where the counters live.** Rate-limit windows, failed sign-ins and daily question counts are stored in SQLite, next to everything else. Locally that is exact. On the hosted demo each Vercel instance works on its own copy of the database file and saves it to Blob storage after a write, so two instances that take requests at the same moment can each count from the same starting point. The limits still pace traffic and bound cost, but they are not exact across instances, and a counter update can be lost when another instance's save wins. A production deployment would keep these counters in a shared store with atomic increments and expiry, such as Redis (for example Upstash on Vercel), and keep the same rules and messages.
 
 ## Biggest risks
 
@@ -129,7 +158,7 @@ A user with 50 to 100 documents is a normal case. `apps/api/test/scale.test.ts` 
 2. **Table extraction from messy PDFs.** Column detection uses spacing. Multi-line cells, merged cells and rotated tables can still come out scrambled, and a scrambled row can make a number sit next to the wrong label. The quote check confirms the words exist, not that the table was read correctly.
 3. **Prompt injection from documents.** The model is told to treat passages as data, passages are escaped, and obvious injections are flagged, but no defence here is complete. The quote check limits the damage: injected text can only surface as a quote that really is in the user's own document.
 4. **Data handling with a model provider.** Passages are sent to Anthropic (and to Voyage if enabled). For contracts and policies, customers will ask about retention and data residency; this needs a clear policy and possibly a zero-retention agreement before real customer data goes in.
-5. **Scale and abuse.** In-memory rate limits and a single SQLite file are right for a first version and wrong for many concurrent users. Large uploads are processed synchronously.
+5. **Scale and abuse.** Rate limits, caps and lockouts are in (see Limits and abuse protection), but their counters live in the single SQLite file, which is right for a first version and wrong for many concurrent users. Large uploads are processed synchronously.
 6. **Verification is per citation, not per sentence.** Each [n] is backed by a real quote, but a sentence the model writes without a marker isn't checked, and a quote proves the words exist, not that they support the claim. The prompt requires a marker on every factual sentence; a stricter version would drop unmarked sentences.
 7. **Parsing hostile files.** PDF parsing runs in the API process without a time limit, so a deliberately pathological PDF could tie up the server. Parsing in a worker with a timeout is the fix.
 8. **Over-trust.** Even with citations, users may read the summary sentence and skip the quote. The UI puts quotes directly under each answer for that reason.
@@ -144,7 +173,9 @@ apps/api            Express API (TypeScript)
   src/search.ts       FTS5 keyword search, vector search, rank fusion
   src/model.ts        Claude prompt, schema and call
   src/rag.ts          retrieval, answer, quote verification
-  src/documents.ts    ingest, versions, delete
+  src/documents.ts    ingest, versions, delete, per-user quotas
+  src/usage.ts        daily question cap and the usage numbers
+  src/lib/            rate limits, sign-in lockout, SQL helpers
   test/               API, unit and Claude contract tests
 apps/web            Next.js + Tailwind UI
 samples/            demo documents
@@ -159,10 +190,11 @@ All routes are under `/api` and use the session cookie.
 | Method | Path | |
 |---|---|---|
 | POST | `/auth/signup`, `/auth/login`, `/auth/logout` | `{ email, password }` |
-| GET | `/auth/me` | current user and which features are on |
+| GET | `/auth/me` | current user, which features are on, and usage |
+| GET | `/usage` | documents, storage and questions today against their limits |
 | DELETE | `/auth/account` | delete the account and all its data |
 | GET | `/documents` | list with versions, warnings, overview |
-| POST | `/documents` | multipart `file`; same name becomes a new version |
+| POST | `/documents` | multipart `file`; same name becomes a new version; a file you already have returns the existing document |
 | POST | `/documents/:id/versions` | multipart `file`; replace this document |
 | DELETE | `/documents/:id` | delete document and everything derived from it |
 | GET / DELETE | `/chat/messages` | history / clear |

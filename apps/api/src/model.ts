@@ -25,6 +25,11 @@ export class ModelRefusedError extends Error {
   override name = "ModelRefusedError";
 }
 
+/** The model took longer than MODEL_TIMEOUT_SECONDS (retries included), so the call was stopped. */
+export class ModelTimeoutError extends Error {
+  override name = "ModelTimeoutError";
+}
+
 /** The model's reply was cut off or didn't match the answer schema. */
 export class ModelOutputError extends Error {
   override name = "ModelOutputError";
@@ -94,29 +99,54 @@ export function buildAnswerPrompt(input: { question: string; history: Turn[]; so
   return `${history}<sources>\n${sources}\n</sources>\n\n<question>\n${escapeXml(input.question)}\n</question>`;
 }
 
+export interface ClaudeOptions {
+  /** Upper bound on one call, retries included. */
+  timeoutMs?: number;
+  /** max_tokens per call. Thinking counts toward it, so keep room above the answer itself. */
+  maxTokens?: number;
+}
+
 export class ClaudeModel implements AnswerModel {
   private client: Anthropic;
+  private timeoutMs: number;
+  private maxTokens: number;
 
   constructor(
     apiKey: string,
     private model: string,
     private effort: Effort,
     baseURL?: string,
+    opts: ClaudeOptions = {},
   ) {
-    this.client = new Anthropic({ apiKey, baseURL, maxRetries: 2, timeout: 120_000 });
+    this.timeoutMs = opts.timeoutMs ?? 90_000;
+    this.maxTokens = opts.maxTokens ?? 16000;
+    this.client = new Anthropic({ apiKey, baseURL, maxRetries: 2, timeout: this.timeoutMs });
   }
 
   private async call(system: string, user: string, schema?: Record<string, unknown>) {
-    const response = await this.client.beta.messages.create({
-      model: this.model,
-      max_tokens: 16000,
-      // If a safety classifier declines, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system,
-      output_config: schema ? { effort: this.effort, format: { type: "json_schema", schema } } : { effort: this.effort },
-      messages: [{ role: "user", content: user }],
-    });
+    // The SDK's timeout is per attempt and attempts are retried; the signal bounds the whole call.
+    const signal = AbortSignal.timeout(this.timeoutMs);
+    let response;
+    try {
+      response = await this.client.beta.messages.create(
+        {
+          model: this.model,
+          max_tokens: this.maxTokens,
+          // If a safety classifier declines, the API retries on a fallback model in the same call.
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          system,
+          output_config: schema ? { effort: this.effort, format: { type: "json_schema", schema } } : { effort: this.effort },
+          messages: [{ role: "user", content: user }],
+        },
+        { signal },
+      );
+    } catch (err) {
+      if (err instanceof Anthropic.APIConnectionTimeoutError || (err instanceof Anthropic.APIUserAbortError && signal.aborted)) {
+        throw new ModelTimeoutError(`The model didn't answer within ${Math.round(this.timeoutMs / 1000)} seconds.`);
+      }
+      throw err;
+    }
     if (response.stop_reason === "refusal") throw new ModelRefusedError("The model declined this request.");
     if (response.stop_reason === "max_tokens") throw new ModelOutputError("The model's answer was cut off.");
     return response.content

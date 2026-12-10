@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DocumentPanel, type UploadItem } from "@/components/DocumentPanel";
+import { DocumentPanel, uploadBlockedReason, type UploadItem } from "@/components/DocumentPanel";
 import { MessageView } from "@/components/MessageView";
-import { Logo, Spinner, useConfirm } from "@/components/ui";
+import { deadlineIn, Logo, shortWait, Spinner, useConfirm, useSecondsLeft } from "@/components/ui";
 import { api, ApiError, uploadFile } from "@/lib/api";
-import type { DocumentInfo, Features, Message, User } from "@/lib/types";
+import type { DocumentInfo, Features, Message, Usage, User } from "@/lib/types";
 
 const EXAMPLES = [
   "What is the notice period for termination?",
@@ -105,6 +105,10 @@ export default function Home() {
   const { confirm, dialog } = useConfirm();
   const [user, setUser] = useState<User | null>(null);
   const [features, setFeatures] = useState<Features | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
+  // Set from Retry-After when the server rate-limits questions or the daily cap is reached.
+  const [askWaitUntil, setAskWaitUntil] = useState<number | null>(null);
+  const askWaitLeft = useSecondsLeft(askWaitUntil);
   const [documents, setDocuments] = useState<DocumentInfo[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -133,13 +137,14 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await api<{ user: User | null; features: Features }>("/auth/me");
+        const me = await api<{ user: User | null; features: Features; usage: Usage | null }>("/auth/me");
         if (!me.user) {
           router.replace("/login");
           return;
         }
         setUser(me.user);
         setFeatures(me.features);
+        setUsage(me.usage);
         await Promise.all([loadDocuments(), loadMessages()]);
       } catch (err) {
         setError((err as Error).message);
@@ -177,8 +182,18 @@ export default function Home() {
     // Keep every file of this batch so each one shows its result; the panel decides how many rows to show.
     setUploads((list) => [...items, ...list.filter((u) => u.stage !== "done")]);
     // One file per request, one request at a time: each stays under the host's body limit and timeout.
+    let stopped: string | null = null;
     for (const [i, file] of files.entries()) {
       const id = items[i].id;
+      if (stopped) {
+        patchUpload(id, { stage: "error", message: stopped });
+        continue;
+      }
+      const ext = `.${file.name.toLowerCase().split(".").pop() ?? ""}`;
+      if (!features.fileTypes.includes(ext)) {
+        patchUpload(id, { stage: "error", message: "Not a supported file type. Upload PDF, Word (.docx), TXT, Markdown or CSV." });
+        continue;
+      }
       if (file.size > features.maxUploadMb * 1024 * 1024) {
         patchUpload(id, { stage: "error", message: `Larger than ${features.maxUploadMb} MB. Split it or upload a smaller file.` });
         continue;
@@ -186,30 +201,39 @@ export default function Home() {
       patchUpload(id, { stage: "sending", message: "Uploading" });
       for (let attempt = 0; ; attempt++) {
         try {
-          const res = await uploadFile<{ replaced: boolean; version: number; document: DocumentInfo }>(
+          const res = await uploadFile<{ replaced: boolean; duplicate: boolean; version: number; document: DocumentInfo; usage: Usage }>(
             target ? `/documents/${target.id}/versions` : "/documents",
             file,
             (fraction) =>
               patchUpload(id, fraction < 1 ? { progress: fraction } : { stage: "reading", progress: 1, message: "Reading and indexing" }),
           );
+          setUsage(res.usage);
           patchUpload(id, {
             stage: "done",
-            message: res.replaced
-              ? `Now version ${res.version}. Answers use only this version.`
-              : `Ready · ${res.document.pages} page${res.document.pages === 1 ? "" : "s"}`,
+            message: res.duplicate
+              ? `Already uploaded as ${res.document.name}. Nothing new to add.`
+              : res.replaced
+                ? `Now version ${res.version}. Answers use only this version.`
+                : `Ready · ${res.document.pages} page${res.document.pages === 1 ? "" : "s"}`,
           });
         } catch (err) {
           const status = err instanceof ApiError ? err.status : 0;
           // 429: the server paces big batches. 503: on the hosted demo another save landed first and nothing was kept.
           if ((status === 429 || status === 503) && attempt < 5) {
             const wait = status === 429 ? ((err as ApiError).retryAfter ?? 10) : 2;
-            patchUpload(id, { stage: "sending", progress: 0, message: `Server is busy. Trying again in ${wait}s` });
+            const why = status === 429 ? "Too many uploads at once." : "Server is busy.";
+            patchUpload(id, { stage: "sending", progress: 0, message: `${why} Trying again in ${wait}s` });
             await new Promise((r) => setTimeout(r, wait * 1000));
             continue;
           }
           // A retry that finds the file already there means an earlier attempt did land.
           if (status === 409 && attempt > 0) patchUpload(id, { stage: "done", message: "Ready" });
-          else {
+          else if (err instanceof ApiError && (err.code === "document_limit" || err.code === "storage_quota")) {
+            // The rest of the batch would hit the same cap, so stop here and say why on each file.
+            patchUpload(id, { stage: "error", message: err.message });
+            stopped = err.code === "document_limit" ? "Not uploaded: the document limit is reached." : "Not uploaded: storage is full.";
+            void api<{ usage: Usage }>("/usage").then((r) => setUsage(r.usage)).catch(() => {});
+          } else {
             if (status === 401) router.replace("/login");
             patchUpload(id, { stage: "error", message: (err as Error).message });
           }
@@ -246,7 +270,7 @@ export default function Home() {
     });
     if (!ok) return;
     try {
-      await api(`/documents/${doc.id}`, { method: "DELETE" });
+      setUsage((await api<{ usage: Usage }>(`/documents/${doc.id}`, { method: "DELETE" })).usage);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -255,7 +279,7 @@ export default function Home() {
 
   async function ask(text: string) {
     const q = text.trim();
-    if (!q || asking) return;
+    if (!q || asking || askWaitLeft > 0) return;
     setAsking(true);
     setError(null);
     setQuestion("");
@@ -263,15 +287,17 @@ export default function Home() {
     const temp: Message = { id: "pending", role: "user", content: q, status: null, createdAt: new Date().toISOString(), sources: [] };
     setMessages((m) => [...m, temp]);
     try {
-      const res = await api<{ messages: Message[] }>("/chat", {
+      const res = await api<{ messages: Message[]; usage: Usage }>("/chat", {
         method: "POST",
         body: JSON.stringify({ question: q, documentIds: selected.size ? [...selected] : undefined }),
       });
       setMessages((m) => [...m.filter((x) => x.id !== "pending"), ...res.messages]);
+      setUsage(res.usage);
     } catch (err) {
       setMessages((m) => m.filter((x) => x.id !== "pending"));
       setQuestion(q);
       if (err instanceof ApiError && err.status === 401) router.replace("/login");
+      if (err instanceof ApiError && err.status === 429 && err.retryAfter) setAskWaitUntil(deadlineIn(err.retryAfter));
       setError((err as Error).message);
     }
     setAsking(false);
@@ -317,6 +343,10 @@ export default function Home() {
   const sampleContract = documents.find((d) => d.name === SAMPLE_REVISION.as && d.currentVersion === 1);
   const scopeNames = documents.filter((d) => selected.has(d.id)).map((d) => d.name);
   const accept = features.fileTypes.join(",");
+  const maxQuestionChars = usage?.maxQuestionChars ?? 2000;
+  const dailyCapReached = !!usage && usage.questionsToday.used >= usage.questionsToday.limit;
+  const askBlocked = askWaitLeft > 0 || dailyCapReached;
+  const resetsAt = usage ? new Date(usage.questionsToday.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
     <div className="flex h-full flex-col">
@@ -372,6 +402,7 @@ export default function Home() {
           <DocumentPanel
             documents={documents}
             features={features}
+            usage={usage}
             selected={selected}
             uploads={uploads}
             busy={uploading}
@@ -431,7 +462,12 @@ export default function Home() {
                     ))}
                   </ol>
                   <div className="mt-7 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading} className="btn-primary">
+                    <button
+                      type="button"
+                      onClick={() => fileInput.current?.click()}
+                      disabled={uploading || !!uploadBlockedReason(usage)}
+                      className="btn-primary"
+                    >
                       Upload a document
                     </button>
                     <button type="button" onClick={() => void loadSamples(SAMPLES)} disabled={uploading} className="btn-secondary">
@@ -524,6 +560,12 @@ export default function Home() {
               {error && (
                 <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                   {error}
+                  {askWaitLeft > 0 && askWaitLeft < 90 && <span className="font-medium"> ({shortWait(askWaitLeft)} left)</span>}
+                </p>
+              )}
+              {dailyCapReached && !error && (
+                <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  You&apos;ve used all {usage.questionsToday.limit} questions for today. You can ask again at {resetsAt}.
                 </p>
               )}
               <div className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200">
@@ -538,12 +580,18 @@ export default function Home() {
                     }
                   }}
                   rows={1}
-                  maxLength={2000}
+                  maxLength={maxQuestionChars}
                   aria-label="Your question"
                   placeholder={documents.length ? "Ask a question about your documents" : "Upload a document first, then ask"}
                   className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm outline-none [field-sizing:content]"
                 />
-                <button type="submit" disabled={asking || !question.trim()} className="btn-primary h-10 px-3.5" aria-label="Ask">
+                <button
+                  type="submit"
+                  disabled={asking || askBlocked || !question.trim()}
+                  className="btn-primary h-10 px-3.5"
+                  aria-label="Ask"
+                  title={askWaitLeft > 0 ? `You can ask again in ${shortWait(askWaitLeft)}` : undefined}
+                >
                   {asking ? (
                     <Spinner />
                   ) : (
@@ -553,7 +601,11 @@ export default function Home() {
                   )}
                 </button>
               </div>
-              <p className="mt-1.5 hidden text-[11px] text-slate-400 sm:block">Enter to ask · Shift+Enter for a new line</p>
+              <p className="mt-1.5 hidden text-[11px] text-slate-400 sm:block">
+                Enter to ask · Shift+Enter for a new line
+                {usage && ` · ${usage.questionsToday.used} of ${usage.questionsToday.limit} questions today`}
+                {question.length > maxQuestionChars * 0.9 && ` · ${question.length} of ${maxQuestionChars} characters`}
+              </p>
             </div>
           </form>
         </main>

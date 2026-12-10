@@ -38,16 +38,19 @@ export class SlowEmbedder implements Embedder {
   }
 }
 
-export function makeApp(model?: AnswerModel, embedder?: Embedder) {
+/** `env` overrides settings the way the environment would, e.g. { MAX_DOCUMENTS_PER_USER: "3" }. */
+export function makeApp(model?: AnswerModel, embedder?: Embedder, env: Record<string, string> = {}) {
   const db = openDb(":memory:");
-  const config = { ...loadConfig({}), dataDir: ":memory:" };
+  const config = { ...loadConfig(env), dataDir: ":memory:" };
   const app = createApp({ db, config, model, embedder });
   return { app, db };
 }
 
+export const PASSWORD = "correct horse battery";
+
 export async function signUp(app: ReturnType<typeof makeApp>["app"], email: string) {
   const agent = request.agent(app);
-  const res = await agent.post("/api/auth/signup").send({ email, password: "correct horse battery" });
+  const res = await agent.post("/api/auth/signup").send({ email, password: PASSWORD });
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return agent;
 }

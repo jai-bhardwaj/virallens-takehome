@@ -11,6 +11,7 @@ export class VoyageEmbedder implements Embedder {
   constructor(
     private apiKey: string,
     private model: string,
+    private timeoutMs = 30_000,
   ) {}
 
   async embed(texts: string[], kind: "document" | "query"): Promise<Float32Array[]> {
@@ -21,7 +22,7 @@ export class VoyageEmbedder implements Embedder {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
         body: JSON.stringify({ input: batch, model: this.model, input_type: kind }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
       if (!res.ok) throw new Error(`Voyage embeddings failed with HTTP ${res.status}`);
       const json = voyageResponseSchema.parse(await res.json());

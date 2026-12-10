@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@/lib/api";
-import { CheckIcon, Logo, Spinner } from "./ui";
+import { api, ApiError } from "@/lib/api";
+import { CheckIcon, deadlineIn, Logo, shortWait, Spinner, useSecondsLeft } from "./ui";
 
 const POINTS = [
   { title: "Cited or nothing.", body: "Every quote is checked against your file before you see it. If the documents don't say, you are told so." },
@@ -16,6 +16,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Set when the server locks sign-in (too many failed attempts) or rate-limits it.
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const waitLeft = useSecondsLeft(waitUntil);
   const isSignup = mode === "signup";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -32,6 +35,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       router.replace("/");
     } catch (err) {
       setError((err as Error).message);
+      setWaitUntil(err instanceof ApiError && err.status === 429 && err.retryAfter ? deadlineIn(err.retryAfter) : null);
       setBusy(false);
     }
   }
@@ -107,9 +111,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 {error}
               </p>
             )}
-            <button type="submit" disabled={busy} className="btn-primary w-full">
+            <button type="submit" disabled={busy || waitLeft > 0} className="btn-primary w-full">
               {busy && <Spinner />}
-              {busy ? (isSignup ? "Creating account" : "Signing in") : isSignup ? "Create account" : "Sign in"}
+              {waitLeft > 0
+                ? `Try again in ${shortWait(waitLeft)}`
+                : busy
+                  ? isSignup
+                    ? "Creating account"
+                    : "Signing in"
+                  : isSignup
+                    ? "Create account"
+                    : "Sign in"}
             </button>
           </form>
           <p className="mt-6 text-center text-sm text-slate-600">
