@@ -36,7 +36,10 @@ import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
 import { makeReranker } from "./rerank.js";
 
-const BLOB_PATH = "ask-your-docs/app.db";
+// Production keeps its own database copy. Every preview branch gets a separate copy, so a
+// preview with a newer schema can never write over the live site's data.
+const branch = (process.env.VERCEL_GIT_COMMIT_REF ?? "local").replace(/[^a-zA-Z0-9._-]/g, "-");
+const BLOB_PATH = process.env.DB_BLOB_PATH ?? (process.env.VERCEL_ENV === "production" ? "ask-your-docs/app.db" : `ask-your-docs/preview/${branch}/app.db`);
 const config = { ...loadConfig(), dataDir: path.join("/tmp", "ask-your-docs") };
 const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
       timeoutMs: config.limits.modelTimeoutSeconds * 1000,
