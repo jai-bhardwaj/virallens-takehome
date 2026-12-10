@@ -28,7 +28,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 @media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(23,105,90,.28)}100%{box-shadow:0 0 0 12px rgba(23,105,90,0)}}@keyframes slidein{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}.leave{opacity:0;transform:scale(.985) translateY(-6px);transition:opacity .45s var(--ease),transform .5s var(--spring)}.slidein{animation:slidein .6s var(--spring) both}.glow{border-radius:99px;animation:glow 1.4s var(--ease) 2}.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}.d5{animation-delay:.38s}.d6{animation-delay:.5s}.demo{transition:all .5s var(--spring)}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sgbtn{height:24px;border:1px solid #E7E4DE;background:#fff;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#1D1C1A;transition:background .2s}.sgbtn:hover{background:#F4F2EE}.more{opacity:.55;transition:opacity .2s}.rowcard:hover .more,.more:focus-visible{opacity:1}
-.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) both}
+.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) both}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
 @media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -91,6 +91,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       <div style="padding: 4px 10px">
         <button type="button" class="btn" onClick="{{ newChat }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New chat</button>
         <button type="button" class="btn" onClick="{{ pickFile }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>Upload a document</button>
+        <button type="button" class="btn" onClick="{{ bulkUpload }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg>Upload a folder</button>
       </div>
       <div style="padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">Folders</div>
       <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 1px">
@@ -100,7 +101,15 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
           </button>
         </sc-for>
       </div>
+      <sc-if value="{{ usage.show }}" hint-placeholder-val="{{ false }}"><div style="margin: 8px 18px 0"><div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64"><span>{{ usage.label }}</span><span style="font-family: 'Geist Mono', monospace">{{ usage.pct }}</span></div><div style="margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div></sc-if>
       <div style="padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
+      <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
+        <div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div>
+        <div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div>
+        <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
+      </div></sc-if>
+      <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}" style="width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none"/></label></div></sc-if>
       <div style="flex: 1; overflow-y: auto; padding: 0 10px 12px">
         <sc-if value="{{ noDocs }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ emptyList }}</p></sc-if>
         <sc-for list="{{ docs }}" as="d" hint-placeholder-count="2">
@@ -111,6 +120,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
                 <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
                 <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
                 <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
+                <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
                 <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
                 <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
                   <div class="sug" style="margin-top: 7px; display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0">
@@ -126,6 +136,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
             </div>
           </div>
         </sc-for>
+        <sc-if value="{{ moreDocs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ showMore }}" style="margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743">{{ moreLabel }}</button></sc-if>
       </div>
       <div style="border-top: 1px solid #E7E4DE; padding: 10px; display: flex; align-items: center; gap: 10px">
         <span style="width: 28px; height: 28px; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743">{{ initial }}</span>
@@ -145,7 +156,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="#6E6A64"><path d="M5.2 7.2a1 1 0 0 1 1.4 0L10 10.6l3.4-3.4a1 1 0 1 1 1.4 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L5.2 8.6a1 1 0 0 1 0-1.4Z"></path></svg>
           </button>
           <div class="{{ scopeTopCls }}" aria-hidden="{{ scopeTopHidden }}" role="menu" style="position: absolute; left: 0; top: 40px; z-index: 30; width: 270px; max-height: 60vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
-            <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">This chat answers from</div>
+            <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">This chat answers from</div><sc-if value="{{ scopeSearchOn }}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 4px 6px"><input type="search" aria-label="Find a file or folder" value="{{ scopeQ }}" onChange="{{ onScopeQ }}" placeholder="Find a file or folder" style="width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none"/></div></sc-if>
             <sc-for list="{{ scopeItems }}" as="o" hint-placeholder-count="5"><sc-if value="{{ o.isHeading }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 8px 4px; font-size: 11.5px; color: #6E6A64">{{ o.name }}</div></sc-if><sc-if value="{{ o.isItem }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" class="btn fold" onClick="{{ o.onClick }}" style="width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: #1D1C1A; text-align: left"><span style="{{ o.dotStyle }}"></span><span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ o.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ o.mark }}</span></button></sc-if></sc-for>
           </div>
         </div>
@@ -219,7 +230,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
           <label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Your question</span><textarea rows="1" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="{{ placeholder }}" style="display: block; width: 100%; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 0; color: #1D1C1A; min-height: 34px"></textarea></label>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px; position: relative">
             <div class="{{ scopeMenuCls }}" aria-hidden="{{ scopeMenuHidden }}" role="menu" style="position: absolute; left: 0; bottom: 42px; z-index: 20; width: 270px; max-height: 50vh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)">
-              <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">Ask within</div>
+              <div style="padding: 6px 8px; font-size: 11.5px; color: #6E6A64">Ask within</div><sc-if value="{{ scopeSearchOn }}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 4px 6px"><input type="search" aria-label="Find a file or folder" value="{{ scopeQ }}" onChange="{{ onScopeQ }}" placeholder="Find a file or folder" style="width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none"/></div></sc-if>
               <sc-for list="{{ scopeItems }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.isHeading }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 8px 4px; font-size: 11.5px; color: #6E6A64">{{ o.name }}</div></sc-if><sc-if value="{{ o.isItem }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" class="btn fold" onClick="{{ o.onClick }}" style="width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: #1D1C1A; text-align: left"><span style="{{ o.dotStyle }}"></span><span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ o.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ o.mark }}</span></button></sc-if></sc-for>
             </div>
             <div style="display: flex; gap: 6px; align-items: center">
@@ -238,6 +249,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
           <div class="rise" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center">
             <button type="button" class="btn chip" onClick="{{ loadSamples }}" style="height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #1D1C1A">Try with sample documents</button>
             <button type="button" class="btn chip" onClick="{{ pickFile }}" style="height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #4A4743">Upload your own</button>
+            <button type="button" class="btn chip" onClick="{{ bulkUpload }}" style="height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #4A4743">Try 60 files at once</button>
           </div>
         </sc-if>
         <p class="wide" style="margin: 10px 0 0; text-align: center; font-size: 11.5px; color: #6E6A64">Answers come only from your documents, and every quote is checked against the file.</p>
@@ -377,6 +389,67 @@ class Component extends DCLogic {
       if (pct >= 100) { clearInterval(iv); this.after(done, 750); }
     }, 60);
   }
+  bulkUpload() {
+    const st = this.state;
+    if (st.queue && !st.queue.finishedAt) { this.notify("A batch is still uploading."); return; }
+    const room = 100 - st.docs.length;
+    if (room <= 0) { this.notify("You have 100 of 100 documents. Delete some to upload more."); return; }
+    const kinds = [
+      ["contract", "legal", "a contract", "termination and liability clauses", "PDF"],
+      ["invoice", "finance", "an invoice", "amounts, due dates and a vendor code", "PDF"],
+      ["leave-policy", "people", "an HR policy", "leave and conduct sections", "DOC"],
+      ["statement-of-work", "legal", "a contract", "scope, fees and acceptance terms", "PDF"],
+      ["budget", "finance", "a budget", "quarterly totals and cost lines", "CSV"],
+      ["offer-letter", "people", "an offer letter", "salary, start date and benefits", "DOC"],
+    ];
+    const total = Math.min(60, room);
+    const files = [];
+    for (let i = 0; i < total; i++) {
+      const k = kinds[i % kinds.length];
+      const ext = k[4] === "PDF" ? "pdf" : k[4] === "CSV" ? "csv" : "docx";
+      files.push({ key: "bulk" + this.id(), name: k[0] + "-" + String(i + 1).padStart(2, "0") + "." + ext, kind: k[4], pages: 1 + ((i * 7) % 23), size: (40 + ((i * 37) % 900)) + " KB",
+        sug: { folder: k[1], what: k[2], why: k[3] }, bad: i === 17 ? "Over the 25 MB file limit" : i === 39 ? "Not a real PDF, so it was skipped" : null });
+    }
+    this.qFiles = files; this.qNext = 0; this.qRunning = 0;
+    this.setState({ drawer: false, search: "", showN: 40, queue: { total, done: 0, failed: 0, skipped: 60 - total, startedAt: Date.now(), finishedAt: 0 } });
+    this.pump();
+  }
+  pump() {
+    while (this.qRunning < 4 && this.qNext < this.qFiles.length) {
+      const f = this.qFiles[this.qNext++];
+      this.qRunning += 1;
+      const doc = { ...f, id: this.id(), version: 1, pct: 0, status: "sending", leaving: false, folder: null, suggest: null };
+      this.setState((s) => ({ docs: [...s.docs, doc] }));
+      let pct = 0;
+      const iv = this.every(() => {
+        pct = Math.min(100, pct + 14 + Math.random() * 18);
+        this.setDoc(doc.id, { pct, status: pct >= 100 ? "reading" : "sending" });
+        if (pct >= 100) {
+          clearInterval(iv);
+          this.after(() => {
+            this.qRunning -= 1;
+            if (f.bad) this.setDoc(doc.id, { status: "failed", failReason: f.bad });
+            else this.setDoc(doc.id, { status: "ready", suggest: f.sug });
+            this.setState((s) => {
+              const q = { ...s.queue, done: s.queue.done + (f.bad ? 0 : 1), failed: s.queue.failed + (f.bad ? 1 : 0) };
+              if (q.done + q.failed >= q.total) q.finishedAt = Date.now();
+              return { queue: q };
+            });
+            this.pump();
+          }, 380 + Math.random() * 300);
+        }
+      }, 70);
+    }
+  }
+  fileAll() {
+    const before = this.state.docs.map((d) => ({ id: d.id, folder: d.folder, suggest: d.suggest }));
+    const moving = this.state.docs.filter((d) => d.suggest && d.status === "ready");
+    const used = new Set(moving.map((d) => d.suggest.folder));
+    this.setState((s) => ({ docs: s.docs.map((d) => (d.suggest && d.status === "ready" ? { ...d, folder: d.suggest.folder, suggest: null } : d)) }));
+    this.notify("Filed " + moving.length + " files into " + used.size + " folder" + (used.size === 1 ? "" : "s") + ".", [
+      { label: "Undo", primary: true, onClick: () => { this.setState((s) => ({ toastOn: false, docs: s.docs.map((d) => { const b = before.find((x) => x.id === d.id); return b ? { ...d, folder: b.folder, suggest: b.suggest } : d; }) })); } },
+    ]);
+  }
   setDoc(id, patch) { this.setState((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...patch } : d)) })); }
   newVersion(doc) {
     this.setDoc(doc.id, { status: "sending", pct: 0 });
@@ -495,7 +568,14 @@ class Component extends DCLogic {
     const docsReady = st.docs.filter((d) => d.status === "ready");
     const msaDoc = st.docs.find((d) => d.key === "msa");
     const listFilter = (d) => st.scope === "all" || st.scope.indexOf("doc:") === 0 || d.folder === st.scope;
-    const docs = st.docs.filter(listFilter).map((d) => ({
+    const term = (st.search || "").trim().toLowerCase();
+    const sq = (st.scopeQ || "").trim().toLowerCase();
+    const scopeMatch = docsReady.filter((d) => !sq || d.name.toLowerCase().indexOf(sq) >= 0);
+    const scopeFiles = scopeMatch.slice(0, 8);
+    const filtered = st.docs.filter(listFilter).filter((d) => !term || d.name.toLowerCase().indexOf(term) >= 0);
+    const showN = st.showN || 40;
+    const docs = filtered.slice(0, showN).map((d) => ({
+      failed: d.status === "failed", failReason: d.failReason || "", onRemove: () => this.setState((s) => ({ docs: s.docs.filter((x) => x.id !== d.id) })),
       cardCls: "rise rowcard" + (st.scope === "doc:" + d.id ? " docsel" : ""),
       chatLabel: st.scope === "doc:" + d.id ? "Chatting with this" : "Chat with this",
       onChat: () => this.setScope("doc:" + d.id),
@@ -516,8 +596,8 @@ class Component extends DCLogic {
       onTouchStart: () => { clearTimeout(this.lp); this.lp = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(8); this.setState({ moveFor: d }); }, 480); },
       onTouchEnd: () => clearTimeout(this.lp),
       nameTitle: d.name + " · chat with this file", name: d.name, kind: d.kind, warn: !!d.warn && d.status === "ready",
-      busy: d.status !== "ready", ready: d.status === "ready",
-      meta: d.status === "sending" ? "Uploading · " + Math.round(d.pct) + "%" : d.status === "reading" ? "Reading and indexing" : "v" + d.version + " · " + d.pages + " page" + (d.pages === 1 ? "" : "s") + " · " + d.size,
+      busy: d.status === "sending" || d.status === "reading", ready: d.status === "ready",
+      meta: d.status === "failed" ? "Not uploaded" : d.status === "sending" ? "Uploading · " + Math.round(d.pct) + "%" : d.status === "reading" ? "Reading and indexing" : "v" + d.version + " · " + d.pages + " page" + (d.pages === 1 ? "" : "s") + " · " + d.size,
       barStyle: "width: " + Math.round(d.pct) + "%",
       rowCls: d.leaving ? "row leaving" : "row",
       canVersion: d.key === "msa" && d.version === 1,
@@ -579,8 +659,27 @@ class Component extends DCLogic {
       pickFile: () => { this.setState({ drawer: false }); this.upload(st.docs.some((d) => d.key === "msa") ? "handbook" : "msa"); },
       loadSamples: () => { this.sampling = true; this.upload("msa", 0); this.upload("vendor", 450); },
       docs, noDocs: docs.length === 0,
+      moreDocs: filtered.length > showN, moreLabel: "Show " + Math.min(40, filtered.length - showN) + " more of " + filtered.length, showMore: () => this.setState({ showN: showN + 40 }),
+      showSearch: st.docs.length > 8, search: st.search || "", onSearch: (e) => this.setState({ search: e.target.value, showN: 40 }), searchHint: "Search " + st.docs.length + " files",
+      bulkUpload: () => this.bulkUpload(),
+      usage: { show: st.docs.length > 0, label: st.docs.length + " of 100 documents", pct: st.docs.length + "%", barStyle: "transform: scaleX(" + Math.min(1, st.docs.length / 100) + ")" },
+      q: (() => {
+        const q = st.queue;
+        if (!q) return { show: false };
+        const fin = !!q.finishedAt;
+        const pend = st.docs.filter((d) => d.suggest && d.status === "ready").length;
+        return {
+          show: true, finished: fin,
+          title: fin ? q.done + " of " + q.total + " ready" : "Uploading " + q.total + " files",
+          count: fin ? (q.failed ? q.failed + " failed" : "All done") : (q.done + q.failed) + " of " + q.total,
+          sub: fin ? (q.failed ? "Failed files are marked in the list. The rest are searchable now." : "Every file is searchable now.") + (q.skipped ? " " + q.skipped + " skipped: the 100-document limit." : "") : "4 at a time · each file is read, indexed and checked" + (q.failed ? " · " + q.failed + " failed" : ""),
+          barStyle: "transform: scaleX(" + ((q.done + q.failed) / q.total) + ")",
+          canFile: fin && pend > 0, fileLabel: "File " + pend + " by suggestion", onFile: () => this.fileAll(),
+          onDismiss: () => this.setState({ queue: null }),
+        };
+      })(),
       emptyList: st.docs.length === 0 ? "Nothing yet. Files you upload are private to your account." : "No documents in this folder yet. Drag one here, or use Move.",
-      listTitle: st.scope === "all" || st.scope.indexOf("doc:") === 0 ? "Files" : "Files in " + this.folderOf(st.scope).name,
+      listTitle: (st.scope === "all" || st.scope.indexOf("doc:") === 0 ? "Files" : "Files in " + this.folderOf(st.scope).name) + (filtered.length > 8 ? " · " + filtered.length : ""),
       dragHint: st.docs.length && !this.isPhone() ? "Drag to a folder" : st.docs.length ? "Hold to move" : "",
       folders: [{ id: "all", name: "All documents", color: "#1D1C1A" }, ...this.folderList()].map((f) => ({
         name: f.name, count: f.id === "all" ? docsReady.length : st.docs.filter((d) => d.folder === f.id && d.status === "ready").length,
@@ -598,12 +697,13 @@ class Component extends DCLogic {
       scopeMenuCls: st.scopeMenu ? "menu on" : "menu", scopeMenuHidden: st.scopeMenu ? "false" : "true", scopeTopHidden: st.scopeTop ? "false" : "true",
       mvHidden: st.moveFor ? "false" : "true", actHidden: st.actFor ? "false" : "true", ovHidden: st.dialog ? "false" : "true", toastHidden: st.toastOn ? "false" : "true",
       scopeTopCls: st.scopeTop ? "menu on" : "menu",
+      scopeSearchOn: docsReady.length > 8, scopeQ: st.scopeQ || "", onScopeQ: (e) => this.setState({ scopeQ: e.target.value }),
       scopeItems: [
         { kind: "item", id: "all", name: "All documents" },
-        { kind: "heading", name: "Folders" },
-        ...this.folderList().map((f) => ({ kind: "item", id: f.id, name: f.name, color: f.color })),
-        ...(docsReady.length ? [{ kind: "heading", name: "One file" }] : []),
-        ...docsReady.map((d) => ({ kind: "item", id: "doc:" + d.id, name: d.name, file: true })),
+        ...(this.folderList().some((f) => !sq || f.name.toLowerCase().indexOf(sq) >= 0) ? [{ kind: "heading", name: "Folders" }] : []),
+        ...this.folderList().filter((f) => !sq || f.name.toLowerCase().indexOf(sq) >= 0).map((f) => ({ kind: "item", id: f.id, name: f.name, color: f.color })),
+        ...(scopeFiles.length ? [{ kind: "heading", name: scopeFiles.length < scopeMatch.length ? "One file · " + scopeFiles.length + " of " + scopeMatch.length + ", type to find more" : "One file" }] : []),
+        ...scopeFiles.map((d) => ({ kind: "item", id: "doc:" + d.id, name: d.name, file: true })),
       ].map((o) => ({
         isHeading: o.kind === "heading", isItem: o.kind === "item", name: o.name,
         mark: o.kind === "item" ? (st.scope === o.id ? "✓" : String(this.scopeInfo(o.id).n)) : "",
