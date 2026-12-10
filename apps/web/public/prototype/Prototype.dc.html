@@ -22,7 +22,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 .side{width:272px;flex:none;transition:width .45s var(--spring),transform .45s var(--spring);overflow:hidden}.side.shut{width:0}.scrim{display:none}
 .row{transition:opacity .3s var(--ease),transform .35s var(--spring),max-height .35s var(--ease);max-height:200px}.row.leaving{opacity:0;transform:translateX(-12px);max-height:0}
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(29,28,26,0);pointer-events:none;transition:background .3s var(--ease)}.ov.on{background:rgba(29,28,26,.28);pointer-events:auto}.ov>div{opacity:0;transform:scale(.96) translateY(6px);transition:all .4s var(--spring)}.ov.on>div{opacity:1;transform:none}
-.toast{position:fixed;left:50%;bottom:28px;z-index:60;transform:translate(-50%,16px);opacity:0;transition:all .45s var(--spring);pointer-events:none}.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}.docsel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.scopebtn:hover{background:#F1EEE8}
+.toast{position:fixed;left:50%;top:14px;z-index:60;transform:translate(-50%,-16px);opacity:0;transition:all .45s var(--spring);pointer-events:none}.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}.docsel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.scopebtn:hover{background:#F1EEE8}
 .btn{transition:transform .2s var(--spring),background .2s,border-color .2s}.btn:active{transform:scale(.97)}.chip:hover{border-color:#D9D5CD;background:#fff;transform:translateY(-1px)}.chip{transition:all .25s var(--spring)}
 .bar{height:2px;border-radius:2px;background:#1D1C1A;transition:width .2s linear}.screen{animation:fade .5s var(--ease) both}
 @media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}}
@@ -105,8 +105,8 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       <div style="padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
       <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
-        <div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div>
-        <div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div>
+        <sc-if value="{{ q.running }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div></sc-if>
+        <sc-if value="{{ q.hasSub }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div></sc-if>
         <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
       </div></sc-if>
       <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}" style="width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none"/></label></div></sc-if>
@@ -669,10 +669,10 @@ class Component extends DCLogic {
         const fin = !!q.finishedAt;
         const pend = st.docs.filter((d) => d.suggest && d.status === "ready").length;
         return {
-          show: true, finished: fin,
+          show: true, finished: fin, running: !fin, hasSub: !fin || !!q.skipped,
           title: fin ? q.done + " of " + q.total + " ready" : "Uploading " + q.total + " files",
           count: fin ? (q.failed ? q.failed + " failed" : "All done") : (q.done + q.failed) + " of " + q.total,
-          sub: fin ? (q.failed ? "Failed files are marked in the list. The rest are searchable now." : "Every file is searchable now.") + (q.skipped ? " " + q.skipped + " skipped: the 100-document limit." : "") : "4 at a time · each file is read, indexed and checked" + (q.failed ? " · " + q.failed + " failed" : ""),
+          sub: fin ? q.skipped + " not uploaded: the limit is 100 documents." : "4 at a time · each file is read, indexed and checked" + (q.failed ? " · " + q.failed + " failed" : ""),
           barStyle: "transform: scaleX(" + ((q.done + q.failed) / q.total) + ")",
           canFile: fin && pend > 0, fileLabel: "File " + pend + " by suggestion", onFile: () => this.fileAll(),
           onDismiss: () => this.setState({ queue: null }),
