@@ -138,7 +138,7 @@ export function MessageView({ message, fresh = false }: { message: Message; fres
 
   if (message.role === "user") {
     return (
-      <div className="animate-rise flex justify-end">
+      <div className={`flex justify-end ${message.id === "pending" ? "animate-rise" : ""}`}>
         <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-sand-150 px-4 py-2.5 text-sm text-sand-900">
           {message.content}
         </p>

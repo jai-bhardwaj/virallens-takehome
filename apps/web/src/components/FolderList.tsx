@@ -98,7 +98,7 @@ interface Props {
 }
 
 const rowBase =
-  "press tap group/row flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13.5px] text-sand-900 outline-none";
+  "press tap flex h-9 w-full [&_*]:pointer-events-none items-center gap-2.5 rounded-lg px-2 text-left text-[13.5px] text-sand-900";
 
 export function FolderList(props: Props) {
   const { folders, counts, total, unfiled, limit, loaded, scope, dragging } = props;
@@ -210,7 +210,7 @@ export function FolderList(props: Props) {
                     />
                   </li>
                 ) : (
-                  <li key={f.id} className="animate-rise relative flex items-center">
+                  <li key={f.id} className="animate-rise group/row relative flex items-center">
                     <button
                       type="button"
                       onClick={() => !f.pending && props.onSelect({ kind: "folder", id: f.id })}
