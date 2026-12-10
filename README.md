@@ -19,7 +19,7 @@ That's the one command. `npm install` also installs the two apps; `npm start` bu
 
 - **Development:** `npm run dev` (hot reload for both apps).
 - **Tests:** `npm test` (31 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape).
-- **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`.
+- **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files, and then offers revision 2 to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
 | Setting | Default | What it does |
@@ -38,7 +38,7 @@ Secrets live only in `.env`, which is git-ignored.
 
 The repo deploys as two Vercel projects: `apps/web` (Next.js) and `apps/api` (Express as one Vercel Function, whose entry file `apps/api/api/index.js` loads `src/vercel.ts`). The web project's `API_URL` points at the API project, and the browser still only talks to the web app.
 
-Vercel Functions can only write to a temporary `/tmp`, so the hosted demo keeps the SQLite file in a **private Vercel Blob**: each request checks the Blob's ETag and reloads if another instance wrote a newer copy, and each change is saved back with an ETag check so it can't overwrite a newer copy. Requests are handled one at a time per instance. That's sound for a demo used by a few people at once; production would move to Postgres. Other hosted settings: `COOKIE_SECURE=true`, `TRUST_PROXY=true`, and `MAX_UPLOAD_MB=4`, because Vercel Functions accept request bodies up to 4.5 MB. Local runs don't use any of this.
+Vercel Functions can only write to a temporary `/tmp`, so the hosted demo keeps the SQLite file in a **private Vercel Blob**: each request checks the Blob's ETag and reloads if another instance wrote a newer copy, and each change is saved back with an ETag check so it can't overwrite a newer copy. A write gets its response only after the save, so the browser's next request reads the change even when it lands on another instance. Requests are handled one at a time per instance. That's sound for a demo used by a few people at once; production would move to Postgres. Other hosted settings: `COOKIE_SECURE=true`, `TRUST_PROXY=true`, and `MAX_UPLOAD_MB=4`, because Vercel Functions accept request bodies up to 4.5 MB. Local runs don't use any of this.
 
 ## How it works
 
