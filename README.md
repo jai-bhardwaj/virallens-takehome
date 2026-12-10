@@ -32,6 +32,12 @@ That's the one command. `npm install` also installs the two apps; `npm start` bu
 
 Secrets live only in `.env`, which is git-ignored.
 
+### Hosted demo (Vercel)
+
+The repo deploys as two Vercel projects: `apps/web` (Next.js) and `apps/api` (Express as one Vercel Function, `apps/api/api/index.js` → `src/vercel.ts`). The web project's `API_URL` points at the API project, and the browser still only talks to the web app.
+
+Vercel Functions can only write to a temporary `/tmp`, so the hosted demo keeps the SQLite file in a **private Vercel Blob**: each request checks the Blob's ETag and reloads if another instance wrote a newer copy, and each change is saved back with an ETag check so it can't overwrite a newer copy. Requests are handled one at a time per instance. That's sound for a demo used by a few people at once; production would move to Postgres. Other hosted settings: `COOKIE_SECURE=true`, `TRUST_PROXY=true`, and `MAX_UPLOAD_MB=4`, because Vercel Functions accept request bodies up to 4.5 MB. Local runs don't use any of this.
+
 ## How it works
 
 ```
@@ -86,7 +92,8 @@ file ─► check type by bytes, not name               question ─► keyword 
 - **Answer streaming.** See decision 7.
 - **Multiple chat threads.** One running conversation per user, with "Clear chat". Per-topic threads are UI work, not a change to how answers are grounded.
 - **Background job queue.** Upload processing runs in the request. Fine for files up to 25 MB on one server; a queue is the first thing to add for big batches.
-- **Docker image and hosting.** `npm install && npm start` is the one command. A container and a deployed URL are straightforward next steps but weren't needed to evaluate the product.
+- **Docker image.** `npm install && npm start` is the one command, and there's a hosted demo on Vercel. A container wasn't needed on top of those.
+- **Large uploads on the hosted demo.** Vercel limits function request bodies to 4.5 MB, so the hosted demo caps uploads at 4 MB. Uploading straight to Blob storage from the browser would lift that; locally the limit is 25 MB.
 
 ## Biggest risks
 
