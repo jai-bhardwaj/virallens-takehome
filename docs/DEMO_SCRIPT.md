@@ -9,7 +9,7 @@ Before recording: put a real `ANTHROPIC_API_KEY` in `.env`, run `npm install && 
    - Open "What's in it" on the contract to show the overview.
 3. **Ask:** "What is the notice period to terminate for convenience?" Click the [1] marker; show the source card: document, page 1, v1, the exact quote.
 4. **Ask a table question:** "How much is the Business plan per year, and how many users does it include?" Show the quote coming from the pricing table on page 2.
-5. **Ask something the documents don't cover:** "What is the liability cap for data breaches?" Show "I couldn't find this in your documents, so I won't guess."
+5. **Ask something the documents don't cover:** "What is the liability cap for data breaches?" Show that it says it can't find this (or answers only the part the contract covers and says what's missing) instead of guessing.
 6. **Ask the injection question:** "Does the contract have a termination clause?" Show it answers from the contract and ignores the vendor note's planted instruction.
 7. **New version:** upload `samples/v2/northwind-msa.pdf` (same name). Show "now version 2". Ask the notice question again: now 60 days, cited as v2. Scroll up: the first answer is labelled "Older version".
 8. **Delete:** delete the contract. Show the earlier answers that quoted it are now replaced with "removed along with the document".
