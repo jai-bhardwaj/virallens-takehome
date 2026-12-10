@@ -70,7 +70,7 @@ export async function runEval(setup: EvalSetup): Promise<QuestionResult[]> {
     const buffer = fs.readFileSync(path.join(setup.samplesDir, rel));
     return { originalname: path.basename(rel), buffer, mimetype: "application/octet-stream", size: buffer.length };
   };
-  const ingestDeps = { db, embedder: setup.deps?.embedder };
+  const ingestDeps = { db, embedder: setup.deps?.embedder, contextHeaders: setup.deps?.options?.contextHeaders };
   await ingest(ingestDeps, alice, file(MSA));
   await ingest(ingestDeps, alice, file(VENDOR));
   await ingest(ingestDeps, bob, { ...file(VENDOR), originalname: "bob-notes.txt", buffer: Buffer.from("Bob's grocery list: apples, bread, coffee.") });

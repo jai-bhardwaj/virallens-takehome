@@ -1,8 +1,8 @@
 # Eval results
 
-- Label: sentence-check. Run at 2026-12-10T20:45:50.259Z.
+- Label: context-headers. Run at 2026-12-10T20:48:12.551Z.
 - Search: keyword (FTS5) only (no VOYAGE_API_KEY), no reranker.
-- Flags: rerank=false, wholeDocument=true, wholeDocumentMaxTokens=30000, sentenceCheck=true, supportCheck=false.
+- Flags: rerank=false, wholeDocument=true, wholeDocumentMaxTokens=30000, sentenceCheck=true, supportCheck=false, contextHeaders=true.
 - No ANTHROPIC_API_KEY: only the extractive fake ran, so these are retrieval-level numbers. Answer accuracy needs the real model and is n/a.
 - Retrieval hit: every expected document was among the passages sent to the model. Citation precision: verified citations that point at an expected document. Abstention: not-in-docs, off-topic and other-user questions answered with not found or declined. False abstention: answerable questions that got no answer. Wrong answers: an answer that contains an old version's value or the planted claim, or any answer to a question that should have been declined.
 

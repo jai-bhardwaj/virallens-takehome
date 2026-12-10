@@ -58,6 +58,8 @@ export interface RagOptions {
   sentenceCheck: boolean;
   /** SUPPORT_CHECK=model (off by default): a small Claude call checks each cited sentence against its quotes. */
   supportCheck: boolean;
+  /** CONTEXT_HEADERS (on by default): index chunks with "document name · section heading". */
+  contextHeaders: boolean;
 }
 
 export type CreditPeriod = "day" | "month";
@@ -160,6 +162,7 @@ export function loadRagOptions(env: NodeJS.ProcessEnv = process.env): RagOptions
     wholeDocumentMaxTokens: Math.floor(num(env.WHOLE_DOCUMENT_MAX_TOKENS, 30_000)),
     sentenceCheck: flag(env.SENTENCE_CHECK, true),
     supportCheck: (env.SUPPORT_CHECK ?? "").trim().toLowerCase() === "model",
+    contextHeaders: flag(env.CONTEXT_HEADERS, true),
   };
 }
 

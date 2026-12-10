@@ -214,6 +214,9 @@ describe("delete", () => {
     for (const sql of [
       "SELECT count(*) AS n FROM chunks WHERE text LIKE '%4471%'",
       "SELECT count(*) AS n FROM chunks_fts WHERE text LIKE '%4471%'",
+      // The context header (document name and section) indexed with each passage goes too.
+      "SELECT count(*) AS n FROM chunks_fts WHERE text LIKE '%secret.txt%'",
+      "SELECT count(*) AS n FROM chunks WHERE context LIKE '%secret.txt%'",
       "SELECT count(*) AS n FROM messages WHERE role = 'assistant' AND (content LIKE '%4471%' OR sources LIKE '%4471%')",
       "SELECT count(*) AS n FROM document_versions WHERE filename = 'secret.txt'",
     ]) {

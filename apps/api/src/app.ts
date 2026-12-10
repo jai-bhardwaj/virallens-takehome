@@ -205,7 +205,7 @@ export function createApp(deps: AppDeps) {
     // multer decodes header filenames as latin1; restore UTF-8 names like "नीति.pdf". ingest() sanitises the name.
     const originalname = Buffer.from(req.file.originalname, "latin1").toString("utf8");
     const result = await ingest(
-      { ...deps, limits, credits: creditAccount(db, me, config.credits) },
+      { ...deps, limits, credits: creditAccount(db, me, config.credits), contextHeaders: config.rag.contextHeaders },
       me.id,
       { ...req.file, originalname },
       targetDocumentId,

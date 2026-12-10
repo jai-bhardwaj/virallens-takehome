@@ -1,7 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
-import { chunkPages } from "./chunk.js";
-import { type Limits, loadLimits } from "./config.js";
+import { chunkHeadings, chunkPages, contextHeader } from "./chunk.js";
+import { type Limits, loadLimits, loadRagOptions } from "./config.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
 import { checkFileType, extractText } from "./extract/index.js";
@@ -40,6 +40,17 @@ export interface IngestDeps {
   limits?: Limits;
   /** The uploader's AI credits. The overview is written only when they cover it, and is charged to them. */
   credits?: CreditAccount;
+  /** Index each chunk with "document name · section heading" (CONTEXT_HEADERS, on by default). */
+  contextHeaders?: boolean;
+}
+
+/** The context stored with each chunk and the text that search and embeddings see. */
+function indexedTexts(documentName: string, chunks: { text: string }[], withHeaders: boolean) {
+  const headings = chunkHeadings(chunks);
+  return chunks.map((c, i) => {
+    const context = withHeaders ? contextHeader(documentName, headings[i]) : null;
+    return { context, indexed: context ? `${context}\n${c.text}` : c.text };
+  });
 }
 
 const MB = 1024 * 1024;
@@ -165,10 +176,11 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
     );
   }
 
+  const indexed = indexedTexts(filename, chunks, deps.contextHeaders ?? loadRagOptions({}).contextHeaders);
   let embeddings: Float32Array[] | undefined;
   if (deps.embedder) {
     try {
-      embeddings = await deps.embedder.embed(chunks.map((c) => c.text), "document");
+      embeddings = await deps.embedder.embed(indexed.map((x) => x.indexed), "document");
     } catch (err) {
       logWarn("Embedding failed; this document will use keyword search only", err);
       warnings.push("Semantic search is unavailable for this document; keyword search still works.");
@@ -221,13 +233,13 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
         extraction.pages.length, fullText.length, chunks.length, JSON.stringify(warnings), ts);
 
       const insertChunk = db.prepare(
-        "INSERT INTO chunks (id, user_id, document_id, version, ordinal, page_start, page_end, text, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO chunks (id, user_id, document_id, version, ordinal, page_start, page_end, text, embedding, context) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       );
       const insertFts = db.prepare("INSERT INTO chunks_fts (text, chunk_id, user_id) VALUES (?, ?, ?)");
       chunks.forEach((c, i) => {
         const id = newId();
-        insertChunk.run(id, userId, documentId, version, c.ordinal, c.pageStart, c.pageEnd, c.text, embeddings ? toBlob(embeddings[i]) : null);
-        insertFts.run(c.text, id, userId);
+        insertChunk.run(id, userId, documentId, version, c.ordinal, c.pageStart, c.pageEnd, c.text, embeddings ? toBlob(embeddings[i]) : null, indexed[i].context);
+        insertFts.run(indexed[i].indexed, id, userId);
       });
       pruneOldVersions(db, userId, documentId, version, limits.maxVersionsPerDocument);
       return { documentId, version, replaced: !!existing, duplicate: false };
@@ -294,6 +306,61 @@ async function summarize(deps: IngestDeps, documentId: string, version: number, 
 function deleteChunks(db: DB, userId: string, documentId: string) {
   db.prepare("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT id FROM chunks WHERE document_id = ? AND user_id = ?)").run(documentId, userId);
   db.prepare("DELETE FROM chunks WHERE document_id = ? AND user_id = ?").run(documentId, userId);
+}
+
+/**
+ * Rebuilds the search index (and, with an embedder, the embeddings) of every current
+ * document, or one user's, with or without context headers. For documents uploaded
+ * before CONTEXT_HEADERS, or after turning it on or off. One transaction per document;
+ * the chunk text, and so every quote check, is unchanged. Returns the documents updated.
+ */
+export async function reindexDocuments(
+  deps: { db: DB; embedder?: Embedder; contextHeaders: boolean },
+  userId?: string,
+): Promise<{ documents: number; chunks: number; embedded: number }> {
+  const { db } = deps;
+  const docs = queryAll(
+    db,
+    z.object({ id: z.string(), user_id: z.string(), name: z.string(), current_version: z.number() }),
+    `SELECT id, user_id, name, current_version FROM documents${userId ? " WHERE user_id = ?" : ""} ORDER BY user_id, id`,
+    ...(userId ? [userId] : []),
+  );
+  let chunksDone = 0;
+  let embedded = 0;
+  for (const doc of docs) {
+    const rows = queryAll(
+      db,
+      z.object({ id: z.string(), text: z.string() }),
+      "SELECT id, text FROM chunks WHERE document_id = ? AND user_id = ? AND version = ? ORDER BY ordinal",
+      doc.id,
+      doc.user_id,
+      doc.current_version,
+    );
+    const indexed = indexedTexts(doc.name, rows, deps.contextHeaders);
+    let embeddings: Float32Array[] | undefined;
+    if (deps.embedder) {
+      try {
+        embeddings = await deps.embedder.embed(indexed.map((x) => x.indexed), "document");
+      } catch (err) {
+        logWarn("Re-embedding failed; keeping this document's old embeddings", err);
+      }
+    }
+    tx(db, () => {
+      const setChunk = db.prepare("UPDATE chunks SET context = ? WHERE id = ? AND user_id = ?");
+      const setEmbedding = db.prepare("UPDATE chunks SET embedding = ? WHERE id = ? AND user_id = ?");
+      const dropFts = db.prepare("DELETE FROM chunks_fts WHERE chunk_id = ? AND user_id = ?");
+      const addFts = db.prepare("INSERT INTO chunks_fts (text, chunk_id, user_id) VALUES (?, ?, ?)");
+      rows.forEach((r, i) => {
+        setChunk.run(indexed[i].context, r.id, doc.user_id);
+        if (embeddings) setEmbedding.run(toBlob(embeddings[i]), r.id, doc.user_id);
+        dropFts.run(r.id, doc.user_id);
+        addFts.run(indexed[i].indexed, r.id, doc.user_id);
+      });
+    });
+    chunksDone += rows.length;
+    if (embeddings) embedded += rows.length;
+  }
+  return { documents: docs.length, chunks: chunksDone, embedded };
 }
 
 export const PRUNED_ANSWER =

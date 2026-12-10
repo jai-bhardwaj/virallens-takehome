@@ -101,3 +101,41 @@ export function chunkPages(pages: ExtractedPage[], target = TARGET_CHARS): Chunk
   }
   return chunks;
 }
+
+/**
+ * A line that reads like a section heading: "3. Fees", "4.2 Service levels", "Section 5",
+ * "# Leave", or a short ALL-CAPS line. Table rows and sentences ending in a full stop aren't.
+ */
+export function isHeading(line: string): boolean {
+  const t = line.trim();
+  if (!t || t.length > 80 || isTableRow(t) || /[.;,]$/.test(t)) return false;
+  if (/^#{1,6}\s+\S/.test(t)) return true;
+  if (/^\d+(?:\.\d+)*\.?\s+\p{Lu}/u.test(t) && t.split(/\s+/).length <= 10) return true;
+  if (/^(?:section|article|clause|schedule|annex|appendix|part|chapter)\s+[\w.]+\b/i.test(t) && t.split(/\s+/).length <= 10) return true;
+  return /\p{L}{3}/u.test(t) && t === t.toUpperCase() && /\p{Lu}/u.test(t) && t.split(/\s+/).length <= 8;
+}
+
+/**
+ * The section heading each chunk sits under, in order: the chunk's own first line when that
+ * is a heading, else the last heading before the chunk, else the first heading inside it.
+ * Works from chunk text alone, so stored documents can be re-indexed without the file.
+ */
+export function chunkHeadings(chunks: { text: string }[]): (string | undefined)[] {
+  let current: string | undefined;
+  return chunks.map((c) => {
+    const headings = c.text.split("\n").filter(isHeading).map((h) => h.trim().replace(/^#+\s*/, ""));
+    const firstLine = c.text.split("\n")[0] ?? "";
+    const heading = isHeading(firstLine) ? firstLine.trim().replace(/^#+\s*/, "") : (current ?? headings[0]);
+    if (headings.length > 0) current = headings[headings.length - 1];
+    return heading;
+  });
+}
+
+/**
+ * "northwind-msa.pdf · 3. Fees": what each chunk is indexed with besides its own text, so a
+ * passage that says only "INR 48,000" is still found for "Northwind fees". Used for search
+ * and embeddings only; quotes are checked against the chunk's own text.
+ */
+export function contextHeader(documentName: string, heading: string | undefined): string {
+  return heading ? `${documentName} · ${heading.slice(0, 120)}` : documentName;
+}

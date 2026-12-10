@@ -65,7 +65,10 @@ CREATE TABLE IF NOT EXISTS chunks (
   page_start INTEGER NOT NULL,
   page_end INTEGER NOT NULL,
   text TEXT NOT NULL,
-  embedding BLOB
+  embedding BLOB,
+  -- "document name · section heading", indexed for search and embeddings with the text
+  -- (CONTEXT_HEADERS). Never quoted: quotes are checked against text alone.
+  context TEXT
 );
 CREATE INDEX IF NOT EXISTS chunks_user ON chunks(user_id, document_id);
 -- Replacing or deleting a document (and the foreign key cascade from documents)
@@ -173,6 +176,8 @@ function migrateFolders(db: DB) {
     db.exec("ALTER TABLE documents ADD COLUMN folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL");
   }
   db.exec("CREATE INDEX IF NOT EXISTS documents_folder ON documents(user_id, folder_id)");
+  const chunkColumns = db.prepare("PRAGMA table_info(chunks)").all() as { name: string }[];
+  if (!chunkColumns.some((c) => c.name === "context")) db.exec("ALTER TABLE chunks ADD COLUMN context TEXT");
 }
 
 export function openDb(dataDir: string | ":memory:"): DB {
