@@ -51,3 +51,19 @@ export async function signUp(app: ReturnType<typeof makeApp>["app"], email: stri
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return agent;
 }
+
+/** Deterministic bag-of-words embedder: texts sharing words get similar vectors, so hybrid search runs in tests. */
+export class HashEmbedder implements Embedder {
+  constructor(private dims = 64) {}
+  async embed(texts: string[]) {
+    return texts.map((text) => {
+      const v = new Float32Array(this.dims);
+      for (const word of text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) {
+        let h = 0;
+        for (const ch of word) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        v[h % this.dims] += 1;
+      }
+      return v;
+    });
+  }
+}

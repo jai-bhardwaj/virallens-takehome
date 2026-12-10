@@ -2,6 +2,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Seconds the server asked us to wait before trying again (Retry-After), if it said. */
+    public retryAfter?: number,
   ) {
     super(message);
   }
@@ -51,7 +53,10 @@ export function uploadFile<T>(path: string, file: File, onProgress: (fraction: n
         body = {};
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
-      else reject(new ApiError(xhr.status, body.error ?? `Upload failed (${xhr.status}).`));
+      else {
+        const wait = Number(xhr.getResponseHeader("Retry-After"));
+        reject(new ApiError(xhr.status, body.error ?? `Upload failed (${xhr.status}).`, Number.isFinite(wait) && wait > 0 ? wait : undefined));
+      }
     };
     const form = new FormData();
     form.append("file", file);

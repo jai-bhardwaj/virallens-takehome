@@ -149,7 +149,7 @@ export default function Home() {
 
   const summaryPolls = useRef(0);
   useEffect(() => {
-    if (!features?.answers || !documents.some((d) => !d.summary) || summaryPolls.current >= 6) return;
+    if (!features?.answers || !documents.some((d) => !d.summary) || summaryPolls.current >= 24) return;
     const t = setTimeout(() => {
       summaryPolls.current += 1;
       void loadDocuments().catch(() => {});
@@ -170,33 +170,51 @@ export default function Home() {
     const items: UploadItem[] = files.map((f) => ({
       id: `${Date.now()}-${f.name}-${Math.random()}`,
       name: f.name,
-      stage: "sending",
+      stage: "queued",
       progress: 0,
-      message: "Uploading",
+      message: "Waiting",
     }));
-    setUploads((list) => [...items, ...list.filter((u) => u.stage !== "done")].slice(0, 6));
+    // Keep every file of this batch so each one shows its result; the panel decides how many rows to show.
+    setUploads((list) => [...items, ...list.filter((u) => u.stage !== "done")]);
+    // One file per request, one request at a time: each stays under the host's body limit and timeout.
     for (const [i, file] of files.entries()) {
       const id = items[i].id;
       if (file.size > features.maxUploadMb * 1024 * 1024) {
         patchUpload(id, { stage: "error", message: `Larger than ${features.maxUploadMb} MB. Split it or upload a smaller file.` });
         continue;
       }
-      try {
-        const res = await uploadFile<{ replaced: boolean; version: number; document: DocumentInfo }>(
-          target ? `/documents/${target.id}/versions` : "/documents",
-          file,
-          (fraction) =>
-            patchUpload(id, fraction < 1 ? { progress: fraction } : { stage: "reading", progress: 1, message: "Reading and indexing" }),
-        );
-        patchUpload(id, {
-          stage: "done",
-          message: res.replaced
-            ? `Now version ${res.version}. Answers use only this version.`
-            : `Ready · ${res.document.pages} page${res.document.pages === 1 ? "" : "s"}`,
-        });
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) router.replace("/login");
-        patchUpload(id, { stage: "error", message: (err as Error).message });
+      patchUpload(id, { stage: "sending", message: "Uploading" });
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const res = await uploadFile<{ replaced: boolean; version: number; document: DocumentInfo }>(
+            target ? `/documents/${target.id}/versions` : "/documents",
+            file,
+            (fraction) =>
+              patchUpload(id, fraction < 1 ? { progress: fraction } : { stage: "reading", progress: 1, message: "Reading and indexing" }),
+          );
+          patchUpload(id, {
+            stage: "done",
+            message: res.replaced
+              ? `Now version ${res.version}. Answers use only this version.`
+              : `Ready · ${res.document.pages} page${res.document.pages === 1 ? "" : "s"}`,
+          });
+        } catch (err) {
+          const status = err instanceof ApiError ? err.status : 0;
+          // 429: the server paces big batches. 503: on the hosted demo another save landed first and nothing was kept.
+          if ((status === 429 || status === 503) && attempt < 5) {
+            const wait = status === 429 ? ((err as ApiError).retryAfter ?? 10) : 2;
+            patchUpload(id, { stage: "sending", progress: 0, message: `Server is busy. Trying again in ${wait}s` });
+            await new Promise((r) => setTimeout(r, wait * 1000));
+            continue;
+          }
+          // A retry that finds the file already there means an earlier attempt did land.
+          if (status === 409 && attempt > 0) patchUpload(id, { stage: "done", message: "Ready" });
+          else {
+            if (status === 401) router.replace("/login");
+            patchUpload(id, { stage: "error", message: (err as Error).message });
+          }
+        }
+        break;
       }
       await loadDocuments().catch(() => {});
     }

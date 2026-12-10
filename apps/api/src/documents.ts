@@ -149,9 +149,31 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
   return { ...result, warnings };
 }
 
+/**
+ * Summaries are a nice-to-have, one model call per upload. A batch of 100 uploads
+ * would otherwise start up to 100 calls at once and run into the provider's rate
+ * limit, so at most a few run at a time and the rest wait their turn.
+ */
+const MAX_SUMMARIES_AT_ONCE = 3;
+let summariesRunning = 0;
+const summaryQueue: (() => void)[] = [];
+
+async function withSummarySlot<T>(fn: () => Promise<T>): Promise<T> {
+  // A finishing call hands its slot straight to the next waiter, so the count never overshoots.
+  if (summariesRunning >= MAX_SUMMARIES_AT_ONCE) await new Promise<void>((resolve) => summaryQueue.push(resolve));
+  else summariesRunning += 1;
+  try {
+    return await fn();
+  } finally {
+    const next = summaryQueue.shift();
+    if (next) next();
+    else summariesRunning -= 1;
+  }
+}
+
 async function summarize(deps: IngestDeps, documentId: string, version: number, name: string, text: string) {
   try {
-    const summary = await deps.model!.summarize({ documentName: name, text: text.slice(0, 20_000) });
+    const summary = await withSummarySlot(() => deps.model!.summarize({ documentName: name, text: text.slice(0, 20_000) }));
     // Only store it if this version is still current (a newer upload may have landed meanwhile).
     deps.db
       .prepare(
@@ -199,14 +221,21 @@ export function deleteDocument(db: DB, userId: string, documentId: string): bool
   });
 }
 
-export function listDocuments(db: DB, userId: string) {
+/**
+ * The user's documents, newest first, or just one when documentId is given.
+ * Two queries whatever the count, so the list stays quick with hundreds of documents.
+ */
+export function listDocuments(db: DB, userId: string, documentId?: string) {
+  const one = documentId ? " AND id = ?" : "";
   const docs = queryAll(
     db,
     docRowSchema.extend({ created_at: z.string(), updated_at: z.string() }),
-    "SELECT id, name, current_version, created_at, updated_at FROM documents WHERE user_id = ? ORDER BY updated_at DESC",
+    `SELECT id, name, current_version, created_at, updated_at FROM documents WHERE user_id = ?${one} ORDER BY updated_at DESC`,
     userId,
+    ...(documentId ? [documentId] : []),
   );
   const versionSchema = z.object({
+    document_id: z.string(),
     version: z.number(),
     filename: z.string(),
     size_bytes: z.number(),
@@ -216,14 +245,18 @@ export function listDocuments(db: DB, userId: string) {
     summary: z.string().nullable(),
     created_at: z.string(),
   });
+  const allVersions = queryAll(
+    db,
+    versionSchema,
+    `SELECT document_id, version, filename, size_bytes, page_count, chunk_count, warnings, summary, created_at
+     FROM document_versions WHERE user_id = ?${documentId ? " AND document_id = ?" : ""} ORDER BY version DESC`,
+    userId,
+    ...(documentId ? [documentId] : []),
+  );
+  const versionsByDoc = new Map<string, z.infer<typeof versionSchema>[]>();
+  for (const v of allVersions) versionsByDoc.set(v.document_id, [...(versionsByDoc.get(v.document_id) ?? []), v]);
   return docs.map((d) => {
-    const versions = queryAll(
-      db,
-      versionSchema,
-      `SELECT version, filename, size_bytes, page_count, chunk_count, warnings, summary, created_at
-       FROM document_versions WHERE document_id = ? ORDER BY version DESC`,
-      d.id,
-    );
+    const versions = versionsByDoc.get(d.id) ?? [];
     const current = versions.find((v) => v.version === d.current_version);
     return {
       id: d.id,

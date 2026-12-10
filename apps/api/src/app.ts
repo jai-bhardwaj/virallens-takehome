@@ -32,7 +32,7 @@ const credentials = z.object({
 
 const chatBody = z.object({
   question: z.string().trim().min(1).max(2000),
-  documentIds: z.array(z.string().uuid()).max(100).optional(),
+  documentIds: z.array(z.string().uuid()).max(1000).optional(),
 });
 
 export function createApp(deps: AppDeps) {
@@ -53,7 +53,9 @@ export function createApp(deps: AppDeps) {
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadMb * 1024 * 1024, files: 1 } });
   const authLimiter = rateLimit({ windowMs: 60_000, max: 20, key: (req) => `auth:${req.ip}` });
   const chatLimiter = rateLimit({ windowMs: 60_000, max: 20, key: (req) => `chat:${req.user?.id}` });
-  const uploadLimiter = rateLimit({ windowMs: 60_000, max: 20, key: (req) => `upload:${req.user?.id}` });
+  // Uploads are one file per request, so a folder of 100 files is 100 requests. The web
+  // client waits out a 429 (Retry-After) and carries on, so this only paces a big batch.
+  const uploadLimiter = rateLimit({ windowMs: 60_000, max: 60, key: (req) => `upload:${req.user?.id}` });
 
   api.get("/health", (_req, res) => {
     res.json({ ok: true });
@@ -125,7 +127,7 @@ export function createApp(deps: AppDeps) {
     // multer decodes header filenames as latin1; restore UTF-8 names like "नीति.pdf".
     const originalname = Buffer.from(req.file.originalname, "latin1").toString("utf8");
     const result = await ingest(deps, req.user!.id, { ...req.file, originalname }, targetDocumentId);
-    const doc = listDocuments(db, req.user!.id).find((d) => d.id === result.documentId);
+    const [doc] = listDocuments(db, req.user!.id, result.documentId);
     res.status(result.replaced ? 200 : 201).json({ document: doc, replaced: result.replaced, version: result.version });
   };
 

@@ -5,7 +5,12 @@ import type { Embedder } from "./embeddings.js";
 import { ModelOutputError, ModelRefusedError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
 import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
 
+/** Most passages sent to the model for one question. */
 export const TOP_K = 8;
+/** Most passages from one document while other documents also match, so one long file can't crowd out the rest. */
+export const MAX_PER_DOCUMENT = 3;
+/** Ranked candidates taken from each search before the caps apply, so there are other documents to pick from. */
+export const CANDIDATES = 50;
 const MIN_VECTOR_SCORE = 0.35;
 
 const retrievedChunkSchema = z.object({
@@ -48,30 +53,73 @@ export interface RagDeps {
   embedder?: Embedder;
 }
 
+/**
+ * Picks up to `total` passages from a ranked list, at most `perDocument` from any
+ * one document. Passages in `keep` are always included first and count toward
+ * the caps. When every matching document has had its share and slots are still
+ * free, the next-best passages of the capped documents fill them, so a question
+ * about one document still gets enough of it.
+ */
+export function selectPassages<T extends { chunkId: string; documentId: string }>(
+  ranked: T[],
+  keep: T[] = [],
+  total = TOP_K,
+  perDocument = MAX_PER_DOCUMENT,
+): T[] {
+  const kept = keep.slice(0, total);
+  const picked = new Set(kept.map((c) => c.chunkId));
+  const perDoc = new Map<string, number>();
+  for (const c of kept) perDoc.set(c.documentId, (perDoc.get(c.documentId) ?? 0) + 1);
+  const chosen: T[] = [];
+  const overflow: T[] = [];
+  for (const c of ranked) {
+    if (picked.size >= total) break;
+    if (picked.has(c.chunkId)) continue;
+    const n = perDoc.get(c.documentId) ?? 0;
+    if (n < perDocument) {
+      picked.add(c.chunkId);
+      perDoc.set(c.documentId, n + 1);
+      chosen.push(c);
+    } else {
+      overflow.push(c);
+    }
+  }
+  for (const c of overflow) {
+    if (picked.size >= total) break;
+    picked.add(c.chunkId);
+    chosen.push(c);
+  }
+  const rank = new Map(ranked.map((c, i) => [c.chunkId, i]));
+  chosen.sort((a, b) => rank.get(a.chunkId)! - rank.get(b.chunkId)!);
+  return [...kept, ...chosen];
+}
+
+/** Hybrid search, scoped to the user (and to documentIds when given), then capped per document and in total. */
 export async function retrieve(deps: RagDeps, userId: string, query: string, documentIds?: string[]): Promise<RetrievedChunk[]> {
-  const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds)];
+  const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds, CANDIDATES)];
   if (deps.embedder) {
     try {
       const [q] = await deps.embedder.embed([query], "query");
-      lists.push(vectorSearch(deps.db, userId, q, documentIds).filter((h) => h.score >= MIN_VECTOR_SCORE));
+      lists.push(vectorSearch(deps.db, userId, q, documentIds, CANDIDATES).filter((h) => h.score >= MIN_VECTOR_SCORE));
     } catch (err) {
       console.warn("Query embedding failed; using keyword search only.", (err as Error).message);
     }
   }
-  const top = fuse(lists).slice(0, TOP_K);
-  if (top.length === 0) return [];
+  const ranked = fuse(lists);
+  if (ranked.length === 0) return [];
   const rows = queryAll(
     deps.db,
     retrievedChunkSchema,
     `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
             c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
      FROM chunks c JOIN documents d ON d.id = c.document_id
-     WHERE c.user_id = ? AND c.id IN (${top.map(() => "?").join(",")})`,
+     WHERE c.user_id = ? AND d.user_id = ? AND c.id IN (${ranked.map(() => "?").join(",")})`,
     userId,
-    ...top.map((h) => h.chunkId),
+    userId,
+    ...ranked.map((h) => h.chunkId),
   );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
-  return top.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
+  return selectPassages(ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r));
 }
 
 /** Lowercases and flattens whitespace, quotes and table pipes so a faithful quote still matches. */
@@ -190,8 +238,7 @@ export async function answerQuestion(
   const lastUser = [...history].reverse().find((t) => t.role === "user")?.content;
   if (lastUser && question.trim().split(/\s+/).length <= 6 && chunks.length < TOP_K) {
     const extra = await retrieve(deps, userId, `${question}\n${lastUser}`, documentIds);
-    const seen = new Set(chunks.map((c) => c.chunkId));
-    chunks = [...chunks, ...extra.filter((c) => !seen.has(c.chunkId))].slice(0, TOP_K);
+    chunks = selectPassages(extra, chunks);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 

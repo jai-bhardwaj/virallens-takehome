@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS document_versions (
   created_at TEXT NOT NULL,
   UNIQUE (document_id, version)
 );
+CREATE INDEX IF NOT EXISTS document_versions_user ON document_versions(user_id, document_id);
 
 CREATE TABLE IF NOT EXISTS chunks (
   id TEXT PRIMARY KEY,
@@ -62,6 +63,9 @@ CREATE TABLE IF NOT EXISTS chunks (
   embedding BLOB
 );
 CREATE INDEX IF NOT EXISTS chunks_user ON chunks(user_id, document_id);
+-- Replacing or deleting a document (and the foreign key cascade from documents)
+-- finds its chunks by document_id alone; without this every delete scans all chunks.
+CREATE INDEX IF NOT EXISTS chunks_document ON chunks(document_id, version);
 
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
   text,

@@ -8,7 +8,7 @@ import { FileBadge, Spinner } from "./ui";
 export interface UploadItem {
   id: string;
   name: string;
-  stage: "sending" | "reading" | "done" | "error";
+  stage: "queued" | "sending" | "reading" | "done" | "error";
   progress: number;
   message: string;
 }
@@ -60,6 +60,39 @@ function UploadRow({ item, onDismiss }: { item: UploadItem; onDismiss: () => voi
   );
 }
 
+const MAX_UPLOAD_ROWS = 6;
+const stageOrder: Record<UploadItem["stage"], number> = { sending: 0, reading: 0, error: 1, queued: 2, done: 3 };
+
+/** In a big batch, show the file in progress and any failures first, then what's next, then what finished. */
+function visibleUploads(uploads: UploadItem[]): UploadItem[] {
+  if (uploads.length <= MAX_UPLOAD_ROWS) return uploads;
+  return uploads
+    .map((u, i) => ({ u, i }))
+    .sort((a, b) => stageOrder[a.u.stage] - stageOrder[b.u.stage] || a.i - b.i)
+    .slice(0, MAX_UPLOAD_ROWS)
+    .map(({ u }) => u);
+}
+
+function UploadSummary({ uploads }: { uploads: UploadItem[] }) {
+  const done = uploads.filter((u) => u.stage === "done").length;
+  const failed = uploads.filter((u) => u.stage === "error").length;
+  const pending = uploads.length - done - failed;
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700" aria-live="polite">
+      <p className="font-medium">
+        {pending > 0 ? `Uploading ${uploads.length} files, one at a time` : `${uploads.length} files processed`}
+      </p>
+      <p className="mt-0.5">
+        {done} ready{failed > 0 ? ` · ${failed} failed` : ""}
+        {pending > 0 ? ` · ${pending} to go` : ""}
+      </p>
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-200">
+        <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${Math.round(((done + failed) / uploads.length) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export function DocumentPanel(props: Props) {
   const { documents, features, selected, uploads, busy } = props;
   const [dragging, setDragging] = useState(false);
@@ -93,9 +126,10 @@ export function DocumentPanel(props: Props) {
             PDF, Word, TXT, Markdown, CSV · up to {features.maxUploadMb} MB each
           </p>
         </div>
+        {uploads.length > MAX_UPLOAD_ROWS && <UploadSummary uploads={uploads} />}
         {uploads.length > 0 && (
           <ul className="space-y-2" aria-live="polite">
-            {uploads.map((u) => (
+            {visibleUploads(uploads).map((u) => (
               <UploadRow key={u.id} item={u} onDismiss={() => props.onDismissUpload(u.id)} />
             ))}
           </ul>

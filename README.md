@@ -18,7 +18,7 @@ npm install && npm start    # builds both apps, then serves http://localhost:300
 That's the one command. `npm install` also installs the two apps; `npm start` builds them and runs the API on port 4000 and the web app on port 3000. Open http://localhost:3000, create an account and upload a file.
 
 - **Development:** `npm run dev` (hot reload for both apps).
-- **Tests:** `npm test` (31 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape).
+- **Tests:** `npm test` (37 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, and a 100-document user).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files, and then offers revision 2 to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
@@ -48,8 +48,8 @@ Upload                                              Question
 file ─► check type by bytes, not name               question ─► keyword search (SQLite FTS5, BM25)
      ─► extract text                                         ─► + vector search (if Voyage key)
         PDF: rebuild lines from glyph positions;             ─► merge rankings (reciprocal rank fusion)
-             wide gaps become " | " so table rows               ─► top 8 passages, only this user's,
-             keep their columns                                     only current versions
+             wide gaps become " | " so table rows               ─► top 8 passages, at most 3 per document,
+             keep their columns                                     only this user's, only current versions
         DOCX: tables kept as "a | b | c" rows        ─► nothing matched? "not in your documents" (no model call)
         CSV: rows as "a | b | c"                     ─► Claude, with passages labelled S1..S8 as untrusted data,
      ─► flag text that reads like AI instructions       structured JSON out: status, answer, quotes
@@ -93,9 +93,35 @@ file ─► check type by bytes, not name               question ─► keyword 
 - **Email verification, password reset, OAuth.** Needed before a public launch, but they don't change how the product answers questions. Password hashing, session handling and rate limits are in.
 - **Answer streaming.** See decision 7.
 - **Multiple chat threads.** One running conversation per user, with "Clear chat". Per-topic threads are UI work, not a change to how answers are grounded.
-- **Background job queue.** Upload processing runs in the request. Fine for files up to 25 MB on one server; a queue is the first thing to add for big batches.
+- **Background job queue.** Upload processing runs in the request, one file per request. Fine for files up to 25 MB on one server and for batches of about 100 files (see Scaling to 100+ documents); a queue is the first thing to add beyond that.
 - **Docker image.** `npm install && npm start` is the one command, and there's a hosted demo on Vercel. A container wasn't needed on top of those.
 - **Large uploads on the hosted demo.** Vercel limits function request bodies to 4.5 MB, so the hosted demo caps uploads at 4 MB. Uploading straight to Blob storage from the browser would lift that; locally the limit is 25 MB.
+
+## Scaling to 100+ documents
+
+A user with 50 to 100 documents is a normal case. `apps/api/test/scale.test.ts` seeds 100 documents for one user and 3 for another, then checks retrieval, the per-document cap, scoping, privacy between the two users, and version replace and delete.
+
+**Uploads.** The browser sends one file per request and waits for each one before it sends the next, so a folder of 100 files becomes a queue of 100 small requests. Each request stays under Vercel's 4.5 MB body limit (the hosted demo caps files at 4 MB) and only has to extract, chunk and embed one file within the function's 120 second limit. A request that runs out of time writes nothing, so it can be sent again. Uploads are limited to 60 per minute per user. When a big batch reaches that, the server answers 429 with Retry-After, and the browser waits and carries on instead of failing the rest of the batch. On the hosted demo, an upload that loses a save race gets a 503 and the browser sends it again. The upload panel shows a running count (ready, failed, to go) above the rows for the current file and any failures. The short document overview is written after the response, at most 3 at a time, so 100 uploads don't send 100 summary requests to Claude at once.
+
+**Retrieval.** Keyword search and vector search each return their best 50 passages, and rank fusion merges the two lists. From the merged list Claude gets at most 8 passages, and at most 3 from any one document while other documents also match, so one long handbook can't push every other document out of the answer. When only one or two documents match, or the question is scoped to one document, their next-best passages fill the free slots. Every cited source carries the document's id, name, version and pages.
+
+**Scoping and indexes.** Every search filters by user id, and by the selected document ids when the question is scoped (up to 1,000 ids). Chunks are indexed by user and document, and by document and version, so replacing or deleting one document finds its rows directly instead of scanning every chunk in the database. The document list reads a user's documents and versions in two queries, not one per document.
+
+**Replace and delete at this size.** Replacing a version deletes that document's old chunks, search rows and embeddings in the same transaction that inserts the new ones. Deleting a document removes its chunks, search rows, embeddings, versions, summary and the answers that quoted it. The scale test checks that the other 99 documents keep exactly the same chunks and embeddings, and that every remaining chunk has exactly one search row.
+
+**What still gets slower as documents grow.**
+
+- Vector search compares the question with every stored embedding of that user, in Node. At 100 documents that is a few thousand vectors and quick; at tens of thousands it becomes the slowest step of a question.
+- The search table keeps chunk ids in an unindexed column, so removing one document's search rows reads the whole search table. That is fine for one SQLite file of this size, not for many users with large libraries.
+- On the hosted demo, the whole SQLite file is copied to Blob storage after each write and copied back when another instance changed it, and each instance handles one request at a time. The file grows with every document (an embedding is about 4 KB per passage), so a big library makes each upload slower there. A document overview that finishes after another instance has saved is dropped; the document still works without it.
+
+**Beyond about 1,000 documents per user, or many users.**
+
+- Postgres with pgvector (an approximate nearest-neighbour index) and Postgres full-text search, instead of one SQLite file copied to Blob.
+- Object storage for the original files, uploaded straight from the browser with a signed URL, which also removes the 4.5 MB request limit.
+- A job queue with retries for extraction, embeddings and overviews, with a status per document (queued, indexing, ready, failed) instead of an upload request that stays open while the file is read.
+- Rate limits in a shared store such as Redis, since the in-memory limits only count requests on one instance.
+- A re-ranking step over a larger candidate set, and folders or tags so a question can be scoped without picking documents one by one from a long list.
 
 ## Biggest risks
 
