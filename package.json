@@ -9,6 +9,7 @@
     "build": "npm --prefix apps/api run build && npm --prefix apps/web run build",
     "start": "npm run build && concurrently -k -n api,web -c blue,magenta \"npm --prefix apps/api start\" \"npm --prefix apps/web start\"",
     "test": "npm --prefix apps/api test",
+    "eval": "npm --prefix apps/api run eval --",
     "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/web run typecheck"
   },
   "devDependencies": {
