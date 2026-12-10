@@ -12,11 +12,16 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL
 );
 
+-- expires_at is the absolute end (SESSION_DAYS after sign-in); last_seen_at drives
+-- the idle timeout (SESSION_IDLE_HOURS). Only a hash of the token is stored.
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT 0,
+  last_seen_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id, created_at);
 
 CREATE TABLE IF NOT EXISTS documents (
   id TEXT PRIMARY KEY,
@@ -112,7 +117,36 @@ CREATE TABLE IF NOT EXISTS daily_usage (
   questions INTEGER NOT NULL,
   PRIMARY KEY (user_id, day)
 );
+
+-- AI credits per user for the current period ("2026-12" or "2026-12-10").
+-- A question holds (reserves) credits before the model call and gives back what
+-- it didn't use after. The CHECK makes a negative balance impossible even if a
+-- code path forgot the guard in its UPDATE.
+CREATE TABLE IF NOT EXISTS credits (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  period TEXT NOT NULL,
+  balance INTEGER NOT NULL CHECK (balance >= 0),
+  -- Set by an admin (npm run credits); NULL means CREDITS_PER_PERIOD.
+  allowance_override INTEGER CHECK (allowance_override IS NULL OR allowance_override >= 0),
+  spent_tokens INTEGER NOT NULL DEFAULT 0
+);
 `;
+
+/** Columns added after the first release; CREATE TABLE IF NOT EXISTS doesn't add them to an existing file. */
+function migrate(db: DatabaseSync) {
+  const cols = new Set(
+    (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name),
+  );
+  const nowMs = Date.now();
+  for (const col of ["created_at", "last_seen_at"]) {
+    if (!cols.has(col)) {
+      db.exec(`ALTER TABLE sessions ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+      // Sessions from before the idle timeout start their idle clock now instead of ending at once.
+      db.prepare(`UPDATE sessions SET ${col} = ?`).run(nowMs);
+    }
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id, created_at)");
+}
 
 export function openDb(dataDir: string | ":memory:"): DB {
   let file = ":memory:";
@@ -125,6 +159,8 @@ export function openDb(dataDir: string | ":memory:"): DB {
   db.exec("PRAGMA secure_delete = ON;");
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = DELETE;");
+  // An existing database may predate newer columns: add them before the schema's indexes use them.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'").get()) migrate(db);
   db.exec(SCHEMA);
   return db;
 }

@@ -17,6 +17,17 @@ export interface Usage {
   questionsToday: { used: number; limit: number; resetsAt: string };
   maxUploadBytes: number;
   maxQuestionChars: number;
+  /** AI credits: what answers and document overviews may spend this period. */
+  credits: {
+    /** null for an account that is never charged. */
+    left: number | null;
+    allowance: number;
+    period: "day" | "month";
+    resetsAt: string;
+    unlimited: boolean;
+    /** Credits held while a question is answered; asking needs at least this many. */
+    perQuestion: number;
+  };
 }
 
 export interface DocumentInfo {
@@ -54,6 +65,7 @@ export type Status =
   | "unverified"
   | "no_model"
   | "no_documents"
+  | "declined"
   | "error"
   | "deleted"
   | null;

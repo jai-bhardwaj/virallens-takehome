@@ -1,9 +1,16 @@
 import { z } from "zod";
+import type { RelevanceSettings } from "./config.js";
 import type { DB } from "./db.js";
+import { findInstructionLikeText } from "./lib/injection.js";
+import { logWarn } from "./lib/log.js";
+import { DECLINE_MESSAGES, overridableByDocuments, screenAll, type DeclineReason } from "./lib/scope.js";
 import { queryAll } from "./lib/sql.js";
 import type { Embedder } from "./embeddings.js";
-import { ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
-import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
+import {
+  ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer,
+  type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
+} from "./model.js";
+import { fuse, keywordSearch, phraseInDocuments, termCoverage, vectorSearch, type Hit } from "./search.js";
 
 /** Most passages sent to the model for one question. */
 export const TOP_K = 8;
@@ -39,19 +46,27 @@ export type StoredSource = z.infer<typeof storedSourceSchema>;
 /** The messages.sources column holds JSON written by this module; parse it on the way back out. */
 export const parseStoredSources = (json: string): StoredSource[] => z.array(storedSourceSchema).parse(JSON.parse(json));
 
-export type AnswerStatus = "answered" | "partial" | "not_found" | "unverified" | "no_model" | "no_documents" | "error";
+export type AnswerStatus = "answered" | "partial" | "not_found" | "unverified" | "no_model" | "no_documents" | "declined" | "error";
 
 export interface RagResult {
   status: AnswerStatus;
   content: string;
   sources: StoredSource[];
+  /** Tokens the model call used, when the model was called and reported them. No model call, no usage. */
+  usage?: TokenUsage;
+  /** Why the gate declined the question without a model call (status "declined"). */
+  declined?: DeclineReason;
 }
 
 export interface RagDeps {
   db: DB;
   model?: AnswerModel;
   embedder?: Embedder;
+  /** Relevance thresholds; defaults to DEFAULT_RELEVANCE. */
+  relevance?: RelevanceSettings;
 }
+
+export const DEFAULT_RELEVANCE: RelevanceSettings = { minTermCoverage: 0.5, minMatchedTerms: 3, minVectorScore: 0.5 };
 
 /**
  * Picks up to `total` passages from a ranked list, at most `perDocument` from any
@@ -96,17 +111,30 @@ export function selectPassages<T extends { chunkId: string; documentId: string }
 
 /** Hybrid search, scoped to the user (and to documentIds when given), then capped per document and in total. */
 export async function retrieve(deps: RagDeps, userId: string, query: string, documentIds?: string[]): Promise<RetrievedChunk[]> {
+  return (await retrieveScored(deps, userId, query, documentIds)).chunks;
+}
+
+/** retrieve(), plus the best semantic similarity among the selected passages (for the relevance check). */
+async function retrieveScored(
+  deps: RagDeps,
+  userId: string,
+  query: string,
+  documentIds?: string[],
+): Promise<{ chunks: RetrievedChunk[]; vectorScores: Map<string, number> }> {
   const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds, CANDIDATES)];
+  const vectorScores = new Map<string, number>();
   if (deps.embedder) {
     try {
       const [q] = await deps.embedder.embed([query], "query");
-      lists.push(vectorSearch(deps.db, userId, q, documentIds, CANDIDATES).filter((h) => h.score >= MIN_VECTOR_SCORE));
+      const hits = vectorSearch(deps.db, userId, q, documentIds, CANDIDATES).filter((h) => h.score >= MIN_VECTOR_SCORE);
+      for (const h of hits) vectorScores.set(h.chunkId, h.score);
+      lists.push(hits);
     } catch (err) {
-      console.warn("Query embedding failed; using keyword search only.", (err as Error).message);
+      logWarn("Query embedding failed; using keyword search only", err);
     }
   }
   const ranked = fuse(lists);
-  if (ranked.length === 0) return [];
+  if (ranked.length === 0) return { chunks: [], vectorScores };
   const rows = queryAll(
     deps.db,
     retrievedChunkSchema,
@@ -119,7 +147,31 @@ export async function retrieve(deps: RagDeps, userId: string, query: string, doc
     ...ranked.map((h) => h.chunkId),
   );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
-  return selectPassages(ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r));
+  return { chunks: selectPassages(ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r)), vectorScores };
+}
+
+/**
+ * Whether the passages found are about the question at all. Search returns its
+ * best matches even when they share one common word with the question, so
+ * "who won the 2022 world cup?" can retrieve a contract that mentions "world".
+ * The question counts as found when, across the selected passages:
+ * - at least RELEVANCE_MIN_TERM_COVERAGE of its search terms appear (half, by default), or
+ * - at least RELEVANCE_MIN_MATCHED_TERMS of them do (3), for long questions, or
+ * - a passage is semantically close (cosine >= RELEVANCE_MIN_VECTOR_SCORE, 0.5), when embeddings are on.
+ * Below all three, the answer is "not in your documents" and the model isn't called.
+ */
+export function isRelevant(
+  db: DB,
+  userId: string,
+  question: string,
+  chunks: RetrievedChunk[],
+  vectorScores: Map<string, number>,
+  settings: RelevanceSettings = DEFAULT_RELEVANCE,
+): boolean {
+  if (chunks.some((c) => (vectorScores.get(c.chunkId) ?? 0) >= settings.minVectorScore)) return true;
+  const { terms, matched } = termCoverage(db, userId, question, chunks.map((c) => c.chunkId));
+  if (terms === 0 || matched === 0) return false;
+  return matched / terms >= settings.minTermCoverage || matched >= settings.minMatchedTerms;
 }
 
 /** Lowercases and flattens whitespace, quotes and table pipes so a faithful quote still matches. */
@@ -233,16 +285,39 @@ export async function answerQuestion(
   const hasDocs = deps.db.prepare("SELECT 1 FROM documents WHERE user_id = ? LIMIT 1").get(userId) !== undefined;
   if (!hasDocs) return { status: "no_documents", content: MESSAGES.noDocuments, sources: [] };
 
+  // Gate 1, before any search or model call: requests that plainly aren't questions
+  // about documents. If the words that tripped a rule (three or more) are in the
+  // user's own documents, that rule is about them and doesn't count. Every rule
+  // the question trips must be cleared this way, or it is declined.
+  const blocked = screenAll(question).find(
+    (m) => !(overridableByDocuments(m) && phraseInDocuments(deps.db, userId, m.phrase, documentIds)),
+  );
+  if (blocked) return { status: "declined", content: DECLINE_MESSAGES[blocked.reason], sources: [], declined: blocked.reason };
+
   // The question itself ranks first. Short follow-ups ("and for premium?") also
   // search with the previous question, but those hits only fill remaining slots,
   // so a short standalone question isn't pulled toward the previous topic.
-  let chunks = await retrieve(deps, userId, question, documentIds);
+  const first = await retrieveScored(deps, userId, question, documentIds);
+  let chunks = first.chunks;
+  const vectorScores = first.vectorScores;
   const lastUser = [...history].reverse().find((t) => t.role === "user")?.content;
-  if (lastUser && question.trim().split(/\s+/).length <= 6 && chunks.length < TOP_K) {
-    const extra = await retrieve(deps, userId, `${question}\n${lastUser}`, documentIds);
-    chunks = selectPassages(extra, chunks);
+  const followUp = !!lastUser && question.trim().split(/\s+/).length <= 6;
+  if (followUp && chunks.length < TOP_K) {
+    const extra = await retrieveScored(deps, userId, `${question}\n${lastUser}`, documentIds);
+    for (const [id, score] of extra.vectorScores) if (!vectorScores.has(id)) vectorScores.set(id, score);
+    chunks = selectPassages(extra.chunks, chunks);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
+
+  // Gate 2: search always returns its best matches, so check they are about the
+  // question before paying for a model call. A follow-up made only of words like
+  // "and why?" is judged together with the previous question.
+  const relevance = deps.relevance ?? DEFAULT_RELEVANCE;
+  const ownTerms = termCoverage(deps.db, userId, question, []).terms;
+  const relevant =
+    isRelevant(deps.db, userId, question, chunks, vectorScores, relevance) ||
+    (followUp && ownTerms === 0 && isRelevant(deps.db, userId, `${question}\n${lastUser}`, chunks, vectorScores, relevance));
+  if (!relevant) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
   if (!deps.model) return { status: "no_model", content: MESSAGES.noModel, sources: related(chunks, 3) };
 
@@ -250,32 +325,42 @@ export async function answerQuestion(
   const sources: SourceForModel[] = chunks.map((c, i) => {
     const label = `S${i + 1}`;
     labelled.set(label, c);
-    return { label, documentName: c.documentName, version: c.version, pages: pagesLabel(c), text: c.text };
+    const source: SourceForModel = { label, documentName: c.documentName, version: c.version, pages: pagesLabel(c), text: c.text };
+    // Passages that read like instructions to an AI are marked in the prompt as well as warned about on upload.
+    if (findInstructionLikeText(c.text)) source.flagged = true;
+    return source;
   });
 
   let modelAnswer: ModelAnswer;
+  let usage: TokenUsage | undefined;
   try {
-    modelAnswer = parseModelAnswer(await deps.model.answer({ question, history, sources }));
+    const reply = await deps.model.answer({ question, history, sources });
+    usage = reply.usage;
+    modelAnswer = parseModelAnswer(reply);
   } catch (err) {
+    // A refused or cut-off call still used tokens, and those are charged.
+    const spent = err instanceof ModelRefusedError || err instanceof ModelOutputError ? err.usage : undefined;
     if (err instanceof ModelRefusedError) {
-      return { status: "unverified", content: MESSAGES.refused, sources: related(chunks, 3) };
+      return { status: "unverified", content: MESSAGES.refused, sources: related(chunks, 3), usage: spent };
     }
     if (err instanceof ModelTimeoutError) {
-      console.warn(err.message);
+      logWarn("Answer timed out", err);
       return { status: "unverified", content: MESSAGES.timeout, sources: related(chunks, 3) };
     }
     if (err instanceof ModelOutputError) {
-      console.warn(err.message);
-      return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3) };
+      logWarn("Answer was unusable", err);
+      return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage: spent ?? usage };
     }
     throw err;
   }
 
-  if (modelAnswer.status === "not_found") return { status: "not_found", content: MESSAGES.notFound, sources: [] };
+  if (modelAnswer.status === "not_found") return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
 
+  // The output check: an answer is shown only if at least one of its quotes is
+  // found, word for word, in the passage it cites.
   const verified = verifyAnswer(modelAnswer, labelled);
   if (!verified.verified || !verified.content) {
-    return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3) };
+    return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
   }
-  return { status: modelAnswer.status, content: verified.content, sources: verified.sources };
+  return { status: modelAnswer.status, content: verified.content, sources: verified.sources, usage };
 }

@@ -30,6 +30,7 @@ import type { Express } from "express";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { type DB, openDb } from "./db.js";
+import { logError } from "./lib/log.js";
 import { isMarkedForSave } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
@@ -94,7 +95,7 @@ async function save(): Promise<boolean> {
     state.etag = result.etag;
     return true;
   } catch (err) {
-    if (!(err instanceof BlobPreconditionFailedError)) console.error("Saving the database copy failed:", err);
+    if (!(err instanceof BlobPreconditionFailedError)) logError("Saving the database copy failed", err);
     state.etag = "stale";
     return false;
   }
@@ -146,7 +147,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   const run = queue.then(() => handle(req, res));
   queue = run.catch((err) => {
-    console.error("Request failed:", err);
+    logError("Request failed", err);
     if (!res.headersSent) {
       res.statusCode = 500;
       res.setHeader("content-type", "application/json");

@@ -13,8 +13,19 @@ export interface Config {
   trustProxy: boolean | string;
   dataDir: string;
   webOrigin: string;
+  /** Origins (scheme://host[:port]) allowed to send state-changing requests, from WEB_ORIGIN (comma-separated). */
+  allowedOrigins: string[];
+  /** NODE_ENV=production. Turns on HSTS and, unless COOKIE_SECURE=false, Secure cookies. */
+  production: boolean;
   cookieSecure: boolean;
+  /** A session ends this many days after sign-in, however active it is. */
   sessionDays: number;
+  /** A session also ends after this many hours without a request. */
+  sessionIdleHours: number;
+  /** Signed-in sessions kept per user; signing in again past this ends the oldest. */
+  maxSessionsPerUser: number;
+  credits: CreditSettings;
+  relevance: RelevanceSettings;
   maxUploadMb: number;
   limits: Limits;
   anthropicApiKey?: string;
@@ -22,6 +33,36 @@ export interface Config {
   anthropicEffort: Effort;
   voyageApiKey?: string;
   voyageModel: string;
+}
+
+export type CreditPeriod = "day" | "month";
+
+/** AI credits: a per-user balance that bounds model spend (see "Credits" in the README). */
+export interface CreditSettings {
+  /** Credits each user gets at the start of every period. */
+  perPeriod: number;
+  period: CreditPeriod;
+  /** Model tokens (input + output) that one credit pays for. */
+  tokensPerCredit: number;
+  /** Held before a question's model call; the most one question can cost. */
+  reservePerQuestion: number;
+  /** Held before a document overview's model call; the most one overview can cost. */
+  reservePerSummary: number;
+  /** Lowercased emails that are never charged (admins, demo accounts). */
+  unlimitedEmails: Set<string>;
+}
+
+/**
+ * When retrieval counts as "found something". Below these the app answers
+ * "not in your documents" without calling the model.
+ */
+export interface RelevanceSettings {
+  /** Share of the question's search terms that must appear in the retrieved passages (0 to 1). */
+  minTermCoverage: number;
+  /** Or at least this many of the question's terms, for long questions. */
+  minMatchedTerms: number;
+  /** Or a semantic match at least this close (cosine similarity, when embeddings are on). */
+  minVectorScore: number;
 }
 
 /** Every abuse and cost limit, all overridable from the environment. Counts are per user unless the name says IP. */
@@ -75,8 +116,44 @@ export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
   };
 }
 
+function fraction(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 && n <= 1 ? n : fallback;
+}
+
+const originOf = (value: string): string | undefined => {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return undefined;
+  }
+};
+
+export function loadCreditSettings(env: NodeJS.ProcessEnv = process.env, limits = loadLimits(env)): CreditSettings {
+  const tokensPerCredit = num(env.TOKENS_PER_CREDIT, 1000);
+  // By default a reservation covers the largest call the app can make: a full answer
+  // budget (MAX_ANSWER_TOKENS, thinking included) plus a generous allowance for the prompt.
+  const worstCase = (promptTokens: number) => Math.ceil((limits.maxAnswerTokens + promptTokens) / tokensPerCredit);
+  return {
+    perPeriod: Math.floor(num(env.CREDITS_PER_PERIOD, 2000)),
+    period: env.CREDITS_PERIOD === "day" ? "day" : "month",
+    tokensPerCredit,
+    reservePerQuestion: Math.ceil(num(env.CREDITS_RESERVED_PER_QUESTION, worstCase(12_000))),
+    reservePerSummary: Math.ceil(num(env.CREDITS_RESERVED_PER_SUMMARY, worstCase(8_000))),
+    unlimitedEmails: new Set(
+      (env.UNLIMITED_CREDIT_EMAILS ?? "")
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const effort = (env.ANTHROPIC_EFFORT ?? "medium") as Effort;
+  const production = env.NODE_ENV === "production";
+  const webOrigin = env.WEB_ORIGIN ?? "http://localhost:3000";
+  const limits = loadLimits(env);
   return {
     port: num(env.API_PORT ?? env.PORT, 4000),
     host: env.API_HOST || "127.0.0.1",
@@ -84,11 +161,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // that sets X-Forwarded-For itself (Vercel), set TRUST_PROXY=true.
     trustProxy: env.TRUST_PROXY === "true" ? true : "loopback",
     dataDir: path.resolve(env.DATA_DIR ?? path.join(process.cwd(), "data")),
-    webOrigin: env.WEB_ORIGIN ?? "http://localhost:3000",
-    cookieSecure: env.COOKIE_SECURE === "true",
+    webOrigin,
+    allowedOrigins: webOrigin.split(",").map(originOf).filter((o): o is string => !!o),
+    production,
+    // Secure cookies in production unless explicitly turned off (e.g. a plain-HTTP intranet run).
+    cookieSecure: env.COOKIE_SECURE === "true" || (production && env.COOKIE_SECURE !== "false"),
     sessionDays: num(env.SESSION_DAYS, 7),
+    sessionIdleHours: num(env.SESSION_IDLE_HOURS, 24),
+    maxSessionsPerUser: Math.floor(num(env.MAX_SESSIONS_PER_USER, 10)),
     maxUploadMb: num(env.MAX_UPLOAD_MB, 25),
-    limits: loadLimits(env),
+    limits,
+    credits: loadCreditSettings(env, limits),
+    relevance: {
+      minTermCoverage: fraction(env.RELEVANCE_MIN_TERM_COVERAGE, 0.5),
+      minMatchedTerms: Math.floor(num(env.RELEVANCE_MIN_MATCHED_TERMS, 3)),
+      minVectorScore: fraction(env.RELEVANCE_MIN_VECTOR_SCORE, 0.5),
+    },
     anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
     anthropicModel: env.ANTHROPIC_MODEL || "claude-opus-5-5",
     anthropicEffort: ["low", "medium", "high", "xhigh", "max"].includes(effort) ? effort : "medium",

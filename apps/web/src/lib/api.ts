@@ -16,8 +16,17 @@ const retryAfterSeconds = (header: string | null) => {
   return Number.isFinite(wait) && wait > 0 ? wait : undefined;
 };
 
+/**
+ * Sent on every API request. The API refuses state-changing requests without it
+ * (CSRF protection): another site can't add a custom header to a request without
+ * a CORS preflight, which the API never grants.
+ */
+export const CSRF_HEADER = "X-Requested-With";
+const CSRF_VALUE = "XMLHttpRequest";
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
+  headers.set(CSRF_HEADER, CSRF_VALUE);
   if (init.body && !(init.body instanceof FormData)) headers.set("content-type", "application/json");
   let res: Response;
   try {
@@ -48,6 +57,7 @@ export function uploadFile<T>(path: string, file: File, onProgress: (fraction: n
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api${path}`);
     xhr.withCredentials = true;
+    xhr.setRequestHeader(CSRF_HEADER, CSRF_VALUE);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
     };

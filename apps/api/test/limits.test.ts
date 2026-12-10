@@ -12,7 +12,7 @@ import { ClaudeModel, ModelTimeoutError } from "../src/model.js";
 import { MESSAGES } from "../src/rag.js";
 import { countQuestion, questionsToday } from "../src/usage.js";
 import { makeTablePdf } from "./fixtures.js";
-import { FakeModel, makeApp, PASSWORD, quoteFirstMatch, signUp, SlowEmbedder } from "./helpers.js";
+import { anon, FakeModel, makeApp, PASSWORD, quoteFirstMatch, signUp, SlowEmbedder } from "./helpers.js";
 
 const txt = (s: string) => Buffer.from(s, "utf8");
 const count = (db: DB, sql: string, ...params: string[]) => (db.prepare(sql).get(...params) as { n: number }).n;
@@ -217,10 +217,10 @@ describe("rate limits", () => {
     const { app } = makeApp(undefined, undefined, { SIGNUP_PER_IP_PER_HOUR: "2", LOGIN_PER_IP_PER_MINUTE: "2" });
     await signUp(app, "a@example.com");
     await signUp(app, "b@example.com");
-    expectRetryAfter(await request(app).post("/api/auth/signup").send({ email: "c@example.com", password: PASSWORD }), "rate_limited");
+    expectRetryAfter(await anon(app).post("/api/auth/signup").send({ email: "c@example.com", password: PASSWORD }), "rate_limited");
 
-    for (let i = 0; i < 2; i++) expect((await request(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD })).status).toBe(200);
-    expectRetryAfter(await request(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD }), "rate_limited");
+    for (let i = 0; i < 2; i++) expect((await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD })).status).toBe(200);
+    expectRetryAfter(await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD }), "rate_limited");
   });
 
   it("starts a fresh window once the old one ends", () => {
@@ -237,7 +237,7 @@ describe("sign-in lockout", () => {
     const { app } = makeApp(undefined, undefined, { LOGIN_LOCKOUT_AFTER: "3" });
     await signUp(app, "alice@example.com");
     await signUp(app, "bob@example.com");
-    const login = (email: string, password: string) => request(app).post("/api/auth/login").send({ email, password });
+    const login = (email: string, password: string) => anon(app).post("/api/auth/login").send({ email, password });
 
     expect((await login("alice@example.com", "wrong password 1")).status).toBe(401);
     expect((await login("alice@example.com", "wrong password 2")).status).toBe(401);
@@ -253,7 +253,7 @@ describe("sign-in lockout", () => {
   it("a successful sign-in clears the account's failures", async () => {
     const { app } = makeApp(undefined, undefined, { LOGIN_LOCKOUT_AFTER: "3" });
     await signUp(app, "alice@example.com");
-    const login = (password: string) => request(app).post("/api/auth/login").send({ email: "alice@example.com", password });
+    const login = (password: string) => anon(app).post("/api/auth/login").send({ email: "alice@example.com", password });
     await login("wrong 1 wrong");
     await login("wrong 2 wrong");
     expect((await login(PASSWORD)).status).toBe(200);
@@ -264,9 +264,9 @@ describe("sign-in lockout", () => {
   it("locks an IP that fails across many accounts", async () => {
     const { app } = makeApp(undefined, undefined, { LOGIN_LOCKOUT_AFTER: "10", LOGIN_IP_LOCKOUT_AFTER: "3" });
     await signUp(app, "alice@example.com");
-    for (const n of [1, 2]) expect((await request(app).post("/api/auth/login").send({ email: `nobody${n}@example.com`, password: "guess guess" })).status).toBe(401);
-    expectRetryAfter(await request(app).post("/api/auth/login").send({ email: "nobody3@example.com", password: "guess guess" }), "login_locked");
-    expectRetryAfter(await request(app).post("/api/auth/login").send({ email: "alice@example.com", password: PASSWORD }), "login_locked");
+    for (const n of [1, 2]) expect((await anon(app).post("/api/auth/login").send({ email: `nobody${n}@example.com`, password: "guess guess" })).status).toBe(401);
+    expectRetryAfter(await anon(app).post("/api/auth/login").send({ email: "nobody3@example.com", password: "guess guess" }), "login_locked");
+    expectRetryAfter(await anon(app).post("/api/auth/login").send({ email: "alice@example.com", password: PASSWORD }), "login_locked");
   });
 
   it("doubles the lock with each further failure up to the maximum", () => {
@@ -381,7 +381,7 @@ describe("usage", () => {
     expect(usage).toMatchObject({ documents: { used: 2, limit: 100 }, storageBytes: { used: 15 }, questionsToday: { used: 1, limit: 200 } });
     expect((await alice.get("/api/auth/me")).body.usage.documents.used).toBe(2);
     expect((await bob.get("/api/usage")).body.usage).toMatchObject({ documents: { used: 0 }, storageBytes: { used: 0 }, questionsToday: { used: 0 } });
-    expect((await request(app).get("/api/usage")).status).toBe(401);
+    expect((await anon(app).get("/api/usage")).status).toBe(401);
 
     const aliceId = (await alice.get("/api/auth/me")).body.user.id;
     await alice.delete("/api/auth/account");

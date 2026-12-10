@@ -8,14 +8,74 @@ const STOPWORDS = new Set(
     "who whom why will with would you your about tell please document documents doc file says say").split(" "),
 );
 
-/** Turns a free-text question into a safe FTS5 query: quoted terms joined with OR. */
-export function toFtsQuery(question: string): string | undefined {
+/** The distinct search terms of a question: words and numbers, minus stopwords, at most 32. */
+export function queryTerms(question: string): string[] {
   const terms = (question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (t) => !STOPWORDS.has(t) && (t.length > 1 || /\d/.test(t)),
   );
-  const unique = [...new Set(terms)].slice(0, 32);
+  return [...new Set(terms)].slice(0, 32);
+}
+
+/** Turns a free-text question into a safe FTS5 query: quoted terms joined with OR. */
+export function toFtsQuery(question: string): string | undefined {
+  const unique = queryTerms(question);
   if (unique.length === 0) return undefined;
   return unique.map((t) => `"${t}"`).join(" OR ");
+}
+
+/**
+ * Words that say what to do with the answer, or where to look, rather than what
+ * it is about. They still help search rank passages, but "summarize the
+ * termination clause" is about termination, so only that word counts toward relevance.
+ */
+const REQUEST_WORDS = new Set(
+  ("summarize summarise summary summaries explain describe list give show find mention mentions mentioned " +
+    "clause clauses section sections paragraph paragraphs page pages part parts detail details info information " +
+    "regarding according anything something everything thing things much many also any all just only exactly " +
+    "really need want know get use used mean means whole full text written state states stated").split(" "),
+);
+
+/** The terms of a question that say what it's about: its search terms minus REQUEST_WORDS. */
+export const subjectTerms = (question: string) => queryTerms(question).filter((t) => !REQUEST_WORDS.has(t));
+
+/**
+ * How many of the question's subject terms appear in any of the given passages, using
+ * the same stemming as search (so "terminate" matches "termination"). This is
+ * the keyword side of the relevance check: BM25 scores rank passages but aren't
+ * comparable across questions or libraries, while "3 of the 4 words you asked
+ * about are in these passages" is.
+ */
+export function termCoverage(db: DB, userId: string, question: string, chunkIds: string[]): { terms: number; matched: number } {
+  const terms = subjectTerms(question);
+  if (terms.length === 0 || chunkIds.length === 0) return { terms: terms.length, matched: 0 };
+  const stmt = db.prepare(
+    `SELECT 1 FROM chunks_fts WHERE chunks_fts MATCH ? AND user_id = ? AND chunk_id IN (${chunkIds.map(() => "?").join(",")}) LIMIT 1`,
+  );
+  let matched = 0;
+  for (const t of terms) if (stmt.get(`"${t}"`, userId, ...chunkIds) !== undefined) matched += 1;
+  return { terms: terms.length, matched };
+}
+
+/**
+ * Whether the words of `phrase`, in order, appear in one of the user's current
+ * passages (within the given documents, when scoped). Used to let a question
+ * through the off-topic gate when the user's own documents talk about the thing
+ * that tripped it.
+ */
+export function phraseInDocuments(db: DB, userId: string, phrase: string, documentIds?: string[]): boolean {
+  const words = (phrase.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 16);
+  if (words.length === 0) return false;
+  const f = docFilter(documentIds);
+  const row = db
+    .prepare(
+      `SELECT 1 FROM chunks_fts
+       JOIN chunks c ON c.id = chunks_fts.chunk_id
+       JOIN documents d ON d.id = c.document_id
+       WHERE chunks_fts MATCH ? AND chunks_fts.user_id = ? AND c.user_id = ? AND d.user_id = ? AND c.version = d.current_version${f.sql}
+       LIMIT 1`,
+    )
+    .get(`"${words.join(" ")}"`, userId, userId, userId, ...f.params);
+  return row !== undefined;
 }
 
 export interface Hit {

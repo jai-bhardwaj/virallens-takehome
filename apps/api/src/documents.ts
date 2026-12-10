@@ -5,9 +5,12 @@ import { type Limits, loadLimits } from "./config.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
 import { checkFileType, extractText } from "./extract/index.js";
+import type { CreditAccount, Reservation } from "./lib/credits.js";
 import { HttpError } from "./lib/errors.js";
+import { sanitizeFilename } from "./lib/filenames.js";
 import { newId, sha256 } from "./lib/ids.js";
 import { findInstructionLikeText } from "./lib/injection.js";
+import { logWarn } from "./lib/log.js";
 import { queryAll, queryOne } from "./lib/sql.js";
 import type { AnswerModel } from "./model.js";
 import { toBlob } from "./search.js";
@@ -35,6 +38,8 @@ export interface IngestDeps {
   background?: (task: Promise<unknown>) => void;
   /** Per-user caps. Defaults to the built-in defaults when not given. */
   limits?: Limits;
+  /** The uploader's AI credits. The overview is written only when they cover it, and is charged to them. */
+  credits?: CreditAccount;
 }
 
 const MB = 1024 * 1024;
@@ -100,7 +105,7 @@ const sourceDocIdsSchema = z.array(z.object({ documentId: z.string(), version: z
 export async function ingest(deps: IngestDeps, userId: string, file: UploadedFile, targetDocumentId?: string) {
   const { db } = deps;
   const limits = deps.limits ?? loadLimits({});
-  const filename = path.basename(file.originalname).slice(0, 200) || "untitled";
+  const filename = sanitizeFilename(file.originalname);
   checkFileType(filename, file.buffer);
   const hash = sha256(file.buffer);
 
@@ -165,56 +170,79 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
     try {
       embeddings = await deps.embedder.embed(chunks.map((c) => c.text), "document");
     } catch (err) {
-      console.warn("Embedding failed; this document will use keyword search only.", (err as Error).message);
+      logWarn("Embedding failed; this document will use keyword search only", err);
       warnings.push("Semantic search is unavailable for this document; keyword search still works.");
     }
   }
 
-  const ts = now();
-  const result = tx(db, () => {
-    const existing = findTarget();
-    if (targetDocumentId && !existing) throw new HttpError(404, "This document was deleted while the new version was uploading.");
-    const duplicate = findDuplicate(existing);
-    if (duplicate) return { documentId: duplicate.id, version: duplicate.current_version, replaced: false, duplicate: true };
-    checkQuota(existing);
-    let documentId: string;
-    let version: number;
-    if (existing) {
-      documentId = existing.id;
-      version = existing.current_version + 1;
-      deleteChunks(db, userId, documentId);
-      db.prepare("UPDATE documents SET name = ?, current_version = ?, updated_at = ? WHERE id = ?").run(filename, version, ts, documentId);
-      // The old version's summary described old text; drop it with the text.
-      db.prepare("UPDATE document_versions SET summary = NULL WHERE document_id = ?").run(documentId);
-    } else {
-      documentId = newId();
-      version = 1;
-      db.prepare(
-        "INSERT INTO documents (id, user_id, name, name_key, current_version, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
-      ).run(documentId, userId, filename, nameKey(filename), ts, ts);
+  // The overview is a model call, so it is paid from the uploader's credits. Without
+  // enough credits the document is stored and searchable, just without an overview.
+  let summaryHold: Reservation | undefined;
+  if (deps.model && deps.credits) {
+    summaryHold = deps.credits.tryReserve(deps.credits.settings.reservePerSummary);
+    if (!summaryHold) {
+      warnings.push("No \"What's in it\" overview was written because your AI credits for this period are used up. The document is searchable.");
     }
-    db.prepare(
-      `INSERT INTO document_versions (id, document_id, user_id, version, filename, mime, size_bytes, sha256, page_count, char_count, chunk_count, warnings, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(newId(), documentId, userId, version, filename, file.mimetype || "application/octet-stream", file.size, hash,
-      extraction.pages.length, fullText.length, chunks.length, JSON.stringify(warnings), ts);
+  }
+  const giveBack = () => {
+    if (summaryHold) deps.credits!.settle(summaryHold);
+    summaryHold = undefined;
+  };
 
-    const insertChunk = db.prepare(
-      "INSERT INTO chunks (id, user_id, document_id, version, ordinal, page_start, page_end, text, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    );
-    const insertFts = db.prepare("INSERT INTO chunks_fts (text, chunk_id, user_id) VALUES (?, ?, ?)");
-    chunks.forEach((c, i) => {
-      const id = newId();
-      insertChunk.run(id, userId, documentId, version, c.ordinal, c.pageStart, c.pageEnd, c.text, embeddings ? toBlob(embeddings[i]) : null);
-      insertFts.run(c.text, id, userId);
+  const ts = now();
+  let result;
+  try {
+    result = tx(db, () => {
+      const existing = findTarget();
+      if (targetDocumentId && !existing) throw new HttpError(404, "This document was deleted while the new version was uploading.");
+      const duplicate = findDuplicate(existing);
+      if (duplicate) return { documentId: duplicate.id, version: duplicate.current_version, replaced: false, duplicate: true };
+      checkQuota(existing);
+      let documentId: string;
+      let version: number;
+      if (existing) {
+        documentId = existing.id;
+        version = existing.current_version + 1;
+        deleteChunks(db, userId, documentId);
+        db.prepare("UPDATE documents SET name = ?, current_version = ?, updated_at = ? WHERE id = ? AND user_id = ?").run(filename, version, ts, documentId, userId);
+        // The old version's summary described old text; drop it with the text.
+        db.prepare("UPDATE document_versions SET summary = NULL WHERE document_id = ? AND user_id = ?").run(documentId, userId);
+      } else {
+        documentId = newId();
+        version = 1;
+        db.prepare(
+          "INSERT INTO documents (id, user_id, name, name_key, current_version, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
+        ).run(documentId, userId, filename, nameKey(filename), ts, ts);
+      }
+      db.prepare(
+        `INSERT INTO document_versions (id, document_id, user_id, version, filename, mime, size_bytes, sha256, page_count, char_count, chunk_count, warnings, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(newId(), documentId, userId, version, filename, file.mimetype || "application/octet-stream", file.size, hash,
+        extraction.pages.length, fullText.length, chunks.length, JSON.stringify(warnings), ts);
+
+      const insertChunk = db.prepare(
+        "INSERT INTO chunks (id, user_id, document_id, version, ordinal, page_start, page_end, text, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      );
+      const insertFts = db.prepare("INSERT INTO chunks_fts (text, chunk_id, user_id) VALUES (?, ?, ?)");
+      chunks.forEach((c, i) => {
+        const id = newId();
+        insertChunk.run(id, userId, documentId, version, c.ordinal, c.pageStart, c.pageEnd, c.text, embeddings ? toBlob(embeddings[i]) : null);
+        insertFts.run(c.text, id, userId);
+      });
+      pruneOldVersions(db, userId, documentId, version, limits.maxVersionsPerDocument);
+      return { documentId, version, replaced: !!existing, duplicate: false };
     });
-    pruneOldVersions(db, userId, documentId, version, limits.maxVersionsPerDocument);
-    return { documentId, version, replaced: !!existing, duplicate: false };
-  });
-  if (result.duplicate) return { ...result, warnings: [] };
+  } catch (err) {
+    giveBack();
+    throw err;
+  }
+  if (result.duplicate) {
+    giveBack();
+    return { ...result, warnings: [] };
+  }
 
-  if (deps.model) {
-    const task = summarize(deps, result.documentId, result.version, filename, fullText);
+  if (deps.model && (summaryHold || !deps.credits)) {
+    const task = summarize(deps, result.documentId, result.version, filename, fullText, summaryHold);
     deps.background?.(task);
   }
   return { ...result, warnings };
@@ -242,9 +270,12 @@ async function withSummarySlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function summarize(deps: IngestDeps, documentId: string, version: number, name: string, text: string) {
+async function summarize(deps: IngestDeps, documentId: string, version: number, name: string, text: string, hold?: Reservation) {
+  let usage;
   try {
-    const summary = await withSummarySlot(() => deps.model!.summarize({ documentName: name, text: text.slice(0, 20_000) }));
+    const result = await withSummarySlot(() => deps.model!.summarize({ documentName: name, text: text.slice(0, 20_000) }));
+    usage = result.usage;
+    const summary = result.text;
     // Only store it if this version is still current (a newer upload may have landed meanwhile).
     deps.db
       .prepare(
@@ -253,7 +284,10 @@ async function summarize(deps: IngestDeps, documentId: string, version: number, 
       )
       .run(summary.slice(0, 2000), documentId, version, documentId);
   } catch (err) {
-    console.warn("Summary failed:", (err as Error).message);
+    logWarn("Summary failed", err);
+  } finally {
+    // Keep what the call used and give back the rest (all of it if the call failed).
+    if (hold) deps.credits?.settle(hold, usage);
   }
 }
 
@@ -319,8 +353,8 @@ export function deleteDocument(db: DB, userId: string, documentId: string): bool
     const doc = db.prepare("SELECT id FROM documents WHERE id = ? AND user_id = ?").get(documentId, userId);
     if (!doc) return false;
     deleteChunks(db, userId, documentId);
-    db.prepare("DELETE FROM document_versions WHERE document_id = ?").run(documentId);
-    db.prepare("DELETE FROM documents WHERE id = ?").run(documentId);
+    db.prepare("DELETE FROM document_versions WHERE document_id = ? AND user_id = ?").run(documentId, userId);
+    db.prepare("DELETE FROM documents WHERE id = ? AND user_id = ?").run(documentId, userId);
     redactAnswers(db, userId, (s) => s.documentId === documentId, DELETED_ANSWER);
     return true;
   });

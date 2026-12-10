@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "../src/rag.js";
-import { FakeModel, makeApp, signUp, SlowEmbedder } from "./helpers.js";
+import { anon, FakeModel, makeApp, signUp, SlowEmbedder } from "./helpers.js";
 
 const txt = (s: string) => Buffer.from(s, "utf8");
 
@@ -35,7 +35,7 @@ describe("pre-landing review regressions", () => {
   it("two sign-ups with the same email at once give one account and a 409, not a 500", async () => {
     const { app } = makeApp();
     const body = { email: "same@example.com", password: "correct horse battery" };
-    const results = await Promise.all([request(app).post("/api/auth/signup").send(body), request(app).post("/api/auth/signup").send(body)]);
+    const results = await Promise.all([anon(app).post("/api/auth/signup").send(body), anon(app).post("/api/auth/signup").send(body)]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 

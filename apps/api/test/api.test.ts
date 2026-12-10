@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DELETED_ANSWER } from "../src/documents.js";
 import { MESSAGES } from "../src/rag.js";
 import { makeTablePdf } from "./fixtures.js";
-import { FakeModel, makeApp, quoteFirstMatch, signUp } from "./helpers.js";
+import { anon, FakeModel, makeApp, quoteFirstMatch, signUp } from "./helpers.js";
 
 const txt = (s: string) => Buffer.from(s, "utf8");
 
@@ -20,11 +20,11 @@ describe("auth", () => {
   it("rejects a wrong password and duplicate sign-up", async () => {
     const { app } = makeApp();
     await signUp(app, "a@example.com");
-    const bad = await request(app).post("/api/auth/login").send({ email: "a@example.com", password: "wrong password!" });
+    const bad = await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: "wrong password!" });
     expect(bad.status).toBe(401);
-    const dup = await request(app).post("/api/auth/signup").send({ email: "A@example.com", password: "another password" });
+    const dup = await anon(app).post("/api/auth/signup").send({ email: "A@example.com", password: "another password" });
     expect(dup.status).toBe(409);
-    const ok = await request(app).post("/api/auth/login").send({ email: "A@Example.com", password: "correct horse battery" });
+    const ok = await anon(app).post("/api/auth/login").send({ email: "A@Example.com", password: "correct horse battery" });
     expect(ok.status).toBe(200);
   });
 });

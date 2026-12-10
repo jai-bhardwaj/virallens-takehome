@@ -95,14 +95,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 type="password"
                 name="password"
                 required
-                minLength={8}
+                minLength={isSignup ? 10 : undefined}
+                maxLength={isSignup ? 128 : 256}
                 autoComplete={isSignup ? "new-password" : "current-password"}
                 aria-describedby={isSignup ? "password-hint" : undefined}
                 className="field"
               />
               {isSignup && (
                 <span id="password-hint" className="mt-1 block text-xs text-slate-500">
-                  At least 8 characters.
+                  At least 10 characters, and not a common password.
                 </span>
               )}
             </label>

@@ -54,7 +54,9 @@ export function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string })
 
 /** Whole seconds left until `until` (a Date.now() value), updated once a second; 0 once it has passed. */
 export function useSecondsLeft(until: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
+  // The clock is read only in the browser: reading it while the page is prerendered
+  // fails the build (Cache Components). No deadline is set during prerendering anyway.
+  const [now, setNow] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   useEffect(() => {
     if (!until) return;
     const tick = () => {

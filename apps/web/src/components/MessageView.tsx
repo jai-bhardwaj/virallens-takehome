@@ -98,6 +98,7 @@ const BUBBLE: Partial<Record<NonNullable<Message["status"]>, string>> = {
   unverified: "border-amber-200 bg-amber-50",
   no_model: "border-amber-200 bg-amber-50",
   no_documents: "border-slate-200 bg-slate-100",
+  declined: "border-slate-200 bg-slate-100",
   error: "border-red-200 bg-red-50",
   deleted: "border-slate-200 bg-slate-100 italic text-slate-500",
 };

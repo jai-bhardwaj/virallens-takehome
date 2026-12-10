@@ -298,6 +298,10 @@ export default function Home() {
       setQuestion(q);
       if (err instanceof ApiError && err.status === 401) router.replace("/login");
       if (err instanceof ApiError && err.status === 429 && err.retryAfter) setAskWaitUntil(deadlineIn(err.retryAfter));
+      // Out of AI credits: refresh the meter so the composer shows when they reset.
+      if (err instanceof ApiError && err.code === "out_of_credits") {
+        void api<{ usage: Usage }>("/usage").then((r) => setUsage(r.usage)).catch(() => {});
+      }
       setError((err as Error).message);
     }
     setAsking(false);
@@ -345,7 +349,14 @@ export default function Home() {
   const accept = features.fileTypes.join(",");
   const maxQuestionChars = usage?.maxQuestionChars ?? 2000;
   const dailyCapReached = !!usage && usage.questionsToday.used >= usage.questionsToday.limit;
-  const askBlocked = askWaitLeft > 0 || dailyCapReached;
+  const credits = usage?.credits;
+  const creditsLeft = credits && !credits.unlimited ? credits.left : null;
+  // A question holds `perQuestion` credits while it is answered, so asking needs at least that many.
+  const creditsOut = !!credits && creditsLeft !== null && creditsLeft < credits.perQuestion;
+  const creditsResetAt = credits
+    ? new Date(credits.resetsAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "";
+  const askBlocked = askWaitLeft > 0 || dailyCapReached || creditsOut;
   const resetsAt = usage ? new Date(usage.questionsToday.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
@@ -563,6 +574,12 @@ export default function Home() {
                   {askWaitLeft > 0 && askWaitLeft < 90 && <span className="font-medium"> ({shortWait(askWaitLeft)} left)</span>}
                 </p>
               )}
+              {creditsOut && !dailyCapReached && !error && (
+                <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  You&apos;ve used your AI credits for this {credits.period}. They reset on {creditsResetAt}. Your documents and past
+                  answers are still here.
+                </p>
+              )}
               {dailyCapReached && !error && (
                 <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   You&apos;ve used all {usage.questionsToday.limit} questions for today. You can ask again at {resetsAt}.
@@ -604,6 +621,25 @@ export default function Home() {
               <p className="mt-1.5 hidden text-[11px] text-slate-400 sm:block">
                 Enter to ask · Shift+Enter for a new line
                 {usage && ` · ${usage.questionsToday.used} of ${usage.questionsToday.limit} questions today`}
+                {credits && creditsLeft !== null && (
+                  <span title={`AI credits reset on ${creditsResetAt}`}>
+                    {" · "}
+                    <span
+                      className="inline-block h-1 w-10 overflow-hidden rounded-full bg-slate-200 align-middle"
+                      role="meter"
+                      aria-label="AI credits left"
+                      aria-valuemin={0}
+                      aria-valuemax={credits.allowance}
+                      aria-valuenow={creditsLeft}
+                    >
+                      <span
+                        className={`block h-full rounded-full ${creditsOut ? "bg-amber-500" : "bg-indigo-400"}`}
+                        style={{ width: `${Math.min(100, Math.round((creditsLeft / Math.max(1, credits.allowance)) * 100))}%` }}
+                      />
+                    </span>{" "}
+                    {creditsLeft} of {credits.allowance} credits
+                  </span>
+                )}
                 {question.length > maxQuestionChars * 0.9 && ` · ${question.length} of ${maxQuestionChars} characters`}
               </p>
             </div>

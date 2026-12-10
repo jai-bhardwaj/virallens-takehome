@@ -9,7 +9,8 @@
     "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env dist/index.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "samples": "tsx scripts/make-samples.ts"
+    "samples": "tsx scripts/make-samples.ts",
+    "credits": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/cli/credits.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
