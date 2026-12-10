@@ -58,7 +58,6 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
 
-  // ---------- auth ----------
   api.post("/auth/signup", authLimiter, async (req, res) => {
     const body = credentials.parse(req.body);
     const exists = db.prepare("SELECT 1 FROM users WHERE email = ?").get(body.email) !== undefined;
@@ -116,7 +115,6 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
 
-  // ---------- documents ----------
   api.get("/documents", requireUser, (req, res) => {
     res.json({ documents: listDocuments(db, req.user!.id) });
   });
@@ -140,7 +138,6 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
 
-  // ---------- chat ----------
   const currentVersions = (userId: string) =>
     new Map(
       queryAll(
@@ -233,7 +230,6 @@ export function createApp(deps: AppDeps) {
     res.status(404).json({ error: "Not found." });
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof z.ZodError) {
       res.status(400).json({ error: err.issues[0]?.message ?? "Invalid request." });

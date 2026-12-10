@@ -25,7 +25,6 @@ const MAX_PAGES = 1000;
 export function itemsToLines(items: Item[]): string[] {
   const usable = items.filter((i) => i.str.trim().length > 0);
   if (usable.length === 0) return [];
-  // Top-to-bottom, then left-to-right.
   usable.sort((a, b) => b.y - a.y || a.x - b.x);
 
   const rows: Item[][] = [];
