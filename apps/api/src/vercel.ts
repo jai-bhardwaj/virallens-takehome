@@ -34,6 +34,7 @@ import { logError } from "./lib/log.js";
 import { isMarkedForSave } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
+import { makeReranker } from "./rerank.js";
 
 const BLOB_PATH = "ask-your-docs/app.db";
 const config = { ...loadConfig(), dataDir: path.join("/tmp", "ask-your-docs") };
@@ -42,6 +43,7 @@ const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, c
       maxTokens: config.limits.maxAnswerTokens,
     }) : undefined;
 const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel, config.limits.embeddingTimeoutSeconds * 1000) : undefined;
+const reranker = makeReranker(config);
 const snapshots = !!process.env.BLOB_READ_WRITE_TOKEN;
 if (!snapshots) console.warn("BLOB_READ_WRITE_TOKEN is not set: data lives only in this instance's /tmp and will be lost.");
 
@@ -52,7 +54,7 @@ const background: Promise<unknown>[] = [];
 function open(etag: string | null) {
   state?.db.close();
   const db = openDb(config.dataDir);
-  state = { db, etag, app: createApp({ db, config, model, embedder, background: (task) => background.push(task) }) };
+  state = { db, etag, app: createApp({ db, config, model, embedder, reranker, background: (task) => background.push(task) }) };
 }
 
 /** Loads the newest database copy if the Blob changed since this instance last saw it. */

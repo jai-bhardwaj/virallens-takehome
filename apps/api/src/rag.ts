@@ -1,11 +1,12 @@
 import { z } from "zod";
-import type { RelevanceSettings } from "./config.js";
+import { loadRagOptions, type RagOptions, type RelevanceSettings } from "./config.js";
 import type { DB } from "./db.js";
 import { findInstructionLikeText } from "./lib/injection.js";
 import { logWarn } from "./lib/log.js";
 import { DECLINE_MESSAGES, overridableByDocuments, screenAll, type DeclineReason } from "./lib/scope.js";
 import { queryAll } from "./lib/sql.js";
 import type { Embedder } from "./embeddings.js";
+import type { Reranker } from "./rerank.js";
 import {
   ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer,
   type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
@@ -64,6 +65,61 @@ export interface RagDeps {
   embedder?: Embedder;
   /** Relevance thresholds; defaults to DEFAULT_RELEVANCE. */
   relevance?: RelevanceSettings;
+  /** Reorders the fused candidates (RERANK=on with a Voyage key). Optional. */
+  reranker?: Reranker;
+  /** Answer-quality switches; anything left out takes its default from loadRagOptions({}). */
+  options?: Partial<RagOptions>;
+}
+
+const DEFAULT_OPTIONS = loadRagOptions({});
+const optionsOf = (deps: RagDeps): RagOptions => ({ ...DEFAULT_OPTIONS, ...deps.options });
+
+/** Resolves with `fallback` if `p` hasn't settled within `ms`. */
+function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Reorders the top candidates with the reranker (a cross-encoder reads the query and each
+ * passage together, which ranks better than either search alone). Candidates past the
+ * reranked window keep their fused order after it. On an error or a timeout the fused
+ * order is returned unchanged, so a reranker outage never stops answers.
+ */
+export async function rerankCandidates<T extends { text: string }>(deps: RagDeps, query: string, ranked: T[]): Promise<T[]> {
+  if (!deps.reranker || ranked.length < 2) return ranked;
+  const opts = optionsOf(deps);
+  const head = ranked.slice(0, opts.rerankCandidates);
+  const rest = ranked.slice(opts.rerankCandidates);
+  try {
+    const order = await within(
+      deps.reranker.rerank(query, head.map((c) => c.text)),
+      opts.rerankTimeoutMs,
+      undefined,
+    );
+    if (!order) {
+      logWarn("Rerank timed out; using the fused order", new Error(`no answer within ${opts.rerankTimeoutMs} ms`));
+      return ranked;
+    }
+    const seen = new Set<number>();
+    const reordered: T[] = [];
+    for (const { index } of order) {
+      if (index < 0 || index >= head.length || seen.has(index)) continue;
+      seen.add(index);
+      reordered.push(head[index]);
+    }
+    // Anything the reranker left out keeps its fused position after the reranked ones.
+    head.forEach((c, i) => {
+      if (!seen.has(i)) reordered.push(c);
+    });
+    return [...reordered, ...rest];
+  } catch (err) {
+    logWarn("Rerank failed; using the fused order", err);
+    return ranked;
+  }
 }
 
 export const DEFAULT_RELEVANCE: RelevanceSettings = { minTermCoverage: 0.5, minMatchedTerms: 3, minVectorScore: 0.5 };
@@ -147,7 +203,8 @@ async function retrieveScored(
     ...ranked.map((h) => h.chunkId),
   );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
-  return { chunks: selectPassages(ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r)), vectorScores };
+  const fused = ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
+  return { chunks: selectPassages(await rerankCandidates(deps, query, fused)), vectorScores };
 }
 
 /**

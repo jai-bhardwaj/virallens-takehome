@@ -4,6 +4,7 @@ import path from "node:path";
 import { loadConfig } from "../config.js";
 import { VoyageEmbedder } from "../embeddings.js";
 import { ClaudeModel, type AnswerModel } from "../model.js";
+import { makeReranker } from "../rerank.js";
 import { ExtractiveModel } from "./extractiveModel.js";
 import { runEval, summarize, type QuestionResult, type Summary } from "./harness.js";
 
@@ -17,7 +18,8 @@ const config = loadConfig(process.env);
 const embedder = config.voyageApiKey
   ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel, config.limits.embeddingTimeoutSeconds * 1000)
   : undefined;
-const deps = { embedder, relevance: config.relevance };
+const reranker = makeReranker(config);
+const deps = { embedder, reranker, relevance: config.relevance, options: config.rag };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const fmtRow = (mode: string, s: Summary, real: boolean) => [
@@ -64,7 +66,8 @@ for (const m of modes) runs.push({ mode: m.mode, real: m.real, results: await ru
 const rows = runs.map((r) => fmtRow(r.mode, summarize(r.results), r.real));
 const notes = [
   `Label: ${label}. Run at ${new Date().toISOString()}.`,
-  `Search: keyword (FTS5)${embedder ? ` + vectors (${config.voyageModel})` : " only (no VOYAGE_API_KEY)"}.`,
+  `Search: keyword (FTS5)${embedder ? ` + vectors (${config.voyageModel})` : " only (no VOYAGE_API_KEY)"}${reranker ? `, reranked by ${config.rag.rerankModel}` : ", no reranker"}.`,
+  `Flags: ${Object.entries(config.rag).filter(([k]) => !/Model$|Ms$|Candidates$/.test(k)).map(([k, v]) => `${k}=${v}`).join(", ")}.`,
   config.anthropicApiKey
     ? "Claude was called for every question that passed the gates."
     : "No ANTHROPIC_API_KEY: only the extractive fake ran, so these are retrieval-level numbers. Answer accuracy needs the real model and is n/a.",
@@ -83,6 +86,6 @@ const out = [
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, out);
 
-console.log(notes.slice(0, 3).join("\n"));
+console.log(notes.slice(0, 4).join("\n"));
 console.table(rows.map((r) => Object.fromEntries(HEAD.map((h, i) => [h, r[i]]))));
 console.log(`Wrote ${path.relative(root, outFile)}`);

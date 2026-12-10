@@ -33,6 +33,19 @@ export interface Config {
   anthropicEffort: Effort;
   voyageApiKey?: string;
   voyageModel: string;
+  /** Answer-quality switches (see "Answer quality" in the README). */
+  rag: RagOptions;
+}
+
+/** Answer-quality features, each behind its own environment flag. */
+export interface RagOptions {
+  /** RERANK=on: rerank the fused candidates with Voyage (needs VOYAGE_API_KEY). Off by default. */
+  rerank: boolean;
+  rerankModel: string;
+  /** How many fused candidates the reranker sees. */
+  rerankCandidates: number;
+  /** The reranker's time budget; past it the fused order is used. */
+  rerankTimeoutMs: number;
 }
 
 export type CreditPeriod = "day" | "month";
@@ -122,6 +135,18 @@ export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
   };
 }
 
+const flag = (value: string | undefined, fallback: boolean) =>
+  value === undefined || value === "" ? fallback : ["on", "true", "1", "yes"].includes(value.trim().toLowerCase());
+
+export function loadRagOptions(env: NodeJS.ProcessEnv = process.env): RagOptions {
+  return {
+    rerank: flag(env.RERANK, false),
+    rerankModel: env.VOYAGE_RERANK_MODEL || "rerank-2.5",
+    rerankCandidates: Math.floor(num(env.RERANK_CANDIDATES, 30)),
+    rerankTimeoutMs: Math.floor(num(env.RERANK_TIMEOUT_MS, 4000)),
+  };
+}
+
 function fraction(value: string | undefined, fallback: number): number {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 && n <= 1 ? n : fallback;
@@ -188,5 +213,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicEffort: ["low", "medium", "high", "xhigh", "max"].includes(effort) ? effort : "medium",
     voyageApiKey: env.VOYAGE_API_KEY || undefined,
     voyageModel: env.VOYAGE_MODEL || "voyage-3.5",
+    rag: loadRagOptions(env),
   };
 }

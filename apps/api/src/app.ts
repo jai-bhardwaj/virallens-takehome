@@ -10,6 +10,7 @@ import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
 import { deleteDocument, HttpError, ingest, listDocuments } from "./documents.js";
 import type { Embedder } from "./embeddings.js";
+import type { Reranker } from "./rerank.js";
 import { folderRoutes, resolveFolderScope } from "./folders.js";
 import { ExtractionError, SUPPORTED_EXTENSIONS } from "./extract/index.js";
 import { creditAccount, reserve, settle } from "./lib/credits.js";
@@ -31,6 +32,7 @@ export interface AppDeps {
   config: Config;
   model?: AnswerModel;
   embedder?: Embedder;
+  reranker?: Reranker;
   background?: (task: Promise<unknown>) => void;
 }
 
@@ -312,7 +314,7 @@ export function createApp(deps: AppDeps) {
       insert.run(userMsgId, userId, "user", body.question, null, "[]", JSON.stringify(documentIds ?? []), now());
 
       try {
-        result = await answerQuestion({ ...deps, relevance: config.relevance }, userId, body.question, history, documentIds);
+        result = await answerQuestion({ ...deps, relevance: config.relevance, options: config.rag }, userId, body.question, history, documentIds);
       } catch (err) {
         logError("Answering failed", err);
         result = { status: "error" as const, content: "Something went wrong while answering. Please try again.", sources: [] };
