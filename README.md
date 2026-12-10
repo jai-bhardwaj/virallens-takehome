@@ -2,6 +2,8 @@
 
 Sign up, upload your own documents, and ask questions in plain language. Every answer cites the exact passage it came from, and if your documents don't say, the app tells you so instead of guessing.
 
+Live demo: https://virallens-takehome.vercel.app (see [Hosted demo](#hosted-demo-vercel) for its limits).
+
 Built for the ViralLens take-home: TypeScript throughout, Next.js + Tailwind CSS front end, Express back end, retrieval-augmented generation written from scratch (no LangChain, no vector-DB service, no chat template).
 
 ## Run it
@@ -34,7 +36,7 @@ Secrets live only in `.env`, which is git-ignored.
 
 ### Hosted demo (Vercel)
 
-The repo deploys as two Vercel projects: `apps/web` (Next.js) and `apps/api` (Express as one Vercel Function, `apps/api/api/index.js` → `src/vercel.ts`). The web project's `API_URL` points at the API project, and the browser still only talks to the web app.
+The repo deploys as two Vercel projects: `apps/web` (Next.js) and `apps/api` (Express as one Vercel Function, whose entry file `apps/api/api/index.js` loads `src/vercel.ts`). The web project's `API_URL` points at the API project, and the browser still only talks to the web app.
 
 Vercel Functions can only write to a temporary `/tmp`, so the hosted demo keeps the SQLite file in a **private Vercel Blob**: each request checks the Blob's ETag and reloads if another instance wrote a newer copy, and each change is saved back with an ETag check so it can't overwrite a newer copy. Requests are handled one at a time per instance. That's sound for a demo used by a few people at once; production would move to Postgres. Other hosted settings: `COOKIE_SECURE=true`, `TRUST_PROXY=true`, and `MAX_UPLOAD_MB=4`, because Vercel Functions accept request bodies up to 4.5 MB. Local runs don't use any of this.
 
@@ -77,7 +79,7 @@ file ─► check type by bytes, not name               question ─► keyword 
 ## Decisions and trade-offs
 
 1. **Verified quotes over fluent answers.** This is the decision I'd defend hardest. RAG systems usually trust the model to cite honestly; I don't. The model has to quote, and the server checks the quote mechanically. The cost: some correct answers get withheld when the model paraphrases instead of quoting, and every answer carries the overhead of quotes. For people making decisions from contracts and policies, a withheld answer with the closest passages shown is much better than a confident wrong one.
-2. **Keyword search first, vectors optional.** BM25 over FTS5 is exact on what these documents are full of: clause numbers, amounts, names, dates. It needs no second API key, runs inside SQLite and is easy to reason about. Semantic search (Voyage embeddings) is added and merged by rank fusion when a key is present, for paraphrased questions. Trade-off: without Voyage, "how do I end the contract?" can miss a clause that only says "terminate".
+2. **Keyword search first, vectors optional.** BM25 over FTS5 is exact on what these documents are full of: clause numbers, amounts, names, dates. It needs no second API key, runs inside SQLite, and its ranking can be explained term by term. Semantic search (Voyage embeddings) is added and merged by rank fusion when a key is present, for paraphrased questions. Trade-off: without Voyage, "how do I end the contract?" can miss a clause that only says "terminate".
 3. **SQLite, one process.** One file, no services to install, transactions that make "replace version" and "delete" atomic, and FTS5 built in. Trade-off: one server, and vector search is a linear scan over one user's chunks, fine for hundreds of documents per user, not for millions.
 4. **Replace, don't keep, old versions.** Old version text is deleted, not hidden. That makes "answers can't come from the old one" true by construction rather than by a filter someone can forget. Trade-off: no "compare v1 and v2" feature.
 5. **Don't store original files.** Only extracted text is kept. Less private data at rest and simpler deletion. Trade-off: no in-app viewer of the original PDF page; citations show the extracted passage instead.
