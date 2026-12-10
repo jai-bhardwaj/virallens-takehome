@@ -11,6 +11,7 @@ import {
   ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer,
   type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
 } from "./model.js";
+import { detectFollowUp, ruleRewrite, type FollowUp } from "./followup.js";
 import { citedSentences, keepCitedSentences, removeSentences } from "./sentences.js";
 import { fuse, keywordSearch, phraseInDocuments, termCoverage, vectorSearch, type Hit } from "./search.js";
 
@@ -412,25 +413,63 @@ export async function answerQuestion(
   );
   if (blocked) return { status: "declined", content: DECLINE_MESSAGES[blocked.reason], sources: [], declined: blocked.reason };
 
-  // The question itself ranks first. Short follow-ups ("and for premium?") also
-  // search with the previous question, but those hits only fill remaining slots,
-  // so a short standalone question isn't pulled toward the previous topic.
+  // Follow-ups ("and for Starter?") are searched as a standalone question built from the
+  // previous turn: by rule (FOLLOWUP_REWRITE=rules, the default) or by a small model call
+  // (=model). The rewrite is used for search only; the model gets the user's own words.
+  const opts = optionsOf(deps);
+  const followUp = detectFollowUp(question, history);
+  let rewritten: string | undefined;
+  let modelRewrote = false;
+  let rewriteUsage: TokenUsage | undefined;
+  if (opts.followUpRewrite !== "off" && followUp.isFollowUp) {
+    rewritten = ruleRewrite(question, followUp.previous!);
+    if (opts.followUpRewrite === "model" && deps.model?.rewriteQuestion) {
+      try {
+        const r = await deps.model.rewriteQuestion({ question, history: history.slice(-4) });
+        rewriteUsage = r.usage;
+        if (r.question.trim()) {
+          rewritten = r.question.trim();
+          modelRewrote = true;
+        }
+      } catch (err) {
+        logWarn("Follow-up rewrite failed; using the rule-based rewrite", err);
+        rewriteUsage = (err as { usage?: TokenUsage }).usage;
+      }
+    }
+  }
+  const result = await answerFromDocuments(deps, opts, userId, question, history, documentIds, { followUp, rewritten, modelRewrote });
+  return { ...result, usage: addUsage(rewriteUsage, result.usage) };
+}
+
+async function answerFromDocuments(
+  deps: RagDeps,
+  opts: RagOptions,
+  userId: string,
+  question: string,
+  history: Turn[],
+  documentIds: string[] | undefined,
+  standalone: { followUp: FollowUp; rewritten?: string; modelRewrote: boolean },
+): Promise<RagResult> {
+  const { followUp, rewritten, modelRewrote } = standalone;
+  const ownTerms = termCoverage(deps.db, userId, question, []).terms;
+  // An explicit follow-up, or one with almost no words of its own, ranks the standalone
+  // question's passages first. Otherwise the question's own passages rank first and the
+  // standalone ones only fill free slots, so a short standalone question isn't pulled
+  // toward the previous topic.
+  const rewrittenFirst = modelRewrote || followUp.cue || ownTerms < 2;
   const first = await retrieveScored(deps, userId, question, documentIds);
   let chunks = first.chunks;
   const vectorScores = first.vectorScores;
-  const lastUser = [...history].reverse().find((t) => t.role === "user")?.content;
-  const followUp = !!lastUser && question.trim().split(/\s+/).length <= 6;
-  if (followUp && chunks.length < TOP_K) {
-    const extra = await retrieveScored(deps, userId, `${question}\n${lastUser}`, documentIds);
+  if (rewritten) {
+    const extra = await retrieveScored(deps, userId, rewritten, documentIds);
     for (const [id, score] of extra.vectorScores) if (!vectorScores.has(id)) vectorScores.set(id, score);
-    chunks = selectPassages(extra.chunks, chunks);
+    chunks = rewrittenFirst ? selectPassages(chunks, extra.chunks) : selectPassages(extra.chunks, chunks);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
   // Whole-document mode: when everything in scope fits the budget, the model reads all of
   // it instead of the top matches, so retrieval can't miss the passage that answers. Each
   // passage still goes in its own labelled <source>, so quotes are checked the same way.
-  const opts = optionsOf(deps);
   const whole = opts.wholeDocument
     ? wholeDocumentChunks(deps.db, userId, documentIds, opts.wholeDocumentMaxTokens, chunks.map((c) => c.documentId))
     : undefined;
@@ -438,12 +477,13 @@ export async function answerQuestion(
 
   // Gate 2: search always returns its best matches, so check they are about the
   // question before paying for a model call. A follow-up made only of words like
-  // "and why?" is judged together with the previous question.
+  // "and why?", or one that points back ("is it renewable?"), is judged by its standalone form.
   const relevance = deps.relevance ?? DEFAULT_RELEVANCE;
-  const ownTerms = termCoverage(deps.db, userId, question, []).terms;
   const relevant =
     isRelevant(deps.db, userId, question, sent, vectorScores, relevance) ||
-    (followUp && ownTerms === 0 && isRelevant(deps.db, userId, `${question}\n${lastUser}`, sent, vectorScores, relevance));
+    (!!rewritten &&
+      (ownTerms === 0 || followUp.cue || modelRewrote) &&
+      isRelevant(deps.db, userId, rewritten, sent, vectorScores, relevance));
   if (!relevant) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
   if (!deps.model) return { status: "no_model", content: MESSAGES.noModel, sources: related(chunks, 3) };

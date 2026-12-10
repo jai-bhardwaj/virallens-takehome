@@ -60,6 +60,8 @@ export interface RagOptions {
   supportCheck: boolean;
   /** CONTEXT_HEADERS (on by default): index chunks with "document name · section heading". */
   contextHeaders: boolean;
+  /** FOLLOWUP_REWRITE: how follow-ups become standalone questions for search. "rules" by default. */
+  followUpRewrite: "off" | "rules" | "model";
 }
 
 export type CreditPeriod = "day" | "month";
@@ -163,6 +165,7 @@ export function loadRagOptions(env: NodeJS.ProcessEnv = process.env): RagOptions
     sentenceCheck: flag(env.SENTENCE_CHECK, true),
     supportCheck: (env.SUPPORT_CHECK ?? "").trim().toLowerCase() === "model",
     contextHeaders: flag(env.CONTEXT_HEADERS, true),
+    followUpRewrite: (["off", "rules", "model"] as const).find((m) => m === env.FOLLOWUP_REWRITE?.trim().toLowerCase()) ?? "rules",
   };
 }
 
