@@ -1,10 +1,12 @@
 import path from "node:path";
+import { z } from "zod";
 import { chunkPages } from "./chunk.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
 import { extractText } from "./extract/index.js";
 import { newId, sha256 } from "./lib/ids.js";
 import { findInstructionLikeText } from "./lib/injection.js";
+import { queryAll, queryOne } from "./lib/sql.js";
 import type { AnswerModel } from "./model.js";
 import { toBlob } from "./search.js";
 
@@ -36,11 +38,10 @@ export interface IngestDeps {
   model?: AnswerModel;
 }
 
-interface DocRow {
-  id: string;
-  name: string;
-  current_version: number;
-}
+const docRowSchema = z.object({ id: z.string(), name: z.string(), current_version: z.number() });
+type DocRow = z.infer<typeof docRowSchema>;
+const warningsSchema = z.array(z.string());
+const sourceDocIdsSchema = z.array(z.object({ documentId: z.string() }));
 
 /**
  * Adds a document, or a new version of one. A file with the same name as an
@@ -58,16 +59,18 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
   // transaction below, because other requests can change things while this one
   // awaits extraction and embeddings.
   const findTarget = (): DocRow | undefined =>
-    (targetDocumentId
-      ? db.prepare("SELECT id, name, current_version FROM documents WHERE id = ? AND user_id = ?").get(targetDocumentId, userId)
-      : db.prepare("SELECT id, name, current_version FROM documents WHERE user_id = ? AND name_key = ?").get(userId, nameKey(filename))) as
-      | DocRow
-      | undefined;
+    targetDocumentId
+      ? queryOne(db, docRowSchema, "SELECT id, name, current_version FROM documents WHERE id = ? AND user_id = ?", targetDocumentId, userId)
+      : queryOne(db, docRowSchema, "SELECT id, name, current_version FROM documents WHERE user_id = ? AND name_key = ?", userId, nameKey(filename));
   const assertNotDuplicate = (doc: DocRow | undefined) => {
     if (!doc) return;
-    const current = db
-      .prepare("SELECT sha256 FROM document_versions WHERE document_id = ? AND version = ?")
-      .get(doc.id, doc.current_version) as { sha256: string } | undefined;
+    const current = queryOne(
+      db,
+      z.object({ sha256: z.string() }),
+      "SELECT sha256 FROM document_versions WHERE document_id = ? AND version = ?",
+      doc.id,
+      doc.current_version,
+    );
     if (current?.sha256 === hash) {
       throw new HttpError(409, `This exact file is already the current version of "${doc.name}".`);
     }
@@ -176,13 +179,15 @@ export function deleteDocument(db: DB, userId: string, documentId: string): bool
     deleteChunks(db, documentId);
     db.prepare("DELETE FROM document_versions WHERE document_id = ?").run(documentId);
     db.prepare("DELETE FROM documents WHERE id = ?").run(documentId);
-    const rows = db.prepare("SELECT id, sources FROM messages WHERE user_id = ? AND role = 'assistant'").all(userId) as unknown as {
-      id: string;
-      sources: string;
-    }[];
+    const rows = queryAll(
+      db,
+      z.object({ id: z.string(), sources: z.string() }),
+      "SELECT id, sources FROM messages WHERE user_id = ? AND role = 'assistant'",
+      userId,
+    );
     const redact = db.prepare("UPDATE messages SET content = ?, status = 'deleted', sources = '[]' WHERE id = ?");
     for (const row of rows) {
-      const sources = JSON.parse(row.sources) as { documentId: string }[];
+      const sources = sourceDocIdsSchema.parse(JSON.parse(row.sources));
       if (sources.some((s) => s.documentId === documentId)) redact.run(DELETED_ANSWER, row.id);
     }
     return true;
@@ -190,18 +195,30 @@ export function deleteDocument(db: DB, userId: string, documentId: string): bool
 }
 
 export function listDocuments(db: DB, userId: string) {
-  const docs = db
-    .prepare("SELECT id, name, current_version, created_at, updated_at FROM documents WHERE user_id = ? ORDER BY updated_at DESC")
-    .all(userId) as unknown as { id: string; name: string; current_version: number; created_at: string; updated_at: string }[];
-  const versionsStmt = db.prepare(
-    `SELECT version, filename, size_bytes, page_count, chunk_count, warnings, summary, created_at
-     FROM document_versions WHERE document_id = ? ORDER BY version DESC`,
+  const docs = queryAll(
+    db,
+    docRowSchema.extend({ created_at: z.string(), updated_at: z.string() }),
+    "SELECT id, name, current_version, created_at, updated_at FROM documents WHERE user_id = ? ORDER BY updated_at DESC",
+    userId,
   );
+  const versionSchema = z.object({
+    version: z.number(),
+    filename: z.string(),
+    size_bytes: z.number(),
+    page_count: z.number(),
+    chunk_count: z.number(),
+    warnings: z.string(),
+    summary: z.string().nullable(),
+    created_at: z.string(),
+  });
   return docs.map((d) => {
-    const versions = versionsStmt.all(d.id) as unknown as {
-      version: number; filename: string; size_bytes: number; page_count: number; chunk_count: number;
-      warnings: string; summary: string | null; created_at: string;
-    }[];
+    const versions = queryAll(
+      db,
+      versionSchema,
+      `SELECT version, filename, size_bytes, page_count, chunk_count, warnings, summary, created_at
+       FROM document_versions WHERE document_id = ? ORDER BY version DESC`,
+      d.id,
+    );
     const current = versions.find((v) => v.version === d.current_version);
     return {
       id: d.id,
@@ -212,7 +229,7 @@ export function listDocuments(db: DB, userId: string) {
       pages: current?.page_count ?? 0,
       chunks: current?.chunk_count ?? 0,
       sizeBytes: current?.size_bytes ?? 0,
-      warnings: current ? (JSON.parse(current.warnings) as string[]) : [],
+      warnings: current ? warningsSchema.parse(JSON.parse(current.warnings)) : [],
       summary: current?.summary ?? null,
       history: versions.map((v) => ({ version: v.version, filename: v.filename, uploadedAt: v.created_at })),
     };

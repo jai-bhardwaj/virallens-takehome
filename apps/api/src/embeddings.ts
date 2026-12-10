@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+const voyageResponseSchema = z.object({ data: z.array(z.object({ embedding: z.array(z.number()), index: z.number() })) });
+
 export interface Embedder {
   embed(texts: string[], kind: "document" | "query"): Promise<Float32Array[]>;
 }
@@ -20,7 +24,7 @@ export class VoyageEmbedder implements Embedder {
         signal: AbortSignal.timeout(60_000),
       });
       if (!res.ok) throw new Error(`Voyage embeddings failed with HTTP ${res.status}`);
-      const json = (await res.json()) as { data: { embedding: number[]; index: number }[] };
+      const json = voyageResponseSchema.parse(await res.json());
       json.data.sort((a, b) => a.index - b.index).forEach((d) => out.push(Float32Array.from(d.embedding)));
     }
     return out;

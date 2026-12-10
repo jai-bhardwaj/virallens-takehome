@@ -100,7 +100,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     res.on("finish", resolve);
     res.on("close", resolve);
   });
-  state!.app(req as never, res as never);
+  state!.app(req, res);
   await finished;
   const mutating = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
   if (mutating && res.statusCode < 400) await save();

@@ -65,8 +65,7 @@ export async function extractPdf(data: Buffer): Promise<Extraction> {
     doc = await task.promise;
   } catch (err) {
     await task.destroy().catch(() => {});
-    const name = (err as { name?: string })?.name;
-    if (name === "PasswordException") throw new ExtractionError("This PDF is password-protected. Remove the password and upload it again.");
+    if (err instanceof Error && err.name === "PasswordException") throw new ExtractionError("This PDF is password-protected. Remove the password and upload it again.");
     throw new ExtractionError("This file could not be read as a PDF.");
   }
 

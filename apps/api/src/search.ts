@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { DB } from "./db.js";
+import { queryAll } from "./lib/sql.js";
 
 const STOPWORDS = new Set(
   ("a an and are as at be but by can could do does did for from has have how i if in into is it its me my of on or " +
@@ -21,6 +23,9 @@ export interface Hit {
   score: number;
 }
 
+const ftsRowSchema = z.object({ chunkId: z.string(), score: z.number() });
+const embeddingRowSchema = z.object({ chunkId: z.string(), embedding: z.instanceof(Uint8Array) });
+
 function docFilter(documentIds: string[] | undefined): { sql: string; params: string[] } {
   if (!documentIds || documentIds.length === 0) return { sql: "", params: [] };
   return { sql: ` AND c.document_id IN (${documentIds.map(() => "?").join(",")})`, params: documentIds };
@@ -34,16 +39,21 @@ export function keywordSearch(db: DB, userId: string, question: string, document
   const q = toFtsQuery(question);
   if (!q) return [];
   const f = docFilter(documentIds);
-  const rows = db
-    .prepare(
-      `SELECT c.id AS chunkId, bm25(chunks_fts) AS score
-       FROM chunks_fts
-       JOIN chunks c ON c.id = chunks_fts.chunk_id
-       JOIN documents d ON d.id = c.document_id
-       WHERE chunks_fts MATCH ? AND chunks_fts.user_id = ? AND c.user_id = ? AND c.version = d.current_version${f.sql}
-       ORDER BY score LIMIT ?`,
-    )
-    .all(q, userId, userId, ...f.params, limit) as unknown as Hit[];
+  const rows = queryAll(
+    db,
+    ftsRowSchema,
+    `SELECT c.id AS chunkId, bm25(chunks_fts) AS score
+     FROM chunks_fts
+     JOIN chunks c ON c.id = chunks_fts.chunk_id
+     JOIN documents d ON d.id = c.document_id
+     WHERE chunks_fts MATCH ? AND chunks_fts.user_id = ? AND c.user_id = ? AND c.version = d.current_version${f.sql}
+     ORDER BY score LIMIT ?`,
+    q,
+    userId,
+    userId,
+    ...f.params,
+    limit,
+  );
   // bm25() is "lower is better"; flip it so higher is better everywhere.
   return rows.map((r) => ({ chunkId: r.chunkId, score: -r.score }));
 }
@@ -70,13 +80,15 @@ function cosine(a: Float32Array, b: Float32Array): number {
 /** Semantic search over stored embeddings. Linear scan: fine for one person's documents in v1. */
 export function vectorSearch(db: DB, userId: string, query: Float32Array, documentIds?: string[], limit = 30): Hit[] {
   const f = docFilter(documentIds);
-  const rows = db
-    .prepare(
-      `SELECT c.id AS chunkId, c.embedding AS embedding FROM chunks c
-       JOIN documents d ON d.id = c.document_id
-       WHERE c.user_id = ? AND c.embedding IS NOT NULL AND c.version = d.current_version${f.sql}`,
-    )
-    .all(userId, ...f.params) as unknown as { chunkId: string; embedding: Uint8Array }[];
+  const rows = queryAll(
+    db,
+    embeddingRowSchema,
+    `SELECT c.id AS chunkId, c.embedding AS embedding FROM chunks c
+     JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND c.embedding IS NOT NULL AND c.version = d.current_version${f.sql}`,
+    userId,
+    ...f.params,
+  );
   return rows
     .map((r) => ({ chunkId: r.chunkId, score: cosine(query, fromBlob(r.embedding)) }))
     .sort((a, b) => b.score - a.score)

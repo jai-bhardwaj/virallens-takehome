@@ -3,7 +3,9 @@ import { promisify } from "node:util";
 import type { NextFunction, Request, Response } from "express";
 import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
+import { z } from "zod";
 import { newId, sha256 } from "./lib/ids.js";
+import { queryOne } from "./lib/sql.js";
 
 const scrypt = promisify(crypto.scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -31,11 +33,9 @@ export function getDummyHash() {
   return dummyHash;
 }
 
-export interface UserRow {
-  id: string;
-  email: string;
-  password_hash: string;
-}
+export const userRowSchema = z.object({ id: z.string(), email: z.string(), password_hash: z.string() });
+export type UserRow = z.infer<typeof userRowSchema>;
+const sessionUserSchema = z.object({ id: z.string(), email: z.string() });
 
 export function createSession(db: DB, userId: string, days: number): string {
   const token = crypto.randomBytes(32).toString("base64url");
@@ -74,16 +74,19 @@ declare global {
 
 /** Attaches req.user when the session cookie is valid. Never trusts anything but the cookie. */
 export function sessionMiddleware(db: DB) {
-  const stmt = db.prepare(
-    `SELECT users.id AS id, users.email AS email FROM sessions
-     JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
-  );
   return (req: Request, _res: Response, next: NextFunction) => {
-    const token = req.cookies?.[SESSION_COOKIE];
+    const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token === "string" && token.length > 0) {
-      const row = stmt.get(sha256(token), Date.now()) as { id: string; email: string } | undefined;
-      if (row) req.user = { id: row.id, email: row.email };
+      const row = queryOne(
+        db,
+        sessionUserSchema,
+        `SELECT users.id AS id, users.email AS email FROM sessions
+         JOIN users ON users.id = sessions.user_id
+         WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
+        sha256(token),
+        Date.now(),
+      );
+      if (row) req.user = row;
     }
     next();
   };

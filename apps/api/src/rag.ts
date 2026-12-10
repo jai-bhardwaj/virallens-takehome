@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { DB } from "./db.js";
+import { queryAll } from "./lib/sql.js";
 import type { Embedder } from "./embeddings.js";
 import { ModelOutputError, ModelRefusedError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
 import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
@@ -6,27 +8,31 @@ import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
 export const TOP_K = 8;
 const MIN_VECTOR_SCORE = 0.35;
 
-export interface RetrievedChunk {
-  chunkId: string;
-  documentId: string;
-  documentName: string;
-  version: number;
-  pageStart: number;
-  pageEnd: number;
-  text: string;
-}
+const retrievedChunkSchema = z.object({
+  chunkId: z.string(),
+  documentId: z.string(),
+  documentName: z.string(),
+  version: z.number(),
+  pageStart: z.number(),
+  pageEnd: z.number(),
+  text: z.string(),
+});
+export type RetrievedChunk = z.infer<typeof retrievedChunkSchema>;
 
-export interface StoredSource {
-  n: number;
-  kind: "cited" | "related";
-  documentId: string;
-  documentName: string;
-  version: number;
-  pageStart: number;
-  pageEnd: number;
-  quotes: string[];
-  excerpt: string;
-}
+export const storedSourceSchema = z.object({
+  n: z.number(),
+  kind: z.enum(["cited", "related"]),
+  documentId: z.string(),
+  documentName: z.string(),
+  version: z.number(),
+  pageStart: z.number(),
+  pageEnd: z.number(),
+  quotes: z.array(z.string()),
+  excerpt: z.string(),
+});
+export type StoredSource = z.infer<typeof storedSourceSchema>;
+/** The messages.sources column holds JSON written by this module; parse it on the way back out. */
+export const parseStoredSources = (json: string): StoredSource[] => z.array(storedSourceSchema).parse(JSON.parse(json));
 
 export type AnswerStatus = "answered" | "partial" | "not_found" | "unverified" | "no_model" | "no_documents" | "error";
 
@@ -54,14 +60,16 @@ export async function retrieve(deps: RagDeps, userId: string, query: string, doc
   }
   const top = fuse(lists).slice(0, TOP_K);
   if (top.length === 0) return [];
-  const rows = deps.db
-    .prepare(
-      `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
-              c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
-       FROM chunks c JOIN documents d ON d.id = c.document_id
-       WHERE c.user_id = ? AND c.id IN (${top.map(() => "?").join(",")})`,
-    )
-    .all(userId, ...top.map((h) => h.chunkId)) as unknown as RetrievedChunk[];
+  const rows = queryAll(
+    deps.db,
+    retrievedChunkSchema,
+    `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
+            c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
+     FROM chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND c.id IN (${top.map(() => "?").join(",")})`,
+    userId,
+    ...top.map((h) => h.chunkId),
+  );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
   return top.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
 }
@@ -172,7 +180,7 @@ export async function answerQuestion(
   history: Turn[],
   documentIds?: string[],
 ): Promise<RagResult> {
-  const hasDocs = deps.db.prepare("SELECT 1 FROM documents WHERE user_id = ? LIMIT 1").get(userId);
+  const hasDocs = deps.db.prepare("SELECT 1 FROM documents WHERE user_id = ? LIMIT 1").get(userId) !== undefined;
   if (!hasDocs) return { status: "no_documents", content: MESSAGES.noDocuments, sources: [] };
 
   // The question itself ranks first. Short follow-ups ("and for premium?") also

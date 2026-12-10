@@ -4,7 +4,7 @@ import multer from "multer";
 import { z } from "zod";
 import {
   clearSessionCookie, createSession, destroySession, getDummyHash, hashPassword, insertUser, requireUser,
-  SESSION_COOKIE, sessionMiddleware, setSessionCookie, verifyPassword, type UserRow,
+  SESSION_COOKIE, sessionMiddleware, setSessionCookie, userRowSchema, verifyPassword,
 } from "./auth.js";
 import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
@@ -13,8 +13,9 @@ import type { Embedder } from "./embeddings.js";
 import { ExtractionError, SUPPORTED_EXTENSIONS } from "./extract/index.js";
 import { newId } from "./lib/ids.js";
 import { rateLimit } from "./lib/rateLimit.js";
+import { queryAll, queryOne } from "./lib/sql.js";
 import type { AnswerModel, Turn } from "./model.js";
-import { answerQuestion, type StoredSource } from "./rag.js";
+import { answerQuestion, parseStoredSources } from "./rag.js";
 
 export interface AppDeps {
   db: DB;
@@ -60,7 +61,7 @@ export function createApp(deps: AppDeps) {
   // ---------- auth ----------
   api.post("/auth/signup", authLimiter, async (req, res) => {
     const body = credentials.parse(req.body);
-    const exists = db.prepare("SELECT 1 FROM users WHERE email = ?").get(body.email);
+    const exists = db.prepare("SELECT 1 FROM users WHERE email = ?").get(body.email) !== undefined;
     if (exists) throw new HttpError(409, "An account with this email already exists. Sign in instead.");
     const passwordHash = await hashPassword(body.password);
     let userId: string;
@@ -79,7 +80,7 @@ export function createApp(deps: AppDeps) {
 
   api.post("/auth/login", authLimiter, async (req, res) => {
     const body = credentials.parse(req.body);
-    const user = db.prepare("SELECT id, email, password_hash FROM users WHERE email = ?").get(body.email) as UserRow | undefined;
+    const user = queryOne(db, userRowSchema, "SELECT id, email, password_hash FROM users WHERE email = ?", body.email);
     const ok = await verifyPassword(body.password, user?.password_hash ?? (await getDummyHash()));
     if (!user || !ok) throw new HttpError(401, "Wrong email or password.");
     setSessionCookie(res, createSession(db, user.id, config.sessionDays), config);
@@ -142,22 +143,32 @@ export function createApp(deps: AppDeps) {
   // ---------- chat ----------
   const currentVersions = (userId: string) =>
     new Map(
-      (db.prepare("SELECT id, current_version FROM documents WHERE user_id = ?").all(userId) as unknown as {
-        id: string; current_version: number;
-      }[]).map((r) => [r.id, r.current_version]),
+      queryAll(
+        db,
+        z.object({ id: z.string(), current_version: z.number() }),
+        "SELECT id, current_version FROM documents WHERE user_id = ?",
+        userId,
+      ).map((r) => [r.id, r.current_version]),
     );
 
-  const presentMessage = (
-    row: { id: string; role: string; content: string; status: string | null; sources: string; created_at: string },
-    versions: Map<string, number>,
-  ) => ({
+  const messageRowSchema = z.object({
+    id: z.string(),
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+    status: z.string().nullable(),
+    sources: z.string(),
+    created_at: z.string(),
+  });
+  const turnSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string() });
+
+  const presentMessage = (row: z.infer<typeof messageRowSchema>, versions: Map<string, number>) => ({
     id: row.id,
     role: row.role,
     content: row.content,
     status: row.status,
     createdAt: row.created_at,
     // Flag sources whose document has been replaced since this answer was written.
-    sources: (JSON.parse(row.sources) as StoredSource[]).map((s) => ({
+    sources: parseStoredSources(row.sources).map((s) => ({
       ...s,
       currentVersion: versions.get(s.documentId) ?? null,
       outdated: (versions.get(s.documentId) ?? s.version) !== s.version,
@@ -165,9 +176,12 @@ export function createApp(deps: AppDeps) {
   });
 
   api.get("/chat/messages", requireUser, (req, res) => {
-    const rows = db
-      .prepare("SELECT id, role, content, status, sources, created_at FROM messages WHERE user_id = ? ORDER BY created_at, rowid")
-      .all(req.user!.id) as unknown as Parameters<typeof presentMessage>[0][];
+    const rows = queryAll(
+      db,
+      messageRowSchema,
+      "SELECT id, role, content, status, sources, created_at FROM messages WHERE user_id = ? ORDER BY created_at, rowid",
+      req.user!.id,
+    );
     const versions = currentVersions(req.user!.id);
     res.json({ messages: rows.map((r) => presentMessage(r, versions)) });
   });
@@ -180,12 +194,11 @@ export function createApp(deps: AppDeps) {
   api.post("/chat", requireUser, chatLimiter, async (req, res) => {
     const userId = req.user!.id;
     const body = chatBody.parse(req.body);
-    const history = (
-      db
-        .prepare(
-          "SELECT role, content FROM messages WHERE user_id = ? AND (status IS NULL OR status IN ('answered','partial')) ORDER BY created_at DESC, rowid DESC LIMIT 6",
-        )
-        .all(userId) as unknown as Turn[]
+    const history: Turn[] = queryAll(
+      db,
+      turnSchema,
+      "SELECT role, content FROM messages WHERE user_id = ? AND (status IS NULL OR status IN ('answered','partial')) ORDER BY created_at DESC, rowid DESC LIMIT 6",
+      userId,
     ).reverse();
 
     const insert = db.prepare(
@@ -204,9 +217,13 @@ export function createApp(deps: AppDeps) {
     const assistantId = newId();
     insert.run(assistantId, userId, "assistant", result.content, result.status, JSON.stringify(result.sources), "[]", now());
     const versions = currentVersions(userId);
-    const rows = db
-      .prepare("SELECT id, role, content, status, sources, created_at FROM messages WHERE id IN (?, ?) ORDER BY rowid")
-      .all(userMsgId, assistantId) as unknown as Parameters<typeof presentMessage>[0][];
+    const rows = queryAll(
+      db,
+      messageRowSchema,
+      "SELECT id, role, content, status, sources, created_at FROM messages WHERE id IN (?, ?) ORDER BY rowid",
+      userMsgId,
+      assistantId,
+    );
     res.json({ messages: rows.map((r) => presentMessage(r, versions)) });
   });
 
