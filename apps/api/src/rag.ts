@@ -208,6 +208,59 @@ async function retrieveScored(
 }
 
 /**
+ * Rough token count for `chars` characters of text. About 3 characters per token over-counts
+ * English (nearer 4) so the budget also holds for scripts that take more tokens per character.
+ */
+export const estimateTokens = (chars: number) => Math.ceil(chars / 3);
+
+/**
+ * Every current passage of the documents in scope (all of the user's documents when no
+ * scope is given), when together they fit in `maxTokens`; otherwise undefined and the
+ * caller uses retrieval. Documents that retrieval ranked come first, in its order, so the
+ * most relevant text sits at the start of the prompt; passages keep their order in each
+ * document. Scoped by user_id like every other read.
+ */
+export function wholeDocumentChunks(
+  db: DB,
+  userId: string,
+  documentIds: string[] | undefined,
+  maxTokens: number,
+  rankedDocumentIds: string[] = [],
+): RetrievedChunk[] | undefined {
+  const scoped = documentIds && documentIds.length > 0;
+  const filter = scoped ? ` AND c.document_id IN (${documentIds.map(() => "?").join(",")})` : "";
+  const params = scoped ? documentIds : [];
+  const size = queryAll(
+    db,
+    z.object({ chars: z.number(), n: z.number() }),
+    `SELECT COALESCE(SUM(length(c.text)), 0) AS chars, count(*) AS n
+     FROM chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND d.user_id = ? AND c.version = d.current_version${filter}`,
+    userId,
+    userId,
+    ...params,
+  )[0];
+  if (!size || size.n === 0 || estimateTokens(size.chars) > maxTokens) return undefined;
+  const rows = queryAll(
+    db,
+    retrievedChunkSchema,
+    `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
+            c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
+     FROM chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND d.user_id = ? AND c.version = d.current_version${filter}
+     ORDER BY d.name, c.ordinal`,
+    userId,
+    userId,
+    ...params,
+  );
+  const rank = new Map<string, number>();
+  for (const id of rankedDocumentIds) if (!rank.has(id)) rank.set(id, rank.size);
+  const position = (id: string) => rank.get(id) ?? Number.MAX_SAFE_INTEGER;
+  // Array.prototype.sort is stable, so passages keep their document order within each document.
+  return rows.sort((a, b) => position(a.documentId) - position(b.documentId));
+}
+
+/**
  * Whether the passages found are about the question at all. Search returns its
  * best matches even when they share one common word with the question, so
  * "who won the 2022 world cup?" can retrieve a contract that mentions "world".
@@ -366,20 +419,29 @@ export async function answerQuestion(
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
+  // Whole-document mode: when everything in scope fits the budget, the model reads all of
+  // it instead of the top matches, so retrieval can't miss the passage that answers. Each
+  // passage still goes in its own labelled <source>, so quotes are checked the same way.
+  const opts = optionsOf(deps);
+  const whole = opts.wholeDocument
+    ? wholeDocumentChunks(deps.db, userId, documentIds, opts.wholeDocumentMaxTokens, chunks.map((c) => c.documentId))
+    : undefined;
+  const sent = whole ?? chunks;
+
   // Gate 2: search always returns its best matches, so check they are about the
   // question before paying for a model call. A follow-up made only of words like
   // "and why?" is judged together with the previous question.
   const relevance = deps.relevance ?? DEFAULT_RELEVANCE;
   const ownTerms = termCoverage(deps.db, userId, question, []).terms;
   const relevant =
-    isRelevant(deps.db, userId, question, chunks, vectorScores, relevance) ||
-    (followUp && ownTerms === 0 && isRelevant(deps.db, userId, `${question}\n${lastUser}`, chunks, vectorScores, relevance));
+    isRelevant(deps.db, userId, question, sent, vectorScores, relevance) ||
+    (followUp && ownTerms === 0 && isRelevant(deps.db, userId, `${question}\n${lastUser}`, sent, vectorScores, relevance));
   if (!relevant) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
   if (!deps.model) return { status: "no_model", content: MESSAGES.noModel, sources: related(chunks, 3) };
 
   const labelled = new Map<string, RetrievedChunk>();
-  const sources: SourceForModel[] = chunks.map((c, i) => {
+  const sources: SourceForModel[] = sent.map((c, i) => {
     const label = `S${i + 1}`;
     labelled.set(label, c);
     const source: SourceForModel = { label, documentName: c.documentName, version: c.version, pages: pagesLabel(c), text: c.text };

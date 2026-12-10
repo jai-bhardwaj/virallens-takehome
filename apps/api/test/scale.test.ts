@@ -22,8 +22,8 @@ const HANDBOOK_PARAGRAPH =
  * budget), 11 short store notes that mention refunds once, and one long handbook
  * whose every passage is about the refund window. A second user has 3 documents.
  */
-async function seed(model?: FakeModel, embedder: Embedder = new HashEmbedder()) {
-  const { app, db } = makeApp(model, embedder);
+async function seed(model?: FakeModel, embedder: Embedder = new HashEmbedder(), env: Record<string, string> = {}) {
+  const { app, db } = makeApp(model, embedder, env);
   const alice = await signUp(app, "alice@example.com");
   const bob = await signUp(app, "bob@example.com");
   const aliceId: string = (await alice.get("/api/auth/me")).body.user.id;
@@ -60,9 +60,13 @@ const chunkRows = (db: DB) =>
 const count = (db: DB, sql: string, ...params: string[]) => (db.prepare(sql).get(...params) as { n: number }).n;
 
 describe("a user with 100 documents", () => {
+  // Retrieval is what these tests measure, so whole-document mode (which would send all
+  // 100 small documents at once) is off; it has its own tests below.
+  const RETRIEVAL_ONLY = { WHOLE_DOCUMENT_MODE: "off" };
+
   it("finds the one document that answers the question and cites it by id and name", async () => {
     const model = new FakeModel(quoteFirstMatch("Kestrel project budget is INR 9,40,000", "The Kestrel budget is INR 9,40,000."));
-    const { alice, ids } = await seed(model);
+    const { alice, ids } = await seed(model, undefined, RETRIEVAL_ONLY);
     expect((await alice.get("/api/documents")).body.documents).toHaveLength(100);
 
     const answer = (await alice.post("/api/chat").send({ question: "What is the Kestrel project budget?" })).body.messages[1];
@@ -103,7 +107,7 @@ describe("a user with 100 documents", () => {
 
   it("stays inside the documents the question is scoped to", async () => {
     const model = new FakeModel(() => ({ status: "not_found", answer: "", citations: [] }));
-    const { alice, aliceId, deps, ids } = await seed(model);
+    const { alice, aliceId, deps, ids } = await seed(model, undefined, RETRIEVAL_ONLY);
     const scope = ["store-001.txt", "store-002.txt", "project-007.txt"].map((n) => ids.get(n)!);
 
     const picked = await retrieve(deps, aliceId, "refund window budget", scope);

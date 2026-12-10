@@ -46,6 +46,12 @@ export interface RagOptions {
   rerankCandidates: number;
   /** The reranker's time budget; past it the fused order is used. */
   rerankTimeoutMs: number;
+  /**
+   * WHOLE_DOCUMENT_MODE (on by default): when every document in scope fits in
+   * wholeDocumentMaxTokens, send all of their passages instead of the top matches.
+   */
+  wholeDocument: boolean;
+  wholeDocumentMaxTokens: number;
 }
 
 export type CreditPeriod = "day" | "month";
@@ -144,6 +150,8 @@ export function loadRagOptions(env: NodeJS.ProcessEnv = process.env): RagOptions
     rerankModel: env.VOYAGE_RERANK_MODEL || "rerank-2.5",
     rerankCandidates: Math.floor(num(env.RERANK_CANDIDATES, 30)),
     rerankTimeoutMs: Math.floor(num(env.RERANK_TIMEOUT_MS, 4000)),
+    wholeDocument: flag(env.WHOLE_DOCUMENT_MODE, true),
+    wholeDocumentMaxTokens: Math.floor(num(env.WHOLE_DOCUMENT_MAX_TOKENS, 30_000)),
   };
 }
 
@@ -165,11 +173,15 @@ export function loadCreditSettings(env: NodeJS.ProcessEnv = process.env, limits 
   // By default a reservation covers the largest call the app can make: a full answer
   // budget (MAX_ANSWER_TOKENS, thinking included) plus a generous allowance for the prompt.
   const worstCase = (promptTokens: number) => Math.ceil((limits.maxAnswerTokens + promptTokens) / tokensPerCredit);
+  // Whole-document mode can send up to WHOLE_DOCUMENT_MAX_TOKENS of passages, plus the
+  // instructions and recent turns, so the hold for a question has to cover that prompt.
+  const rag = loadRagOptions(env);
+  const questionPrompt = rag.wholeDocument ? Math.max(12_000, rag.wholeDocumentMaxTokens + 4_000) : 12_000;
   return {
     perPeriod: Math.floor(num(env.CREDITS_PER_PERIOD, 2000)),
     period: env.CREDITS_PERIOD === "day" ? "day" : "month",
     tokensPerCredit,
-    reservePerQuestion: Math.ceil(num(env.CREDITS_RESERVED_PER_QUESTION, worstCase(12_000))),
+    reservePerQuestion: Math.ceil(num(env.CREDITS_RESERVED_PER_QUESTION, worstCase(questionPrompt))),
     reservePerSummary: Math.ceil(num(env.CREDITS_RESERVED_PER_SUMMARY, worstCase(8_000))),
     unlimitedEmails: new Set(
       (env.UNLIMITED_CREDIT_EMAILS ?? "")
