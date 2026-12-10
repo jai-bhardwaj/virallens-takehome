@@ -7,11 +7,11 @@ import { AnswerText } from "./AnswerText";
 
 const isPaged = (name: string) => name.toLowerCase().endsWith(".pdf");
 
-function SourceCard({ source, highlighted }: { source: Source; highlighted: boolean }) {
+function SourceCard({ source, highlighted, domId }: { source: Source; highlighted: boolean; domId?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <li
-      id={`src-${source.n}`}
+      id={domId}
       className={`rounded-lg border p-3 text-xs transition ${
         highlighted ? "border-indigo-400 bg-indigo-50" : "border-slate-200 bg-white"
       }`}
@@ -90,9 +90,7 @@ export function MessageView({ message }: { message: Message }) {
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sources</p>
           <ol className="space-y-2">
             {cited.map((s) => (
-              <div key={s.n} id={`${message.id}-src-${s.n}`}>
-                <SourceCard source={s} highlighted={highlight === s.n} />
-              </div>
+              <SourceCard key={s.n} domId={`${message.id}-src-${s.n}`} source={s} highlighted={highlight === s.n} />
             ))}
           </ol>
         </div>
