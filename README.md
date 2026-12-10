@@ -16,7 +16,7 @@ npm install && npm start    # builds both apps, then serves http://localhost:300
 That's the one command. `npm install` also installs the two apps; `npm start` builds them and runs the API on port 4000 and the web app on port 3000. Open http://localhost:3000, create an account and upload a file.
 
 - **Development:** `npm run dev` (hot reload for both apps).
-- **Tests:** `npm test` (26 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape).
+- **Tests:** `npm test` (31 tests: auth, privacy between users, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
 
@@ -95,7 +95,9 @@ file ─► check type by bytes, not name               question ─► keyword 
 3. **Prompt injection from documents.** The model is told to treat passages as data, passages are escaped, and obvious injections are flagged, but no defence here is complete. The quote check limits the damage: injected text can only surface as a quote that really is in the user's own document.
 4. **Data handling with a model provider.** Passages are sent to Anthropic (and to Voyage if enabled). For contracts and policies, customers will ask about retention and data residency; this needs a clear policy and possibly a zero-retention agreement before real customer data goes in.
 5. **Scale and abuse.** In-memory rate limits and a single SQLite file are right for a first version and wrong for many concurrent users. Large uploads are processed synchronously.
-6. **Over-trust.** Even with citations, users may read the summary sentence and skip the quote. The UI puts quotes directly under each answer for that reason.
+6. **Verification is per citation, not per sentence.** Each [n] is backed by a real quote, but a sentence the model writes without a marker isn't checked, and a quote proves the words exist, not that they support the claim. The prompt requires a marker on every factual sentence; a stricter version would drop unmarked sentences.
+7. **Parsing hostile files.** PDF parsing runs in the API process without a time limit, so a deliberately pathological PDF could tie up the server. Parsing in a worker with a timeout is the fix.
+8. **Over-trust.** Even with citations, users may read the summary sentence and skip the quote. The UI puts quotes directly under each answer for that reason.
 
 ## Project layout
 

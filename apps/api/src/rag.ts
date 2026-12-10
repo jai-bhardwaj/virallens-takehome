@@ -1,6 +1,6 @@
 import type { DB } from "./db.js";
 import type { Embedder } from "./embeddings.js";
-import { ModelRefusedError, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
+import { ModelOutputError, ModelRefusedError, parseModelAnswer, type AnswerModel, type ModelAnswer, type SourceForModel, type Turn } from "./model.js";
 import { fuse, keywordSearch, vectorSearch, type Hit } from "./search.js";
 
 export const TOP_K = 8;
@@ -198,10 +198,14 @@ export async function answerQuestion(
 
   let modelAnswer: ModelAnswer;
   try {
-    modelAnswer = await deps.model.answer({ question, history, sources });
+    modelAnswer = parseModelAnswer(await deps.model.answer({ question, history, sources }));
   } catch (err) {
     if (err instanceof ModelRefusedError) {
       return { status: "unverified", content: MESSAGES.refused, sources: related(chunks, 3) };
+    }
+    if (err instanceof ModelOutputError) {
+      console.warn(err.message);
+      return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3) };
     }
     throw err;
   }

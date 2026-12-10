@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ClaudeModel, ModelRefusedError } from "../src/model.js";
+import { ClaudeModel, ModelOutputError, ModelRefusedError } from "../src/model.js";
 
 // A local stand-in for the Messages API: records what the app sends and
 // replies with a canned response, so the request shape and the response
@@ -66,5 +66,14 @@ describe("Claude request contract", () => {
     await expect(
       model.answer({ question: "q", history: [], sources: [{ label: "S1", documentName: "d", version: 1, pages: "1", text: "t" }] }),
     ).rejects.toBeInstanceOf(ModelRefusedError);
+  });
+
+  it("turns a cut-off or malformed reply into ModelOutputError", async () => {
+    const model = new ClaudeModel("test-key", "claude-opus-5-5", "medium", baseURL);
+    const input = { question: "q", history: [], sources: [{ label: "S1", documentName: "d", version: 1, pages: "1", text: "t" }] };
+    reply = message([{ type: "text", text: '{"status":"answered","answer":"Thirty' }], "max_tokens");
+    await expect(model.answer(input)).rejects.toBeInstanceOf(ModelOutputError);
+    reply = message([{ type: "text", text: JSON.stringify({ status: "maybe", answer: "x", citations: [] }) }]);
+    await expect(model.answer(input)).rejects.toBeInstanceOf(ModelOutputError);
   });
 });

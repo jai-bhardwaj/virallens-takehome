@@ -2,6 +2,7 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { openDb } from "../src/db.js";
+import type { Embedder } from "../src/embeddings.js";
 import type { AnswerModel, ModelAnswer, SourceForModel } from "../src/model.js";
 
 export type Answerer = (input: { question: string; sources: SourceForModel[] }) => ModelAnswer;
@@ -28,10 +29,19 @@ export const quoteFirstMatch =
     return { status: "answered", answer: `${answer} [${hit.label}]`, citations: [{ source: hit.label, quote: phrase }] };
   };
 
-export function makeApp(model?: AnswerModel) {
+/** Embeds every text as the same vector after a delay, to widen race windows in tests. */
+export class SlowEmbedder implements Embedder {
+  constructor(private ms = 50) {}
+  async embed(texts: string[]) {
+    await new Promise((r) => setTimeout(r, this.ms));
+    return texts.map(() => Float32Array.from([1, 0, 0]));
+  }
+}
+
+export function makeApp(model?: AnswerModel, embedder?: Embedder) {
   const db = openDb(":memory:");
   const config = { ...loadConfig({}), dataDir: ":memory:" };
-  const app = createApp({ db, config, model });
+  const app = createApp({ db, config, model, embedder });
   return { app, db };
 }
 

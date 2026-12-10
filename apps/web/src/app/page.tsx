@@ -48,10 +48,14 @@ export default function Home() {
     })();
   }, [router, loadDocuments, loadMessages]);
 
-  // Summaries are written in the background after upload; refresh once shortly after.
+  // Overviews are written in the background after upload; check back a few times.
+  const summaryPolls = useRef(0);
   useEffect(() => {
-    if (!features?.answers || !documents.some((d) => !d.summary)) return;
-    const t = setTimeout(() => void loadDocuments().catch(() => {}), 8000);
+    if (!features?.answers || !documents.some((d) => !d.summary) || summaryPolls.current >= 6) return;
+    const t = setTimeout(() => {
+      summaryPolls.current += 1;
+      void loadDocuments().catch(() => {});
+    }, 5000);
     return () => clearTimeout(t);
   }, [documents, features, loadDocuments]);
 
@@ -135,7 +139,10 @@ export default function Home() {
                 return next;
               })
             }
-            onChanged={() => void loadDocuments()}
+            onChanged={() => {
+              summaryPolls.current = 0;
+              void loadDocuments();
+            }}
             onDeleted={() => void Promise.all([loadDocuments(), loadMessages()])}
           />
         </div>

@@ -62,7 +62,17 @@ export function createApp(deps: AppDeps) {
     const body = credentials.parse(req.body);
     const exists = db.prepare("SELECT 1 FROM users WHERE email = ?").get(body.email);
     if (exists) throw new HttpError(409, "An account with this email already exists. Sign in instead.");
-    const userId = insertUser(db, body.email, await hashPassword(body.password));
+    const passwordHash = await hashPassword(body.password);
+    let userId: string;
+    try {
+      userId = insertUser(db, body.email, passwordHash);
+    } catch (err) {
+      // Another sign-up with the same email won the race while we were hashing.
+      if (/UNIQUE constraint failed: users\.email/.test((err as Error).message)) {
+        throw new HttpError(409, "An account with this email already exists. Sign in instead.");
+      }
+      throw err;
+    }
     setSessionCookie(res, createSession(db, userId, config.sessionDays), config);
     res.status(201).json({ user: { id: userId, email: body.email } });
   });

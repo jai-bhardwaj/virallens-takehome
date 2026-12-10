@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 import type { Effort } from "./config.js";
 
 export interface SourceForModel {
@@ -22,6 +23,24 @@ export interface ModelAnswer {
 
 export class ModelRefusedError extends Error {
   override name = "ModelRefusedError";
+}
+
+/** The model's reply was cut off or didn't match the answer schema. */
+export class ModelOutputError extends Error {
+  override name = "ModelOutputError";
+}
+
+export const modelAnswerSchema = z.object({
+  status: z.enum(["answered", "partial", "not_found"]),
+  answer: z.string(),
+  citations: z.array(z.object({ source: z.string(), quote: z.string() })),
+});
+
+/** Never trust the shape of model output: validate before anything downstream reads it. */
+export function parseModelAnswer(raw: unknown): ModelAnswer {
+  const parsed = modelAnswerSchema.safeParse(raw);
+  if (!parsed.success) throw new ModelOutputError("The model's answer didn't match the expected format.");
+  return parsed.data;
 }
 
 export interface AnswerModel {
@@ -99,6 +118,7 @@ export class ClaudeModel implements AnswerModel {
       messages: [{ role: "user", content: user }],
     });
     if (response.stop_reason === "refusal") throw new ModelRefusedError("The model declined this request.");
+    if (response.stop_reason === "max_tokens") throw new ModelOutputError("The model's answer was cut off.");
     return response.content
       .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
       .map((b) => b.text)
@@ -107,12 +127,13 @@ export class ClaudeModel implements AnswerModel {
 
   async answer(input: { question: string; history: Turn[]; sources: SourceForModel[] }): Promise<ModelAnswer> {
     const text = await this.call(ANSWER_SYSTEM_PROMPT, buildAnswerPrompt(input), ANSWER_SCHEMA);
-    const parsed = JSON.parse(text) as ModelAnswer;
-    return {
-      status: parsed.status,
-      answer: String(parsed.answer ?? ""),
-      citations: Array.isArray(parsed.citations) ? parsed.citations : [],
-    };
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new ModelOutputError("The model's answer wasn't valid JSON.");
+    }
+    return parseModelAnswer(json);
   }
 
   async summarize(input: { documentName: string; text: string }): Promise<string> {

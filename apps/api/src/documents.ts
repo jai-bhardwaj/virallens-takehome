@@ -54,25 +54,27 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
   const extraction = await extractText(filename, file.buffer);
   const hash = sha256(file.buffer);
 
-  let existing: DocRow | undefined;
-  if (targetDocumentId) {
-    existing = db
-      .prepare("SELECT id, name, current_version FROM documents WHERE id = ? AND user_id = ?")
-      .get(targetDocumentId, userId) as DocRow | undefined;
-    if (!existing) throw new HttpError(404, "Document not found.");
-  } else {
-    existing = db
-      .prepare("SELECT id, name, current_version FROM documents WHERE user_id = ? AND name_key = ?")
-      .get(userId, nameKey(filename)) as DocRow | undefined;
-  }
-  if (existing) {
+  // Early checks give fast, friendly errors. They are repeated inside the write
+  // transaction below, because other requests can change things while this one
+  // awaits extraction and embeddings.
+  const findTarget = (): DocRow | undefined =>
+    (targetDocumentId
+      ? db.prepare("SELECT id, name, current_version FROM documents WHERE id = ? AND user_id = ?").get(targetDocumentId, userId)
+      : db.prepare("SELECT id, name, current_version FROM documents WHERE user_id = ? AND name_key = ?").get(userId, nameKey(filename))) as
+      | DocRow
+      | undefined;
+  const assertNotDuplicate = (doc: DocRow | undefined) => {
+    if (!doc) return;
     const current = db
       .prepare("SELECT sha256 FROM document_versions WHERE document_id = ? AND version = ?")
-      .get(existing.id, existing.current_version) as { sha256: string } | undefined;
+      .get(doc.id, doc.current_version) as { sha256: string } | undefined;
     if (current?.sha256 === hash) {
-      throw new HttpError(409, `This exact file is already the current version of "${existing.name}".`);
+      throw new HttpError(409, `This exact file is already the current version of "${doc.name}".`);
     }
-  }
+  };
+  const early = findTarget();
+  if (targetDocumentId && !early) throw new HttpError(404, "Document not found.");
+  assertNotDuplicate(early);
 
   const chunks = chunkPages(extraction.pages);
   if (chunks.length === 0) throw new HttpError(422, "No text could be found in this file.");
@@ -98,6 +100,9 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
 
   const ts = now();
   const result = tx(db, () => {
+    const existing = findTarget();
+    if (targetDocumentId && !existing) throw new HttpError(404, "This document was deleted while the new version was uploading.");
+    assertNotDuplicate(existing);
     let documentId: string;
     let version: number;
     if (existing) {
