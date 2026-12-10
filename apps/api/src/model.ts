@@ -82,8 +82,9 @@ export class ClaudeModel implements AnswerModel {
     apiKey: string,
     private model: string,
     private effort: Effort,
+    baseURL?: string,
   ) {
-    this.client = new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000 });
+    this.client = new Anthropic({ apiKey, baseURL, maxRetries: 2, timeout: 120_000 });
   }
 
   private async call(system: string, user: string, schema?: Record<string, unknown>) {
