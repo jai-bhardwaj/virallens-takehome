@@ -11,6 +11,7 @@ import {
   ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer,
   type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
 } from "./model.js";
+import { citedSentences, keepCitedSentences, removeSentences } from "./sentences.js";
 import { fuse, keywordSearch, phraseInDocuments, termCoverage, vectorSearch, type Hit } from "./search.js";
 
 /** Most passages sent to the model for one question. */
@@ -385,6 +386,13 @@ export const MESSAGES = {
     "Writing an answer took too long, so I stopped. Please try again in a moment, or ask about fewer documents. The closest passages are below.",
 };
 
+/** Adds two token counts; undefined when neither call reported one. */
+export function addUsage(a?: TokenUsage, b?: TokenUsage): TokenUsage | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return { inputTokens: a.inputTokens + b.inputTokens, outputTokens: a.outputTokens + b.outputTokens };
+}
+
 export async function answerQuestion(
   deps: RagDeps,
   userId: string,
@@ -481,5 +489,36 @@ export async function answerQuestion(
   if (!verified.verified || !verified.content) {
     return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
   }
-  return { status: modelAnswer.status, content: verified.content, sources: verified.sources, usage };
+  let content = verified.content;
+
+  // Sentence check: a real quote doesn't prove the sentences around it. Every sentence
+  // shown must carry a verified citation; the rest are dropped. Nothing cited left, no answer.
+  if (opts.sentenceCheck) {
+    const checked = keepCitedSentences(content);
+    if (!checked.content) return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
+    content = checked.content;
+  }
+
+  // Optional (SUPPORT_CHECK=model): a small model checks that each sentence's own quotes
+  // state what it says, and unsupported sentences are dropped too. If the check fails,
+  // the quote-checked answer stands.
+  if (opts.supportCheck && deps.model.checkSupport) {
+    const claims = citedSentences(content).map((c) => ({
+      sentence: c.sentence,
+      quotes: c.markers.flatMap((n) => verified.sources[n - 1]?.quotes ?? []),
+    }));
+    try {
+      const judged = await deps.model.checkSupport(claims);
+      usage = addUsage(usage, judged.usage);
+      const unsupported = new Set(claims.filter((_, i) => judged.supported[i] === false).map((c) => c.sentence));
+      if (unsupported.size > 0) {
+        content = removeSentences(content, unsupported);
+        if (!/\[\d+\]/.test(content)) return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
+      }
+    } catch (err) {
+      logWarn("Support check failed; keeping the quote-checked answer", err);
+      usage = addUsage(usage, (err as { usage?: TokenUsage }).usage);
+    }
+  }
+  return { status: modelAnswer.status, content, sources: verified.sources, usage };
 }

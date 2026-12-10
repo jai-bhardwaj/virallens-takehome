@@ -58,6 +58,7 @@ if (config.anthropicApiKey) {
     model: new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
       timeoutMs: config.limits.modelTimeoutSeconds * 1000,
       maxTokens: config.limits.maxAnswerTokens,
+      smallModel: config.anthropicSmallModel,
     }),
   });
 }

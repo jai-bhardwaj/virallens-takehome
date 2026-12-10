@@ -41,6 +41,7 @@ const config = { ...loadConfig(), dataDir: path.join("/tmp", "ask-your-docs") };
 const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
       timeoutMs: config.limits.modelTimeoutSeconds * 1000,
       maxTokens: config.limits.maxAnswerTokens,
+      smallModel: config.anthropicSmallModel,
     }) : undefined;
 const embedder = config.voyageApiKey ? new VoyageEmbedder(config.voyageApiKey, config.voyageModel, config.limits.embeddingTimeoutSeconds * 1000) : undefined;
 const reranker = makeReranker(config);

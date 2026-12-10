@@ -31,6 +31,8 @@ export interface Config {
   anthropicApiKey?: string;
   anthropicModel: string;
   anthropicEffort: Effort;
+  /** The cheaper model for optional checks (support check, follow-up rewrite). */
+  anthropicSmallModel: string;
   voyageApiKey?: string;
   voyageModel: string;
   /** Answer-quality switches (see "Answer quality" in the README). */
@@ -52,6 +54,10 @@ export interface RagOptions {
    */
   wholeDocument: boolean;
   wholeDocumentMaxTokens: number;
+  /** SENTENCE_CHECK (on by default): drop answer sentences that carry no verified citation. */
+  sentenceCheck: boolean;
+  /** SUPPORT_CHECK=model (off by default): a small Claude call checks each cited sentence against its quotes. */
+  supportCheck: boolean;
 }
 
 export type CreditPeriod = "day" | "month";
@@ -152,6 +158,8 @@ export function loadRagOptions(env: NodeJS.ProcessEnv = process.env): RagOptions
     rerankTimeoutMs: Math.floor(num(env.RERANK_TIMEOUT_MS, 4000)),
     wholeDocument: flag(env.WHOLE_DOCUMENT_MODE, true),
     wholeDocumentMaxTokens: Math.floor(num(env.WHOLE_DOCUMENT_MAX_TOKENS, 30_000)),
+    sentenceCheck: flag(env.SENTENCE_CHECK, true),
+    supportCheck: (env.SUPPORT_CHECK ?? "").trim().toLowerCase() === "model",
   };
 }
 
@@ -222,6 +230,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
     anthropicModel: env.ANTHROPIC_MODEL || "claude-opus-5-5",
+    anthropicSmallModel: env.ANTHROPIC_SMALL_MODEL || "claude-haiku-5-5",
     anthropicEffort: ["low", "medium", "high", "xhigh", "max"].includes(effort) ? effort : "medium",
     voyageApiKey: env.VOYAGE_API_KEY || undefined,
     voyageModel: env.VOYAGE_MODEL || "voyage-3.5",
