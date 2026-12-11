@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layout check · Sourced</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 20px; font: 13px/1.45 system-ui, sans-serif; color: #1D1C1A; background: #F4F2EE; }
+  h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  #summary { margin: 0 0 16px; color: #4A4743; }
+  .row { margin: 0 0 22px; }
+  .row h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .cells { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; padding-bottom: 6px; }
+  .cell { flex: none; }
+  .cap { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; margin: 0 0 4px; }
+  .ok { color: #17695A; font-weight: 600; }
+  .bad { color: #B42318; font-weight: 600; }
+  .wait { color: #6E6A64; }
+  .frame { overflow: hidden; border: 1px solid #D9D5CD; border-radius: 6px; background: #fff; }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .issues { margin: 4px 0 0; padding: 0; list-style: none; font-size: 11px; color: #B42318; max-width: 220px; }
+</style>
+</head>
+<body>
+<h1>Layout check</h1>
+<p id="summary">Running…</p>
+<div id="grid"></div>
+<script>
+/*
+ * Renders each screen at each width in a same-origin iframe and checks, inside the frame:
+ *  1. no sideways scroll (the page is never wider than the window);
+ *  2. no two visible pieces of text or controls overlap, unless one is inside the other;
+ *  3. where a sheet, popover or panel is open, nothing outside it paints on top of it.
+ * Usage: /layout-check.html?src=/states?s={key}&keys=empty-new,answer&w=360,390,...
+ * The result is also kept in window.layoutCheck for scripts.
+ */
+const params = new URLSearchParams(location.search);
+const SRC = params.get("src") || "/states?s={key}&frame=1";
+const KEYS = (params.get("keys") || "layout").split(",").filter(Boolean);
+const WIDTHS = (params.get("w") || "360,390,430,544,600,768,900,1024,1280,1440").split(",").map(Number);
+const HEIGHT = Number(params.get("h") || 800);
+const SETTLE = Number(params.get("settle") || 1600);
+const SCALE = Number(params.get("scale") || 0.22);
+
+const results = [];
+window.layoutCheck = { done: false, results };
+
+function visible(el, win) {
+  for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+    if (n.inert || n.getAttribute("aria-hidden") === "true") return false;
+    const cs = win.getComputedStyle(n);
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.05) return false;
+  }
+  return true;
+}
+
+// Text and controls a person reads or presses: the leaves that must never collide.
+const LEAF = "button, a, input, textarea, select, label, [role=tab], [role=menuitem], h1, h2, h3, p, li, mark, strong, img, svg";
+
+function leaves(doc, win) {
+  const out = [];
+  for (const el of doc.querySelectorAll(LEAF)) {
+    if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    if (r.right <= 0 || r.bottom <= 0 || r.left >= win.innerWidth || r.top >= win.innerHeight) continue;
+    if (!visible(el, win)) continue;
+    // Clipped away by a scroll box above it?
+    let clipped = false;
+    for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
+      const cs = win.getComputedStyle(p);
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+        const pr = p.getBoundingClientRect();
+        if (r.bottom <= pr.top + 1 || r.top >= pr.bottom - 1 || r.right <= pr.left + 1 || r.left >= pr.right - 1) { clipped = true; break; }
+      }
+    }
+    if (!clipped) out.push({ el, r });
+  }
+  return out;
+}
+
+// Open layers: anything a person sees on top of the page.
+const LAYER = '[role=dialog], .pop.on, .sv.open, .exp.on, .ov.on, [data-layer="open"]';
+
+function describe(el) {
+  const t = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ");
+  return `${el.tagName.toLowerCase()} "${t.slice(0, 28)}"`;
+}
+
+function check(doc, win) {
+  const issues = [];
+  const de = doc.documentElement;
+  const overflow = Math.max(de.scrollWidth, doc.body ? doc.body.scrollWidth : 0) - win.innerWidth;
+  if (overflow > 1) issues.push(`scrolls sideways by ${Math.round(overflow)} px`);
+
+  const layers = [...doc.querySelectorAll(LAYER)].filter((l) => visible(l, win)).filter((l) => {
+    const r = l.getBoundingClientRect();
+    return r.width > 20 && r.height > 20 && r.right > 0 && r.left < win.innerWidth;
+  });
+  const topLayer = layers.length ? layers[layers.length - 1] : null;
+  const all = leaves(doc, win);
+  const layerOf = (el) => layers.find((l) => l.contains(el)) || null;
+
+  // 2. Overlaps between leaves in the same layer (or both on the page).
+  const seen = new Set();
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (layerOf(a.el) !== layerOf(b.el)) continue;
+      // Page content under an open layer is covered on purpose.
+      if (!layerOf(a.el) && topLayer) {
+        const lr = topLayer.getBoundingClientRect();
+        const cx = (Math.max(a.r.left, b.r.left) + Math.min(a.r.right, b.r.right)) / 2;
+        const cy = (Math.max(a.r.top, b.r.top) + Math.min(a.r.bottom, b.r.bottom)) / 2;
+        if (cx >= lr.left && cx <= lr.right && cy >= lr.top && cy <= lr.bottom) continue;
+      }
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w > 3 && h > 3) {
+        // Ignore a leaf that sits fully behind an opaque sibling the browser paints on top.
+        const cx = Math.max(a.r.left, b.r.left) + w / 2, cy = Math.max(a.r.top, b.r.top) + h / 2;
+        const top = doc.elementFromPoint(cx, cy);
+        if (top && !a.el.contains(top) && !b.el.contains(top) && !top.contains(a.el) && !top.contains(b.el)) continue;
+        const key = describe(a.el) + " × " + describe(b.el);
+        if (!seen.has(key)) { seen.add(key); issues.push(`overlap: ${key}`); }
+      }
+    }
+  }
+
+  // 3. Nothing from the page paints over an open layer.
+  for (const layer of layers) {
+    const lr = layer.getBoundingClientRect();
+    const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => lr.left + lr.width * f);
+    const ys = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => lr.top + lr.height * f);
+    for (const x of xs) for (const y of ys) {
+      if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) continue;
+      const top = doc.elementFromPoint(x, y);
+      if (top && !layer.contains(top) && !layers.some((l) => l !== layer && l.contains(top) && layers.indexOf(l) > layers.indexOf(layer))) {
+        const key = `shows through ${describe(layer)}: ${describe(top)}`;
+        if (!seen.has(key)) { seen.add(key); issues.push(key); }
+      }
+    }
+  }
+  return issues.slice(0, 12);
+}
+
+function load(key, width) {
+  return new Promise((resolve) => {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    cap.innerHTML = `<span>${width} px</span><span class="wait">…</span>`;
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = Math.round(width * SCALE) + "px";
+    frame.style.height = Math.round(HEIGHT * SCALE) + "px";
+    const iframe = document.createElement("iframe");
+    iframe.width = width;
+    iframe.height = HEIGHT;
+    iframe.style.transform = `scale(${SCALE})`;
+    iframe.src = SRC.replace("{key}", encodeURIComponent(key));
+    frame.appendChild(iframe);
+    const list = document.createElement("ul");
+    list.className = "issues";
+    cell.append(cap, frame, list);
+    document.getElementById("row-" + key).querySelector(".cells").appendChild(cell);
+    iframe.addEventListener("load", () => {
+      setTimeout(() => {
+        let issues;
+        try { issues = check(iframe.contentDocument, iframe.contentWindow); }
+        catch (e) { issues = ["could not read the frame: " + e.message]; }
+        const ok = issues.length === 0;
+        cap.lastChild.className = ok ? "ok" : "bad";
+        cap.lastChild.textContent = ok ? "OK" : `${issues.length} issue${issues.length > 1 ? "s" : ""}`;
+        for (const i of issues) { const li = document.createElement("li"); li.textContent = i; list.appendChild(li); }
+        results.push({ key, width, issues });
+        resolve();
+      }, SETTLE);
+    }, { once: true });
+  });
+}
+
+(async () => {
+  const grid = document.getElementById("grid");
+  for (const key of KEYS) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.id = "row-" + key;
+    row.innerHTML = `<h2></h2><div class="cells"></div>`;
+    row.querySelector("h2").textContent = key;
+    grid.appendChild(row);
+  }
+  // Two at a time keeps the machine responsive.
+  const jobs = KEYS.flatMap((k) => WIDTHS.map((w) => [k, w]));
+  const run = async () => { while (jobs.length) { const [k, w] = jobs.shift(); await load(k, w); } };
+  await Promise.all([run(), run()]);
+  const bad = results.filter((r) => r.issues.length);
+  document.getElementById("summary").innerHTML = bad.length
+    ? `<span class="bad">${bad.length} of ${results.length} renders have issues.</span>`
+    : `<span class="ok">All ${results.length} renders pass:</span> no overlaps, nothing showing through, no sideways scroll.`;
+  window.layoutCheck.done = true;
+  document.title = (bad.length ? "FAIL " : "PASS ") + document.title;
+})();
+</script>
+</body>
+</html>
