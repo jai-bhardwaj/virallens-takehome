@@ -33,6 +33,7 @@
   --dur-msg: 250ms;
   --dur-panel: 360ms;
   --dur-settle: 450ms;
+  --dur-side: 280ms;
   --dur-screen: 400ms;
   --move: 1;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -447,7 +448,8 @@ textarea,
   width: 272px;
   flex: none;
   background: var(--side);
-  transition: width var(--dur-settle) var(--spring);
+  /* No spring here: the panel and the chat beside it ease to a stop together, with no overshoot. */
+  transition: width var(--dur-side) var(--ease-ios);
   overflow: hidden;
 }
 .side.shut {
@@ -472,7 +474,7 @@ textarea,
     0 1px 2px var(--a-29-28-26-0p04),
     0 10px 28px -18px var(--a-29-28-26-0p14);
   overflow: hidden;
-  transition: margin-left var(--dur-settle) var(--spring);
+  transition: margin-left var(--dur-side) var(--ease-ios);
 }
 .side.shut + .panel {
   margin-left: 10px;

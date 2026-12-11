@@ -15,7 +15,7 @@ Every animation uses the shared tokens in `apps/web/src/app/globals.css` (mirror
 | `--dur-settle` | 450 ms | Spring settles, the sidebar's width |
 | `--ease-out` | cubic-bezier(0.2, 0.8, 0.2, 1) | Fades, rises, anything leaving |
 | `--ease-ios` | cubic-bezier(0.32, 0.72, 0, 1) | Sheets and panels (iOS sheet curve) |
-| `--spring` | linear() spring | Folder expand, the + button, sidebar width |
+| `--spring` | linear() spring | Folder expand, the + button |
 
 ## Interactions
 
@@ -29,7 +29,7 @@ Every animation uses the shared tokens in `apps/web/src/app/globals.css` (mirror
 | Toasts | Rise and fade in at the bottom, fade out | pop / exit | ease-out |
 | Hover notes (hidden-instructions) | Fade in | pop | ease-out |
 | Files panel entrance (new) | Parts come in top to bottom, each sliding 6 px down into place, 30 ms apart; rows past the tenth come in together. Desktop: once after the loader. Phone: each time the Files tab opens | msg | ease-out |
-| Desktop sidebar open / close | Width springs open or shut | settle | spring |
+| Desktop sidebar open / close | Width eases open or shut and the chat moves with it, no overshoot; items stagger in on open, fade out on close | side (280 ms) | ease-ios |
 | Phone Files / Chat tabs | Pages slide across | panel | ease-ios |
 | Folder expand / collapse | Height and fade | settle | spring |
 | File row added / removed | Rises in; slides 12 px left and collapses out | settle / exit | ease-ios / ease-out |

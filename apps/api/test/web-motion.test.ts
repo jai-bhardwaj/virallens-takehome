@@ -27,6 +27,18 @@ describe("motion inside the Files panel and the chat", () => {
     expect(side).not.toMatch(/fontSize: 13, opacity: atLimit/);
   });
 
+  it("opens and closes the panel and the chat beside it with no bounce", () => {
+    // Sujal: "remove the bounce effect from the main chat opening and closing of sidebar".
+    // The width and the chat's margin share one ease-out curve and duration, and neither uses the spring.
+    expect(css).toMatch(/\n\.side \{[^}]*transition: width var\(--dur-side\) var\(--ease-ios\)/);
+    expect(css).toMatch(/\n\.panel \{[^}]*transition: margin-left var\(--dur-side\) var\(--ease-ios\)/);
+    const side = css.slice(css.indexOf("\n.side {"), css.indexOf("}", css.indexOf("\n.side {")));
+    const panel = css.slice(css.indexOf("\n.panel {"), css.indexOf("}", css.indexOf("\n.panel {")));
+    expect(side + panel).not.toMatch(/--spring/);
+    // ease-ios ends at exactly 1 and never passes it.
+    expect(css).toMatch(/--ease-ios: cubic-bezier\(0\.32, 0\.72, 0, 1\)/);
+  });
+
   it("moves far enough to see", () => {
     expect(css).toMatch(/@keyframes stgin \{\s*from \{[^}]*translateY\(calc\(-12px \* var\(--move\)\)\)/);
   });

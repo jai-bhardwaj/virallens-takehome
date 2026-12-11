@@ -20,8 +20,10 @@ export const MOTION = {
   msg: 250,
   /** Sheets, panels and tab pages coming in, and a sheet springing back after a drag. */
   panel: 360,
-  /** Spring settles and the desktop sidebar's width. */
+  /** Spring settles (folders, the + button). */
   settle: 450,
+  /** The desktop Files panel opening or closing, and the chat moving with it: no spring. */
+  side: 280,
   /** A whole screen fading in or out. */
   screen: 400,
 } as const;
