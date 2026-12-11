@@ -16,6 +16,11 @@ describe("answer tables and source chips fit their space", () => {
     expect(answer).toMatch(/\.length <= 16 \? "nw"/);
   });
 
+  it("wraps a cell only between words, never inside a code like SDE-1", () => {
+    expect(answer).toMatch(/const keepHyphens = \(t: string\) => t\.replace\(\/\(\\w\)-\(\?=\\w\)\/g, "\$1\\u2011"\)/);
+    expect(answer).toMatch(/text=\{numeric\[c\] \? r\[c\] \?\? "" : keepHyphens\(r\[c\] \?\? ""\)\}/);
+  });
+
   it("puts the file name in its own span that ends in an ellipsis, and keeps the page visible", () => {
     expect(message).toMatch(/className="srcname"/);
     const css = readFileSync(new URL("../../web/src/app/globals.css", import.meta.url), "utf8");

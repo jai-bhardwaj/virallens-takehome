@@ -329,6 +329,8 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
         const vals = b.rows.map((r) => r[c] ?? "").filter((v) => v && !/^not stated$/i.test(v));
         return vals.length > 0 && vals.every((v) => NUMERIC.test(v));
       });
+      // A non-breaking hyphen (U+2011) keeps codes like "SDE-1" whole, so a cell wraps only between words.
+      const keepHyphens = (t: string) => t.replace(/(\w)-(?=\w)/g, "$1\u2011");
       const align = (c: number): Align => b.align[c] && b.align[c] !== "left" ? b.align[c] : numeric[c] ? "right" : "left";
       return (
         <div className="md-table" role="region" aria-label="Table" tabIndex={0}>
@@ -349,7 +351,7 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
                 <tr key={ri}>
                   {Array.from({ length: cols }, (_, c) => (
                     <td key={c} style={{ textAlign: align(c) }} className={numeric[c] ? "num" : (r[c] ?? "").length <= 16 ? "nw" : undefined}>
-                      <Inline text={r[c] ?? ""} open={open} onCite={onCite} />
+                      <Inline text={numeric[c] ? r[c] ?? "" : keepHyphens(r[c] ?? "")} open={open} onCite={onCite} />
                     </td>
                   ))}
                 </tr>
