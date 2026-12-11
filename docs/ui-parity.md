@@ -1,0 +1,212 @@
+# UI parity with the approved prototype
+
+The source of truth is the approved clickable prototype, `Prototype.dc.html` (outside this repo). This page checks the
+real app against it screen by screen. A box is ticked only when the real markup, inline styles, CSS, icons
+and copy were compared with the prototype's and match, apart from the differences written under it.
+
+**How it was checked.** No browser was available while this was written, so every item was compared in code:
+the prototype's `<helmet><style>` block against `apps/web/src/app/globals.css`, each element's inline style
+string against the `sx("…")` strings in the components (copied verbatim where possible), its SVG paths
+against `components/icons.tsx`, and its `renderVals()` copy against the strings in the components. Every
+state below was server-rendered through the real components (`/states?s=…`) without errors, and its text was
+read back. Look at the states in a browser before signing this off; phone states need a window under 768 px.
+
+**Where to look.** `/states` lists every state; `/states?s=<name>` shows one. Names are given in brackets.
+
+## 1. Sign up and sign in
+
+- [x] Two columns: form left (max 360 px), grey demo panel right (`.wide`, hidden under 768 px). [`signup`, `login`]
+- [x] Sourced mark (26 px, three bars, highlighted middle bar) and Instrument Serif wordmark at 24 px.
+- [x] "Create your account" / "Welcome back" at 40 px serif, the sub line, rise delays d1 to d6.
+- [x] 42 px fields and button, radius 10; "Already have an account? Sign in" / "New here? Create an account".
+- [x] Submitting: three pulsing dots and "Creating account" / "Signing in". [`signup-busy`]
+- [x] Answer demo: the prototype's `demoVals(t)` on a 9.5 s loop (question, dots with "Checking every quote
+  against the file", streamed text with caret, pill that turns accent, source that opens, highlight, seal).
+- [x] Reduced motion: a still frame at t = 6000 ms. [`auth-still`]
+- [x] Three points: Cited or nothing, Private, Latest version.
+
+Differences:
+- The password rule is the real one (10 characters, not a common password), shown as helper text under the
+  field; the placeholder says "At least 10 characters" instead of the prototype's 8.
+- The prototype's footnote "Prototype: any email works, nothing is sent." is left out.
+- A server error shows as a small red-tinted box above the button (the prototype has no error state).
+  [`login-error`]
+- On success the screen plays the prototype's `leave` transition before going to the app.
+
+## 2. App shell
+
+- [x] 272 px sidebar on #F4F2EE: mark + wordmark (22 px) + collapse button, New chat, Upload a document,
+  Upload a folder. [`shell`]
+- [x] Folders list: All documents (outline square) and each folder with its colour dot (Legal #6F86A6,
+  Finance #7E9C74, People #C29466) and a mono count; selected row white with a hairline ring; drop target
+  ringed in ink while dragging.
+- [x] Usage meter "N of 100 documents" with mono percentage and a 3 px accent bar.
+- [x] Files header with "Drag to a folder" (desktop) / "Hold to move" (phone); "Files in Legal" in a folder;
+  "· N" past 8 files. [`folder-scope`]
+- [x] Search box "Search N files" past 8 files; "Show N more of M" past 40. [`many-files`]
+- [x] Account row: initial, email, Sign out.
+- [x] Collapse: the sidebar animates to 0 width and the header shows the open button. [`side-collapsed`]
+- [x] Header scope chip "● All documents · N docs ▾" and its "This chat answers from" menu. [`scope-menu-top`]
+- [x] "New chat" button in the header once the chat has messages.
+
+Differences:
+- Folders are the user's own, so the list ends with a muted "+ New folder" row that opens a name field in
+  place (Enter saves, Esc cancels). [`new-folder`] The prototype has three fixed folders.
+- Rename and delete for a folder sit in a ⋯ button shown on the folder being viewed. [`folder-menu`]
+- The folder list scrolls on its own past 38% of the window height, so an account with many folders doesn't
+  push the files off screen. With the prototype's few folders it looks the same.
+- Clicking the email opens a small account menu with Sign out and "Delete account and all data…"
+  (a real feature the prototype doesn't show). [`account-menu`]
+- Dropping files from the desktop onto the sidebar uploads them (outlined in accent while dragging).
+- "Unfiled" is no longer a row; files outside folders are in All documents, as in the prototype.
+
+## 3. File row
+
+- [x] 26×30 type badge (PDF, DOC, TXT, MD, CSV) in Geist Mono 8 px.
+- [x] Name in 13 px/500 with ellipsis; full name in its title ("… · chat with this file"); pressing it asks
+  that file alone. [`file-scope`]
+- [x] Meta line: folder dot and name, "·", then "v2 · 3 pages · 3 KB".
+- [x] "AI instructions ignored" amber line with its explanation as the title.
+- [x] Suggestion: one dashed button "+ File in ● Legal", only a suggestion (the file is not shown as filed
+  until it is pressed); title gives the reason.
+- [x] ⋯ button at 55% opacity, full on row hover or focus; always full on phones.
+- [x] Leaving rows slide out (`.row.leaving`) when deleted.
+
+Difference: the server's other warnings (for example "Semantic search is unavailable for this document")
+use the same amber line.
+
+## 4. File menu, move sheet, delete dialog
+
+- [x] Desktop: a 236 px popover opened beside the ⋯ button (below it when there's no room, above it near the
+  bottom), no dim layer, a transparent click-catcher closes it; Esc and Tab close; arrow keys move; focus
+  starts on the first item and returns to ⋯. [`file-menu`, `file-menu-unfiled`]
+- [x] Title is the file name; items with the prototype's icons: "Chat with this file", "Move to a folder" or
+  "Move to another folder" with the current folder as the hint, "Upload new version" with the next version as
+  the hint, "v1 replaced, text deleted" (information, from v2), a divider, red "Delete…".
+- [x] Phones (≤ 767 px): the same menu as a bottom sheet with a grab handle, 48 px items and Cancel.
+- [x] Move sheet: "Move northwind-msa.pdf", folders with 10 px dots and "Current", Cancel; a bottom sheet on
+  phones; long-press on a row opens it on phones. [`move-sheet`]
+- [x] Delete dialog: "Delete northwind-msa.pdf?", the prototype's sentence, Cancel and red "Delete document".
+  [`delete-dialog`]
+
+Differences:
+- "Upload new version" opens the file picker for every file; the prototype only offered it for its sample.
+  For the sample contract at version 1 there is also "Use the sample revision" (v2), which loads revision 2.
+- "Read the overview" opens the AI-written overview and version list in a dialog. [`overview`] The prototype
+  has no overviews. It is hidden when the server has no AI key and the file has no overview.
+- The move sheet also has "Take out of Legal" (when the file is in a folder) and "New folder…".
+- The dialogs keep focus inside while open, and the rest of the page is inert.
+
+## 5. Upload
+
+- [x] Each file is a row with a 2 px progress bar: "Uploading · 45%", then "Reading and indexing".
+  [`upload-single`, `upload-reading`]
+- [x] A new version shows its progress on the file's own row. [`upload-version`]
+- [x] Failed rows: "Not uploaded", the reason in red, and Remove. [`upload-failed`]
+- [x] Batch panel: "Uploading 60 files", mono "12 of 60", accent bar, "4 at a time · each file is read,
+  indexed and checked" (plus "· N failed"). [`batch-running`]
+- [x] Finished: "58 of 60 ready", "2 failed" (or "All done"), "File 58 by suggestion" and "Done".
+  [`batch-done`]
+- [x] Over the document limit: "N not uploaded: the limit is 100 documents." [`batch-skipped`]
+- [x] Toasts: "vendor-onboarding-notes.txt is ready." with "Chat with this file" / "Keep All documents";
+  "… is now version 2. Answers use only this version."; "Samples are ready. File them into folders, or just
+  ask."; "Filed 58 files into 3 folders." with Undo. [`toast`, `toast-undo`]
+
+Differences:
+- The batch panel appears for three or more files at once; one or two files just show their rows. The
+  prototype only shows it for its 60-file demo.
+- Uploads now really run four at a time (they were one at a time); each is still one request, so the
+  server's per-file limits and retries are unchanged.
+
+## 6. Empty state
+
+- [x] No documents: "Ask your documents anything." (44 px serif) and the sub line. [`empty-new`]
+- [x] Three step cards (01 Upload, 02 Ask, 03 See the source) with ticks; the next step ringed in ink; done
+  steps grey with an accent tick. They go once all three are done.
+- [x] Chips: "Try with sample documents", "Upload your own", and a third.
+- [x] With documents: "What would you like to know?" and the prototype's four starter questions (shown when
+  the sample contract is there, as in the prototype). [`empty-docs`]
+
+Difference: the third chip is "Upload a folder" instead of "Try 60 files at once", which was a prototype-only
+demo of fake files.
+
+## 7. Chat
+
+- [x] User bubble (#EFECE6, radius 18).
+- [x] Stage line before text: dots and a shimmering "Searching your documents" → "Reading the best passages"
+  → "Checking every quote against the file" (0.8 s and 1.5 s; the last stays until the answer). [`thinking`]
+- [x] Answer text at 15 px/1.7, revealed with a caret; pills never appear half-typed. [`streaming`]
+- [x] "● Answered from all documents · 3 docs" (or "the Legal folder · 1 doc", or a file · "1 file").
+- [x] Citation pills (accent when their source is open), the seal "Sourced · N quotes matched word for word"
+  (glows on the first one), source chips "1 northwind-msa.pdf · page 1". [`answer-first`]
+- [x] Source card: accent number, name, page, "· version 2", close button, "Exact match in the file" tag, the
+  passage with a 2 px accent rule and amber (#FBEBC3) marks; one open per answer; a bottom sheet with a scrim
+  on phones. [`answer`]
+- [x] Not found: grey dot and "I couldn't find this in your documents, so I won't guess." [`not-found`]
+- [x] Declined (off-topic): same style with the server's message. [`declined`]
+- [x] "Now asking vendor-onboarding-notes.txt" divider when the scope changes mid-chat. [`divider`]
+- [x] Older version: amber "From version 1. This document is now version 2." with Ask again. [`outdated`]
+- [x] First-run toasts: "Your first sourced answer…" and "That's the whole loop: upload, ask, check the source."
+- [x] The thread scrolls to the newest message.
+
+Differences:
+- "Answered from …" is remembered in this browser for answers asked here (the server doesn't store an
+  answer's scope); older answers from another browser show without that line.
+- States the prototype doesn't have keep the same look: a partial answer gets an amber seal; unverified, no
+  model and error answers show their message with a dot (amber or red) and "Closest passages" chips and cards
+  tagged "Closest passage, not an answer". [`unverified`]
+- The "Copy" button on answers is gone (the prototype has none).
+
+## 8. Composer
+
+- [x] White box, radius 22, soft shadow; textarea at 15 px; placeholders "Ask about your documents" /
+  "Upload a document first, then ask".
+- [x] Round "+" upload button; "Asking ● All documents · 3 docs ▾" chip ("Asking" and the count hidden on
+  phones) with the "Ask within" menu above it. [`scope-menu-composer`]
+- [x] Menu: All documents, Folders, One file; "Find a file or folder" past 8 files; "One file · 8 of 58, type
+  to find more"; ✓ on the current scope, counts otherwise. [`many-files`]
+- [x] Send button 34 px, ink when there is a question, #C9C4BB otherwise. [`composer-typed`]
+- [x] Steps strip above the composer while a chat is going and steps are left.
+- [x] Footnote "Answers come only from your documents, and every quote is checked against the file."
+
+Differences:
+- On phones the textarea is 16 px so iOS doesn't zoom into it.
+- Limits show as a one-line notice above the composer, in the prototype's amber notice style: daily cap,
+  credits used, rate limit, an empty folder (with "Ask all documents"). [`notice-daily-cap`,
+  `notice-credits`, `notice-error`]
+- Near the question length limit, the footnote adds "N of 2000 characters".
+- "New chat" asks first ("Start a new chat?"), because the server keeps one chat per user and starting a new
+  one clears it.
+
+## 9. Toasts, dialogs, sheets, phone
+
+- [x] One toast at a time at the top centre (14 px from the top, 10 px on phones), dark, with light primary and
+  muted secondary actions; 3.4 s, or 7 s with actions.
+- [x] Dialogs and sheets use the prototype's `.ov` layer (dim #1D1C1A at 28%, spring in); `.ov.sheet` is a
+  bottom sheet on phones.
+- [x] Phone drawer: 284 px sidebar sliding over a 25% scrim; Esc or the scrim closes it. [`phone-drawer`]
+- [x] 44 px tap targets on phones (`.tap`, `.chip`), safe-area padding, 100dvh.
+
+Differences:
+- An error toast carries a small red dot and stays 6 s.
+- The prototype's sidebar slide-in animation runs on desktop only: in the prototype it sits inline and its
+  fill would hold the phone drawer open.
+
+## 10. Loading and launch
+
+- [x] The launch skeleton has the loaded screen's layout: 272 px sidebar with the real wordmark and grey bars
+  for actions, folders and files, the header chip, the empty-state heading and step cards, and the composer.
+  [`loading`]
+- [x] A failed launch shows the reason and "Try again" in the same frame. [`loading-error`]
+
+(The prototype has no loading state; this follows its layout.)
+
+## 11. Credits and daily questions
+
+- [x] Shown under the documents meter in the same style: "4 of 50 questions today" and "140 of 2000 AI credits
+  this month", each with a mono percentage and a 3 px bar; amber from 90%, red when full. Storage gets its own
+  meter from 80%. Reset times are in each meter's title. [`shell`]
+
+## Other states
+
+- [x] Demo mode (no AI key): an amber note at the top of the chat. [`demo-mode`]
