@@ -6,6 +6,7 @@ import type { ClaimToCheck } from "../src/model.js";
 import { answerQuestion, MESSAGES } from "../src/rag.js";
 import { keepCitedSentences, splitSentences } from "../src/sentences.js";
 import { FakeModel, type Answerer } from "./helpers.js";
+const NO_GROUND = { question: "", sourceText: "" };
 
 const file = (name: string, text: string) => ({ originalname: name, buffer: Buffer.from(text), mimetype: "text/plain", size: text.length });
 
@@ -30,12 +31,13 @@ describe("sentence check", () => {
   it("keeps cited sentences, absence statements and supported list lead-ins; drops the rest", () => {
     const out = keepCitedSentences(
       "Notice is thirty days [1]. That is generous. The documents don't say whether notice must be by email.\n\nThe fees are:\n- Billed quarterly [2]\n- Probably in INR\n\nAlso:\n- nothing cited",
+      NO_GROUND,
     );
     expect(out.content).toBe(
       "Notice is thirty days [1]. The documents don't say whether notice must be by email.\n\nThe fees are:\n- Billed quarterly [2]",
     );
-    expect(out.dropped).toEqual(["That is generous.", "- Probably in INR", "- nothing cited", "Also:"]);
-    expect(keepCitedSentences("Nothing here cites anything.").content).toBe("");
+    expect(out.dropped).toEqual(["That is generous.", "- Probably in INR", "Also:", "- nothing cited"]);
+    expect(keepCitedSentences("Nothing here cites anything.", NO_GROUND).content).toBe("");
   });
 
   it("drops an uncited claim the model added around a real quote", async () => {

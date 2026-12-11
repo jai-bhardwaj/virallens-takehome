@@ -31,15 +31,22 @@ export const CANDIDATES = 50;
  * documents match, so a few long files can't fill 60 slots.
  */
 export const ALL_ITEMS = { total: 60, perDocument: 1, candidates: 400, fillTo: TOP_K };
-const DOC_NOUN = "(?:documents?|docs?|files?|letters?|offers?|invoices?|contracts?|agreements?|leases?|policies|policy|reports?|statements?|resumes?|cvs?|pdfs?|records?|receipts?|bills?|quotes?|proposals?)";
+const DOC_NOUNS =
+  "documents|docs|files|letters|offers|invoices|bills|receipts|contracts|agreements|leases|policies|reports|statements|resumes|cvs|pdfs|records|quotes|quotations|proposals|payslips|slips|certificates|forms|notices|emails|papers|uploads";
+/** The singular of each noun above, for "every invoice" and "each contract". */
+const DOC_NOUN_ONE = DOC_NOUNS.split("|").map((n) => (n.endsWith("ies") ? `${n.slice(0, -3)}y` : n.endsWith("ses") ? n.slice(0, -1) : n.replace(/s$/, ""))).join("|");
+const OWNER = "(?:(?:the|my|our|these|those|your)\\s+)";
 const ALL_ITEMS_QUESTION = new RegExp(
   [
-    // "all (of) (the/my) offer letters", "every invoice", "each contract"
-    `\\b(?:all|every|each)\\s+(?:of\\s+)?(?:(?:the|my|our|these|those|your)\\s+)*(?:\\w+\\s+){0,2}?${DOC_NOUN}\\b`,
-    // "a table of", "in tabular form", "compare the two contracts"
-    "\\b(?:tabular|in a table|as a table|table of|tabulate|compare|comparison)\\b",
-    // "list all", "list every", "list each"
-    "\\blist\\s+(?:all|every|each)\\b",
+    // "all (of) (the/my) offer letters": "all" with a plural document noun at most two words later.
+    `\\ball\\s+(?:of\\s+)?${OWNER}*(?:[\\w-]+\\s+){0,2}?(?:${DOC_NOUNS})\\b`,
+    // "every invoice", "each contract", "every one of my contracts"
+    `\\b(?:every|each)\\s+(?:one\\s+of\\s+${OWNER}?)?(?:[\\w-]+\\s+)?(?:${DOC_NOUN_ONE}|${DOC_NOUNS})\\b`,
+    // "list my invoices", "how many contracts", "which of my offers", "summarise the documents", "compare the leases"
+    `\\b(?:list|how\\s+many|which\\s+of|summari[sz]e|compare)\\s+(?:all\\s+)?${OWNER}?(?:[\\w-]+\\s+){0,2}?(?:${DOC_NOUNS})\\b`,
+    // asked for as a table, or side by side
+    "\\b(?:tabular|tabulate|in\\s+a\\s+table|as\\s+a\\s+table|into\\s+a\\s+table|side\\s+by\\s+side)\\b",
+    "\\b(?:make|give|create|show|build|prepare|draw)\\s+(?:me\\s+|us\\s+)?a\\s+table\\b",
   ].join("|"),
   "i",
 );
@@ -584,7 +591,12 @@ async function answerFromDocuments(
   // Sentence check: a real quote doesn't prove the sentences around it. Every sentence
   // shown must carry a verified citation; the rest are dropped. Nothing cited left, no answer.
   if (opts.sentenceCheck) {
-    const checked = keepCitedSentences(content);
+    // Headings, column names and lead-ins may only use words from the question or the cited passages.
+    const citedText = [...labelled.values()]
+      .filter((c) => verified.sources.some((src) => src.documentId === c.documentId && c.text.startsWith(src.excerpt.replace(/…$/, ""))))
+      .map((c) => `${c.documentName}\n${c.text}`)
+      .join("\n");
+    const checked = keepCitedSentences(content, { question: rewritten ? `${question}\n${rewritten}` : question, sourceText: citedText });
     if (!checked.content) return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
     content = checked.content;
   }
@@ -612,9 +624,10 @@ async function answerFromDocuments(
   }
   // A question about every item that hit the passage cap says so plainly, so a table of
   // 40 rows is never read as all 60. (Below the cap, a missing document didn't match.)
-  // Only when the 60-document cap left out documents that did match; documents that simply
-  // didn't match the question aren't "left out".
-  if (allItems && !whole && coverage.inSources < matchedDocuments.size) {
+  // Only when the 60-document cap was reached and more documents matched. Below the cap,
+  // every matching document already got a passage; a document that only shares a common
+  // word with the question isn't one the answer "left out".
+  if (allItems && !whole && coverage.inSources >= ALL_ITEMS.total && coverage.inSources < matchedDocuments.size) {
     content += `\n\nThis answer is based on ${coverage.inSources} of the ${matchedDocuments.size} matching documents. To cover the rest, ask about one folder or fewer files at a time.`;
   }
   return { status: modelAnswer.status, content, sources: verified.sources, usage };

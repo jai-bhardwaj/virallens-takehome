@@ -642,7 +642,8 @@ export function Sidebar(p: SidebarProps) {
   // Only files on screen count as selected (not those behind "Show more"), so Select all,
   // Move and Delete never act on files out of sight.
   const { selecting } = p;
-  const inView = shownDocs.filter((d) => !p.leaving.has(d.id));
+  // A file whose new version is still uploading has no checkbox, so it is never part of a selection.
+  const inView = shownDocs.filter((d) => !p.leaving.has(d.id) && !versionUploads.has(d.id));
   const picked = selecting ? inView.filter((d) => p.selectedIds.has(d.id)) : [];
   const allPicked = inView.length > 0 && picked.length === inView.length;
   const somePicked = picked.length > 0 && !allPicked;
@@ -651,7 +652,7 @@ export function Sidebar(p: SidebarProps) {
   }, [somePicked, selecting]);
   const toggle = (id: string, range: boolean) => {
     const next = new Set(p.selectedIds);
-    const order = shownDocs.map((d) => d.id);
+    const order = inView.map((d) => d.id);
     const from = anchor.current ? order.indexOf(anchor.current) : -1;
     const to = order.indexOf(id);
     if (range && from >= 0 && to >= 0) {

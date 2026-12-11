@@ -42,30 +42,67 @@ export interface SentenceCheck {
  */
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 const HEADING = /^\s*#{1,6}\s+\S/;
-/** Words and figures that make a line a claim rather than a label: amounts, rankings, outcomes, advice. */
-const CLAIM_WORD =
-  /\d[\d,.]{2,}|\b(?:best|worst|most|least|highest|lowest|largest|smallest|biggest|cheapest|better|worse|only|never|always|expire[sd]?|expiring|withdrawn|cancel+ed|rejected|accepted|signed|overdue|late|must|should|recommend(?:ed)?)\b/i;
-
 /**
- * A heading, column name or lead-in counts as a label (it claims nothing) only when it is
- * short and has no amount, ranking or outcome in it. Anything else is a claim and needs a citation.
+ * What a label may draw its words from: the question and the passages the answer cites.
+ * A heading, column name or lead-in that uses only those words (plus a few generic column
+ * names) repeats what the user asked or what the quoted text says; any other word is the
+ * model's own and makes it a claim that needs a citation.
  */
-function isLabel(text: string, maxWords: number): boolean {
-  const t = text
-    .replace(/^\s*#{1,6}\s*/, "")
-    .replace(/[*_`:]/g, " ")
-    .trim();
-  if (!t) return true;
-  return !CLAIM_WORD.test(t) && t.split(/\s+/).length <= maxWords;
+export interface LabelGround {
+  question: string;
+  /** The text of every cited passage, with its document name. */
+  sourceText: string;
 }
 
-/** A table header row is a label when every cell is a short name; a unit in brackets ("Annual CTC (INR)") is allowed. */
-function isHeaderLabel(row: string): boolean {
-  return row
-    .replace(/^\s*\|/, "")
-    .replace(/\|\s*$/, "")
-    .split("|")
-    .every((cell) => isLabel(cell.replace(/\(\s*\S+(?:\s+\S+){0,2}\s*\)\s*$/, ""), 4));
+/** Words a column name or heading may use even when neither the question nor the sources do. */
+const GENERIC_WORDS =
+  "company name role title position source document file date amount total type status note notes value item detail details period page section clause summary key point term terms cost price fee pay salary annual monthly yearly gross net base start end location party parties description field meaning number count currency unit version";
+const GENERIC = new Set(GENERIC_WORDS.split(" ").map(stem));
+/** Small words that carry no claim on their own. */
+const FILLER = new Set(
+  "the and for with from into onto your our their its this that these those here there what which who whom how per are was were has have had each all any you they them his her him she one two".split(" "),
+);
+/** Words that turn a label into a verdict: negation, ranking and advice are never labels. */
+const VERDICT =
+  /\b(?:no|not|never|none|nothing|neither|nor|without|cannot|\w+n't|best|worst|better|worse|safer|safest|ideal|wins?|winner|loses?|loser|recommend\w*|should|suggest\w*|prefer\w*|pick|choose|avoid)\b/i;
+
+/** A rough stem, so "fees" matches "fee" and "signed" matches "sign". */
+function stem(word: string): string {
+  let w = word.toLowerCase().replace(/'s$/, "");
+  if (w.length > 4 && w.endsWith("ies")) w = `${w.slice(0, -3)}y`;
+  else if (/(?:s|x|ch|sh)es$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  return w;
+}
+/** A heading or column name is a name, not a sentence: a verb like "is" or "has" makes it a statement. */
+const AUXILIARY = /\b(?:is|are|was|were|be|been|being|has|have|had|will|would|does|did|can|could|may|might|must|shall)\b/i;
+function vocabulary(ground: LabelGround): Set<string> {
+  const words = `${ground.question} ${ground.sourceText}`.toLowerCase().match(/[\p{L}][\p{L}'-]*/gu) ?? [];
+  return new Set(words.map(stem));
+}
+const numbersIn = (t: string) => (t.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, "").replace(/,/g, ""));
+
+/**
+ * True when text (a heading, a column name or a lead-in) only names things: it is short,
+ * holds no verdict, and every word and number in it comes from the question, the cited
+ * passages or the generic column names. Anything else is a claim and needs a citation.
+ */
+function isLabel(text: string, maxWords: number, vocab: Set<string>, sourceNumbers: Set<string>, sentence = false): boolean {
+  const t = text
+    .replace(/^\s*#{1,6}\s*/, "")
+    .replace(/\[\d+\]/g, " ")
+    .replace(/[*_`:()|]/g, " ")
+    .trim();
+  if (!t) return true;
+  if (VERDICT.test(t)) return false;
+  // A lead-in ("The fees are:") may be a sentence; a heading or column name may not.
+  if (!sentence && AUXILIARY.test(t)) return false;
+  if (t.split(/\s+/).length > maxWords) return false;
+  if (numbersIn(t).some((n) => !sourceNumbers.has(n))) return false;
+  const words = t.toLowerCase().match(/[\p{L}][\p{L}'-]*/gu) ?? [];
+  return words.every((w) => w.length < 3 || FILLER.has(w) || AUXILIARY.test(w) || GENERIC.has(stem(w)) || vocab.has(stem(w)));
 }
 
 /**
@@ -84,7 +121,27 @@ function tableLines(lines: string[]): Map<number, "frame" | "row"> {
   return out;
 }
 
-export function keepCitedSentences(content: string): SentenceCheck {
+export function keepCitedSentences(content: string, ground: LabelGround): SentenceCheck {
+  const vocab = vocabulary(ground);
+  const sourceNumbers = new Set(numbersIn(ground.sourceText));
+  const label = (text: string, maxWords: number, sentence = false) => isLabel(text, maxWords, vocab, sourceNumbers, sentence);
+  /** A table header row is a label when every cell is a short name the question or the sources use. */
+  const headerIsLabel = (row: string) =>
+    row
+      .replace(/^\s*\|/, "")
+      .replace(/\|\s*$/, "")
+      .split("|")
+      .every((cell) => label(cell, 6));
+  // A table whose column names make a claim is dropped whole: its rows can't be read safely
+  // without their column names, and a headerless table invites misreading a figure.
+  const lines0 = content.split("\n");
+  const badTable = new Set<number>();
+  for (let i = 1; i < lines0.length; i++) {
+    if (!TABLE_SEPARATOR.test(lines0[i]) || !lines0[i - 1].includes("|") || headerIsLabel(lines0[i - 1])) continue;
+    badTable.add(i - 1);
+    badTable.add(i);
+    for (let j = i + 1; j < lines0.length && lines0[j].includes("|") && lines0[j].trim(); j++) badTable.add(j);
+  }
   const dropped: string[] = [];
   let cited = 0;
   const lines = content.split("\n");
@@ -94,12 +151,11 @@ export function keepCitedSentences(content: string): SentenceCheck {
     // A table row is one claim: kept whole when it cites, dropped whole when it doesn't.
     // Header and separator rows claim nothing and are decided below, by the rows under them.
     const kind = table.get(i);
-    if (kind === "frame") {
-      if (TABLE_SEPARATOR.test(line) || isHeaderLabel(line)) return line;
-      // A column name that says more than a name is a claim with no citation.
-      dropped.push(line.trim());
+    if (badTable.has(i)) {
+      if (!TABLE_SEPARATOR.test(line)) dropped.push(line.trim());
       return null;
     }
+    if (kind === "frame") return line;
     if (kind === "row") {
       if (MARKER.test(line)) {
         cited += 1;
@@ -110,7 +166,7 @@ export function keepCitedSentences(content: string): SentenceCheck {
     }
     // A heading claims nothing; it is decided below, by the lines under it.
     if (HEADING.test(line)) {
-      if (isLabel(line, 8)) return line;
+      if (label(line, 8)) return line;
       dropped.push(line.trim());
       return null;
     }
@@ -122,7 +178,7 @@ export function keepCitedSentences(content: string): SentenceCheck {
       }
       if (ABSENCE.test(s)) return true;
       // A lead-in ending in ":" is decided below, by the lines that follow it.
-      if (s.trim().endsWith(":") && s === sentences[sentences.length - 1] && isLabel(s, 12)) return true;
+      if (s.trim().endsWith(":") && s === sentences[sentences.length - 1] && label(s, 12, true)) return true;
       dropped.push(s);
       return false;
     });
@@ -141,8 +197,6 @@ export function keepCitedSentences(content: string): SentenceCheck {
       for (let k = i; k < j; k++) if (table.get(k) === "frame") kept[k] = null;
     }
   }
-  // A separator row with its header dropped would show as a row of dashes.
-  for (const [i, kind] of table) if (kind === "frame" && TABLE_SEPARATOR.test(lines[i]) && kept[i - 1] === null) kept[i] = null;
   // A heading stays only if a kept, cited line follows before the next heading.
   for (let i = 0; i < kept.length; i++) {
     if (!kept[i] || !HEADING.test(kept[i]!)) continue;

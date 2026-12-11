@@ -7,6 +7,12 @@ import { loadCreditSettings, loadLimits } from "../src/config.js";
 import { keepCitedSentences } from "../src/sentences.js";
 import { FakeModel, makeApp, signUp } from "./helpers.js";
 
+const OFFERS_GROUND = {
+  question: "Give me a table of my offers with annual CTC",
+  sourceText: "Nimbus Media offer letter. Your annual CTC is INR 15,00,000. Granite Infra offer letter. Your annual CTC is INR 22,00,000.",
+};
+const NOTICE_GROUND = { question: "What is the notice period?", sourceText: "The notice period is sixty days." };
+const ACME_GROUND = { question: "What does Acme pay?", sourceText: "Acme offer letter. Acme's CTC is ₹20 LPA. Beta's offer was withdrawn on 3 March 2025." };
 const file = (name: string, text: string) => ({ originalname: name, buffer: Buffer.from(text, "utf8"), mimetype: "text/plain", size: text.length });
 
 describe("formatted answers survive the sentence check", () => {
@@ -20,7 +26,7 @@ describe("formatted answers survive the sentence check", () => {
       "| Granite Infra | INR 22,00,000 | [2] |",
       "| Made Up Co | INR 99,00,000 | |",
     ].join("\n");
-    const { content } = keepCitedSentences(answer);
+    const { content } = keepCitedSentences(answer, OFFERS_GROUND);
     expect(content).toContain("| Company | Annual CTC | Source |");
     expect(content).toContain("| --- | --- | --- |");
     expect(content).toContain("| Nimbus Media | INR 15,00,000 | [1] |");
@@ -29,12 +35,12 @@ describe("formatted answers survive the sentence check", () => {
   });
 
   it("drops a whole table when none of its rows is cited", () => {
-    const { content } = keepCitedSentences("Total pay is INR 5 [1].\n\n| A | B |\n| --- | --- |\n| x | y |");
+    const { content } = keepCitedSentences("Total pay is INR 5 [1].\n\n| A | B |\n| --- | --- |\n| x | y |", OFFERS_GROUND);
     expect(content).toBe("Total pay is INR 5 [1].");
   });
 
   it("keeps a heading when cited text follows it, and drops one with nothing cited under it", () => {
-    const { content } = keepCitedSentences("## Notice period\nIt is sixty days [1].\n\n## Fees\nThey are probably low.");
+    const { content } = keepCitedSentences("## Notice period\nIt is sixty days [1].\n\n## Fees\nThey are probably low.", NOTICE_GROUND);
     expect(content).toContain("## Notice period");
     expect(content).not.toContain("## Fees");
   });
@@ -42,30 +48,53 @@ describe("formatted answers survive the sentence check", () => {
 
 describe("formatting never carries an uncited claim", () => {
   it("drops a heading that makes a claim, even with cited text under it", () => {
-    const out = keepCitedSentences("### Acme pays the most, ₹50 LPA, and it expires Friday\n\nAcme's CTC is ₹20 LPA [1].");
+    const out = keepCitedSentences("### Acme pays the most, ₹50 LPA, and it expires Friday\n\nAcme's CTC is ₹20 LPA [1].", ACME_GROUND);
     expect(out.content).toBe("Acme's CTC is ₹20 LPA [1].");
     expect(out.dropped).toContain("### Acme pays the most, ₹50 LPA, and it expires Friday");
   });
 
-  it("drops a table header that hides a claim in a column name", () => {
-    const out = keepCitedSentences(["| Company (Beta's offer was withdrawn) | CTC |", "| --- | --- |", "| Acme | ₹20 LPA [1] |"].join("\n"));
-    expect(out.content).not.toContain("withdrawn");
-    expect(out.content).toContain("| Acme | ₹20 LPA [1] |");
+  it("drops a whole table whose column names hide a claim, rather than show it without them", () => {
+    const out = keepCitedSentences(["Acme's CTC is ₹20 LPA [1].", "", "| Company (Beta's offer was withdrawn) | CTC |", "| --- | --- |", "| Acme | ₹20 LPA [1] |"].join("\n"), ACME_GROUND);
+    expect(out.content).toBe("Acme's CTC is ₹20 LPA [1].");
+    expect(out.dropped).toContain("| Company (Beta's offer was withdrawn) | CTC |");
   });
 
   it("keeps plain column names with a unit", () => {
     const table = ["| Company | Role | Annual CTC (INR) | Monthly gross pay | Source |", "| --- | --- | ---: | ---: | --- |", "| Acme | SDE-1 | 20,00,000 | 1,66,666 | [1] |"].join("\n");
-    expect(keepCitedSentences(table).content).toBe(table);
+    expect(keepCitedSentences(table, { question: "What is Acme's annual CTC and monthly gross pay?", sourceText: "Acme offer, role SDE-1, annual CTC INR 20,00,000." }).content).toBe(table);
   });
 
   it("drops a lead-in when the line after it was dropped, not cited", () => {
-    const out = keepCitedSentences("Acme is the best offer by far:\nThe weather is nice.\n\nAcme's CTC is ₹20 LPA [1].");
+    const out = keepCitedSentences("Acme is the best offer by far:\nThe weather is nice.\n\nAcme's CTC is ₹20 LPA [1].", ACME_GROUND);
     expect(out.content).toBe("Acme's CTC is ₹20 LPA [1].");
   });
 
   it("drops a lead-in that makes a claim, even with a cited list under it", () => {
-    const out = keepCitedSentences("Acme is the best offer by far:\n- Acme's CTC is ₹20 LPA [1].");
+    const out = keepCitedSentences("Acme is the best offer by far:\n- Acme's CTC is ₹20 LPA [1].", ACME_GROUND);
     expect(out.content).toBe("- Acme's CTC is ₹20 LPA [1].");
+  });
+  it("drops headings, lead-ins and column names that state, rank or advise (review pass 2)", () => {
+    const cited = "Acme's CTC is ₹20 LPA [1].";
+    for (const head of ["### Acme pays more than Beta", "### Notice period is 30 days", "## Recommendation: take Acme"]) {
+      expect(keepCitedSentences(`${head}\n\n${cited}`, ACME_GROUND).content, head).toBe(cited);
+    }
+    for (const lead of ["Beta has no non-compete clause:", "**Acme is the safer pick**:"]) {
+      expect(keepCitedSentences(`${lead}\n- ${cited}`, ACME_GROUND).content, lead).toBe(`- ${cited}`);
+    }
+    for (const header of ["| Acme wins | Beta loses |", "| CTC (Acme is best) | Company |"]) {
+      expect(keepCitedSentences(`${cited}\n\n${header}\n| --- | --- |\n| Acme | ₹20 LPA [1] |`, ACME_GROUND).content, header).toBe(cited);
+    }
+  });
+
+  it("keeps ordinary column names that the sources or the question use", () => {
+    const ground = {
+      question: "Make a table of my leases",
+      sourceText: "Lease for flat 4. Late fee of INR 500. Signed on 3 March 2025. Most recent revision 2. Annual CTC in INR, per annum. Notice period for the employee is 60 days.",
+    };
+    for (const name of ["Late fee", "Signed on", "Most recent revision", "CTC 2025", "Annual CTC (in INR, per annum)", "Notice period for the employee"]) {
+      const table = `| Document | ${name} |\n| --- | --- |\n| Lease | INR 500 [1] |`;
+      expect(keepCitedSentences(table, ground).content, name).toBe(table);
+    }
   });
 });
 
@@ -117,7 +146,17 @@ describe("questions about all of the documents", () => {
 
 describe("which questions count as about all of the documents", () => {
   it("leaves ordinary questions that happen to use 'list', 'all' or 'each' alone", () => {
-    for (const q of ["Does the lease list a notice period?", "Can I cancel at all?", "Is rent due each month?", "What is in the table on page 3?", "Who signs across from the tenant?"]) {
+    for (const q of [
+      "Does the lease list a notice period?",
+      "Can I cancel at all?",
+      "Is rent due each month?",
+      "What is in the table on page 3?",
+      "Who signs across from the tenant?",
+      "What's in the table of contents?",
+      "How does the rent compare to the market rate?",
+      "comparison of base and variable pay in my offer",
+      "Is rent due every month per lease?",
+    ]) {
       expect(asksAboutAllItems(q), q).toBe(false);
     }
   });
@@ -129,6 +168,14 @@ describe("which questions count as about all of the documents", () => {
       "Give me a table of all my offer letters",
       "Compare the two contracts",
       "What does each invoice charge?",
+      "Which of my invoices are unpaid?",
+      "List my invoices with their due dates",
+      "How many contracts do I have?",
+      "Go through every one of my contracts",
+      "Summarize the documents I uploaded",
+      "Show all my payslips",
+      "all my salary slips with net pay",
+      "Put the offers side by side",
     ]) {
       expect(asksAboutAllItems(q), q).toBe(true);
     }
