@@ -3,10 +3,10 @@
  * POST /api/chat with a careful fake model (see harness.ts). Each test is one cell,
  * named "shape × query kind: what it checks".
  */
-import { afterAll, beforeAll, describe, expect } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MESSAGES } from "../../src/rag.js";
 import { signUp } from "../helpers.js";
-import { ACME, type Facts, GLOBEX, INITECH, SHAPES, type ShapeOfType, fileName, say } from "./builders.js";
+import { ACME, type Facts, GLOBEX, INITECH, SHAPES, type ShapeOfType, fileName, pdfTwoColumnWrapped, say } from "./builders.js";
 import {
   type Agent, ask, cell, citedDocs, expectGrounded, matrixApp, type Needle, notApplicable, printTally, upload, uploadOk, userId,
 } from "./harness.js";
@@ -350,6 +350,19 @@ describe.each(SHAPES.map((s) => [s.id, s] as const))("%s", (_id, shape: ShapeOfT
     const seen = JSON.stringify(r.body) + JSON.stringify(r.calls) + JSON.stringify(scoped.body) + JSON.stringify(scoped.calls);
     for (const secret of ["Acme", "Globex", "30 days", "60 days", "INR 1,200", "INR 2,450", ACME.invoiceEmail]) expect(seen).not.toContain(secret);
     expect((await bob.get("/api/documents")).body.documents.map((d: { name: string }) => d.name)).toEqual([docName(INITECH)]);
+  });
+});
+
+describe("known gaps (expected to fail until fixed; flip to a normal test then)", () => {
+  // Extraction (src/extract/pdf.ts) joins text on the same baseline across the page, so a
+  // sentence that wraps inside the left column comes out as "first half | right column" and
+  // "second half | right column". No passage holds the sentence whole, so it can't be quoted.
+  it.fails("pdf:two-column-wrapped × single-fact: a sentence wrapped inside a column is quoted whole", async () => {
+    const ctx = matrixApp();
+    const agent = await signUpAs(ctx, "frank@example.com");
+    await uploadOk(agent, await pdfTwoColumnWrapped(ACME), ACME, ".pdf");
+    const r = await ask(agent, ctx.model, { kind: "prose", needles: [n.notice(ACME)] }, { question: "How much notice is needed to terminate the Acme agreement?" });
+    expect(r.answer.status).toBe("answered");
   });
 });
 

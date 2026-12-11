@@ -223,6 +223,24 @@ async function pdfTwoColumn(f: Facts): Promise<Buffer> {
   return w.save();
 }
 
+/**
+ * Two columns where each sentence wraps onto a second line of its column, as in most
+ * two-column papers. Not in SHAPES: extraction reads a page row by row across both columns,
+ * so a wrapped sentence comes out interleaved with the other column (a known gap, see
+ * queries.test.ts).
+ */
+export async function pdfTwoColumnWrapped(f: Facts): Promise<Buffer> {
+  const w = await PdfWriter.create();
+  const left = [say.title(f), ...wrap(say.notice(f), 40), ...wrap(say.data(f), 40)];
+  const right = wrap(filler(2, 4), 40);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    if (left[i]) w.page.drawText(left[i], { x: 40, y: w.y, size: 9, font: w.font });
+    if (right[i]) w.page.drawText(right[i], { x: 320, y: w.y, size: 9, font: w.font });
+    w.y -= 13;
+  }
+  return w.save();
+}
+
 /** Three pages, each with the same running header and footer lines. */
 async function pdfHeaderFooter(f: Facts): Promise<Buffer> {
   const w = await PdfWriter.create((page, n, font) => {
