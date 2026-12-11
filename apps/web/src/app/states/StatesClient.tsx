@@ -56,7 +56,7 @@ const SELECTED = ["d-vendor", "d-handbook", "b1"];
  */
 function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; label: string }[] }) {
   return (
-    <main style={sx("min-height: 100dvh; background: #ECE9E3; padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start")}>
+    <main style={sx("min-height: 100dvh; background: #ECE9E3; padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start; overflow-x: auto")}>
       {frames.map((f) => (
         <figure key={f.label} style={sx("margin: 0")}>
           <iframe

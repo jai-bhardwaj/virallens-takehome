@@ -522,7 +522,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
               </div>
             </div>
 
-            <div ref={threadEl} style={sx("flex: 1; overflow-y: auto; padding: 0 20px")}>
+            <div ref={threadEl} style={sx("flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px")}>
               {!p.features.answers && (
                 <div
                   style={sx(
