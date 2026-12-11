@@ -14,22 +14,26 @@
 body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outline-offset:2px}*{box-sizing:border-box}button{font:inherit;cursor:pointer}a{color:#1D1C1A}a:hover{color:#4A4743}
 :root{--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 24.3%,1.104 28.1%,1.098 31.4%,1.067 35.8%,1.002 43.5%,.984 49.2%,.981 55.3%,.997 71.7%,1.001 84.5%,1);--ease:cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes blink{50%{opacity:0}}@keyframes pulse{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:none}}@keyframes shimmer{to{background-position:-200% 0}}
-.rise{animation:rise .55s var(--spring) both}.fade{animation:fade .4s var(--ease) both}.caret{display:inline-block;width:2px;height:1.05em;background:#1D1C1A;vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+.rise{animation:rise .55s var(--spring) backwards}.fade{animation:fade .4s var(--ease) both}.caret{display:inline-block;width:2px;height:1.05em;background:#1D1C1A;vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
 .dot{width:6px;height:6px;border-radius:9px;background:#8A857D;animation:pulse 1.2s infinite ease-in-out}.dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
 .shim{background:linear-gradient(90deg,#6E6A64 0%,#6E6A64 40%,#C9C4BB 50%,#6E6A64 60%,#6E6A64 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin:0 2px;border-radius:6px;border:1px solid #E7E4DE;background:#F4F2EE;font:500 10.5px 'Geist Mono',monospace;color:#4A4743;vertical-align:1px;transition:all .25s var(--spring)}.pill:hover,.pill.on{background:#17695A;border-color:#17695A;color:#fff;transform:translateY(-1px)}
 .exp{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s var(--spring),opacity .25s var(--ease)}.exp.on{grid-template-rows:1fr;opacity:1}.exp>div{overflow:hidden}
-.side{width:272px;flex:none;transition:width .45s var(--spring),transform .45s var(--spring);overflow:hidden}.side.shut{width:0}.scrim{display:none}
+.side{width:272px;flex:none;transition:width .45s var(--spring),transform .45s var(--spring);overflow:hidden}.side.shut{width:0}.scrim{display:none}.panel{margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;transition:margin-left .45s var(--spring)}.side.shut+.panel{margin-left:10px}
 .row{transition:opacity .3s var(--ease),transform .35s var(--spring),max-height .35s var(--ease);max-height:200px}.row.leaving{opacity:0;transform:translateX(-12px);max-height:0}
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(29,28,26,0);pointer-events:none;transition:background .3s var(--ease)}.ov.on{background:rgba(29,28,26,.28);pointer-events:auto}.ov>div{opacity:0;transform:scale(.96) translateY(6px);transition:all .4s var(--spring)}.ov.on>div{opacity:1;transform:none}
 .toast{position:fixed;left:50%;top:14px;z-index:60;transform:translate(-50%,-16px);opacity:0;transition:all .45s var(--spring);pointer-events:none}.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}.docsel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.scopebtn:hover{background:#F1EEE8}
 .btn{transition:transform .2s var(--spring),background .2s,border-color .2s}.btn:active{transform:scale(.97)}.chip:hover{border-color:#D9D5CD;background:#fff;transform:translateY(-1px)}.chip{transition:all .25s var(--spring)}
 .bar{height:2px;border-radius:2px;background:#1D1C1A;transition:width .2s linear}.screen{animation:fade .5s var(--ease) both}
-@media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}}
-@keyframes glow{0%{box-shadow:0 0 0 0 rgba(23,105,90,.28)}100%{box-shadow:0 0 0 12px rgba(23,105,90,0)}}@keyframes slidein{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}.leave{opacity:0;transform:scale(.985) translateY(-6px);transition:opacity .45s var(--ease),transform .5s var(--spring)}.slidein{animation:slidein .6s var(--spring) both}.glow{border-radius:99px;animation:glow 1.4s var(--ease) 2}.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}.d5{animation-delay:.38s}.d6{animation-delay:.5s}.demo{transition:all .5s var(--spring)}
+@media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}.panel,.side.shut+.panel{margin:0;border:0;border-radius:0;box-shadow:none}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(23,105,90,.28)}100%{box-shadow:0 0 0 12px rgba(23,105,90,0)}}@keyframes slidein{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}.leave{opacity:0;transform:scale(.985) translateY(-6px);transition:opacity .45s var(--ease),transform .5s var(--spring)}.slidein{animation:slidein .6s var(--spring) backwards}.glow{border-radius:99px;animation:glow 1.4s var(--ease) 2}.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}.d5{animation-delay:.38s}.d6{animation-delay:.5s}.demo{transition:all .5s var(--spring)}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sgbtn{height:24px;border:1px solid #E7E4DE;background:#fff;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#1D1C1A;transition:background .2s}.sgbtn:hover{background:#F4F2EE}.more{opacity:.55;transition:opacity .2s}.rowcard:hover .more,.more:focus-visible{opacity:1}
-.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) both}.pop{position:fixed;z-index:55;width:236px;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity .16s var(--ease),transform .28s var(--spring)}.pop.on{opacity:1;transform:none;pointer-events:auto}.pop.up{transform-origin:bottom left}.popscrim{position:fixed;inset:0;z-index:54;border:0;padding:0;background:transparent}.mi{width:100%;height:34px;border:0;background:transparent;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 9px;font-size:13px;text-align:left}.mi:hover,.mi:focus-visible{background:#F4F2EE;outline:none}.ponly{display:none}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
-@media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}.pop{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;transform:translateY(110%);transition:transform .45s var(--spring),opacity .2s}.pop.on{transform:none}.pop>div{border-radius:18px!important;padding:8px!important}.popscrim{background:rgba(29,28,26,.25)}.mi{height:48px;font-size:15px}.ponly{display:block}}
+.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) backwards}.pop{position:fixed;z-index:55;width:236px;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity .16s var(--ease),transform .28s var(--spring)}.pop.on{opacity:1;transform:none;pointer-events:auto}.pop.up{transform-origin:bottom left}.popscrim{position:fixed;inset:0;z-index:54;border:0;padding:0;background:transparent}.mi{width:100%;height:34px;border:0;background:transparent;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 9px;font-size:13px;text-align:left}.mi:hover,.mi:focus-visible{background:#F4F2EE;outline:none}.ponly{display:none}.authcol{align-items:center;padding:48px 24px}.authh{margin:48px 0 0;font-size:40px}.authform{margin-top:32px}.authin{display:block;margin-top:6px;width:100%;height:42px;border:1px solid #E7E4DE;background:#fff;border-radius:10px;padding:0 14px;font:inherit;color:#1D1C1A;outline:none}.authin:focus{border-color:#17695A;box-shadow:0 0 0 3px rgba(23,105,90,.14)}.authin[aria-invalid=true]{border-color:#C9806F}.authin[aria-invalid=true]:focus{border-color:#A1402E;box-shadow:0 0 0 3px rgba(161,64,46,.12)}.authin.pw{padding-right:46px}.pwtog{position:absolute;right:0;bottom:0;width:44px;height:42px;border:0;background:transparent;border-radius:0 10px 10px 0;color:#6E6A64;display:inline-flex;align-items:center;justify-content:center}.pwtog:hover{color:#1D1C1A}.authbtn{height:42px}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
+@media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}.pop{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;transform:translateY(110%);transition:transform .45s var(--spring),opacity .2s}.pop.on{transform:none}.pop>div{border-radius:18px!important;padding:8px!important}.popscrim{background:rgba(29,28,26,.25)}.mi{height:48px;font-size:15px}.ponly{display:block}.authcol{align-items:flex-start;padding:calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}.authh{margin-top:28px;font-size:32px}.authform{margin-top:24px}.authin{height:48px;font-size:16px}.authbtn{height:48px;font-size:15px}.pwtog{height:48px}.authswitch{margin-top:10px!important}.authlink{display:inline-block!important;padding:12px 0!important}}
+.crow{border-radius:9px;display:flex;align-items:center;transition:background .2s,box-shadow .25s var(--spring)}.crow:hover{background:#ECE9E3}.crow.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.crow .more{opacity:0}.crow:hover .more,.crow.sel .more,.crow.mopen .more,.crow .more:focus-visible{opacity:1}.crow.mopen{background:#ECE9E3}.renin{display:block;width:100%;height:34px;border:1px solid #17695A;background:#fff;border-radius:9px;padding:0 9px;font:inherit;font-size:13.5px;color:#1D1C1A;outline:none;box-shadow:0 0 0 3px rgba(23,105,90,.14)}.sbox{width:100%;height:32px;border:1px solid #E7E4DE;background:#fff;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:#1D1C1A;outline:none}.sbox:focus{border-color:#17695A;box-shadow:0 0 0 3px rgba(23,105,90,.12)}.acctrow{transition:background .2s}.acctrow:hover,.acctrow.on{background:#ECE9E3}.pop.acct{width:252px}.ib{width:32px;height:32px;flex:none;border:0;background:transparent;border-radius:8px;color:#6E6A64;display:inline-flex;align-items:center;justify-content:center}.ib:hover{background:#F1EEE8;color:#1D1C1A}
+.files{flex:none;width:350px;height:100%;display:flex;flex-direction:column;overflow:hidden;visibility:visible;transition:width .45s var(--spring),visibility 0s}.files.shut{width:0;visibility:hidden;transition:width .45s var(--spring),visibility 0s linear .45s}.fpanel{flex:1;min-height:0;width:340px;margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;display:flex;flex-direction:column}.fscrim{display:none}
+@media(max-width:1199px){.files,.files.shut{position:fixed;top:0;right:0;bottom:0;z-index:42;width:360px;max-width:100vw;height:auto;transform:translateX(105%);visibility:hidden;transition:transform .45s var(--spring),visibility 0s linear .45s}.files.open{transform:none;visibility:visible;transition:transform .45s var(--spring),visibility 0s}.fpanel{width:auto;margin:10px;background:#FAF9F6;box-shadow:0 1px 2px rgba(29,28,26,.05),0 24px 60px -24px rgba(29,28,26,.32)}.fscrim{display:block;position:fixed;inset:0;z-index:41;border:0;padding:0;background:rgba(29,28,26,.18)}}
+@media(max-width:767px){.side{animation:none!important}.files,.files.shut{top:calc(8px + env(safe-area-inset-top));left:0;right:0;bottom:0;width:auto;max-width:none;z-index:48;transform:translateY(102%)}.files.open{transform:none}.fpanel{margin:0;border-bottom:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 40px -16px rgba(29,28,26,.3)}.fscrim{z-index:47;background:rgba(29,28,26,.25)}.fgrab{padding-top:8px}.fgrab .grab{margin:0 auto}.crow .more{opacity:1}.pop.acct{width:auto}.crow>button:first-child{height:44px!important}.acctrow{height:52px!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
@@ -37,21 +41,24 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 
 <sc-if value="{{ isSignup }}" hint-placeholder-val="{{ true }}">
 <div class="{{ signupCls }}" style="min-height: 100%; display: flex; flex-wrap: wrap">
-  <section style="flex: 1 1 460px; display: flex; align-items: center; justify-content: center; padding: 48px 24px">
+  <section class="authcol" style="flex: 1 1 460px; display: flex; justify-content: center">
     <div style="width: 100%; max-width: 360px">
-      <div class="rise d1" style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 8px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 4px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 24px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div>
-      <h1 class="rise d2" style="margin: 48px 0 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.05; letter-spacing: -0.01em">{{ authTitle }}</h1>
-      <p class="rise d3" style="margin: 10px 0 0; color: #6E6A64; line-height: 1.55">Ask questions about your own documents. Every answer shows the exact passage it came from.</p>
-      <form class="rise d4" onSubmit="{{ submitAuth }}" style="margin-top: 32px; display: flex; flex-direction: column; gap: 14px">
-        <label style="display: block"><span style="font-size: 13px; font-weight: 500; color: #4A4743">Email</span><input type="email" value="{{ email }}" onChange="{{ onEmail }}" placeholder="you@company.com" style="display: block; margin-top: 6px; width: 100%; height: 42px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font: inherit; outline: none"></label>
-        <label style="display: block"><span style="font-size: 13px; font-weight: 500; color: #4A4743">Password</span><input type="password" placeholder="At least 8 characters" style="display: block; margin-top: 6px; width: 100%; height: 42px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font: inherit; outline: none"></label>
-        <button type="submit" class="btn" style="height: 42px; border: 0; border-radius: 10px; background: #1D1C1A; color: #FAF9F6; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px">
+      <div class="rise d1 wide"><div style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 8px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 4px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 24px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div></div>
+      <div class="rise d1 ponly"><div style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 7px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div></div>
+      <h1 class="rise d2 authh" style="font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; line-height: 1.05; letter-spacing: -0.01em">{{ authTitle }}</h1>
+      <p class="rise d3 wide" style="margin: 10px 0 0; color: #6E6A64; line-height: 1.55">Ask questions about your own documents. Every answer shows the exact passage it came from.</p>
+      <p class="rise d3 ponly" style="margin: 8px 0 0; color: #6E6A64; line-height: 1.5">Every answer cites the exact passage.</p>
+      <form class="rise d4 authform" novalidate onSubmit="{{ submitAuth }}" aria-busy="{{ signingStr }}" style="display: flex; flex-direction: column; gap: 14px">
+        <div><label style="display: block"><span style="font-size: 13px; font-weight: 500; color: #4A4743">Email</span><input class="authin" type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="{{ email }}" onChange="{{ onEmail }}" placeholder="you@company.com" aria-invalid="{{ emailInvalid }}" aria-describedby="au-email-err"></label><sc-if value="{{ hasEmailErr }}" hint-placeholder-val="{{ false }}"><span id="au-email-err" style="display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #A1402E">{{ emailErr }}</span></sc-if></div>
+        <div><div style="position: relative"><label style="display: block"><span style="font-size: 13px; font-weight: 500; color: #4A4743">Password</span><input id="au-pw" class="authin pw" type="{{ pwType }}" name="password" autocomplete="{{ pwAutocomplete }}" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="{{ pw }}" onChange="{{ onPw }}" placeholder="{{ pwPlaceholder }}" aria-invalid="{{ pwInvalid }}" aria-describedby="au-pw-err"></label><button type="button" class="pwtog" onClick="{{ togglePw }}" aria-label="{{ pwToggleLabel }}" aria-controls="au-pw"><sc-if value="{{ pwMasked }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></sc-if><sc-if value="{{ showPw }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle><path d="M4 4l16 16"></path></svg></sc-if></button></div><sc-if value="{{ hasPwErr }}" hint-placeholder-val="{{ false }}"><span id="au-pw-err" style="display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #A1402E">{{ pwErr }}</span></sc-if></div>
+        <div><div role="alert"><sc-if value="{{ hasAuthErr }}" hint-placeholder-val="{{ false }}"><p class="rise" style="margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #A1402E; background: #FBEDEA; border: 1px solid #F2D3CC; border-radius: 10px; padding: 8px 12px">{{ authErr }}</p></sc-if></div>
+        <button type="submit" class="btn tap authbtn" disabled="{{ signing }}" style="width: 100%; border: 0; border-radius: 10px; background: #1D1C1A; color: #FAF9F6; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px">
           <sc-if value="{{ signing }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 4px"><span class="dot" style="background: #FAF9F6"></span><span class="dot" style="background: #FAF9F6"></span><span class="dot" style="background: #FAF9F6"></span></span></sc-if>
           {{ authButton }}
-        </button>
+        </button></div>
       </form>
-      <p class="rise d5" style="margin: 22px 0 0; font-size: 13px; color: #6E6A64">{{ authSwitchLead }} <button type="button" onClick="{{ switchMode }}" style="border: 0; background: none; padding: 0; font-weight: 500; color: #1D1C1A; text-decoration: underline; text-decoration-color: #D9D5CD; text-underline-offset: 4px">{{ authSwitch }}</button></p>
-      <p style="margin: 40px 0 0; font-size: 12px; color: #6E6A64">Prototype: any email works, nothing is sent.</p>
+      <p class="rise d5 authswitch" style="margin: 22px 0 0; font-size: 13px; color: #6E6A64">{{ authSwitchLead }} <button type="button" class="authlink" onClick="{{ switchMode }}" style="border: 0; background: none; padding: 0; font-weight: 500; color: #1D1C1A; text-decoration: underline; text-decoration-color: #D9D5CD; text-underline-offset: 4px">{{ authSwitch }}</button></p>
+      <p style="margin: 40px 0 0; font-size: 12px; line-height: 1.5; color: #6E6A64">Prototype: any email works, nothing is sent. Sign in instead of creating an account to see a returning account with past chats and files.</p>
     </div>
   </section>
   <section class="wide" style="flex: 1 1 460px; background: #F4F2EE; border-left: 1px solid #E7E4DE; display: flex; align-items: center; justify-content: center; padding: 48px">
@@ -80,74 +87,52 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 </sc-if>
 
 <sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
-<div class="screen" style="height: 100%; display: flex">
+<div class="screen" style="height: 100%; display: flex; background: #F4F2EE">
   <sc-if value="{{ drawer }}" hint-placeholder-val="{{ false }}"><button type="button" class="scrim fade" aria-label="Close sidebar" onClick="{{ closeDrawer }}" style="border: 0; padding: 0"></button></sc-if>
-  <aside class="{{ sideCls }}" style="background: #F4F2EE; animation: slidein .7s var(--spring) .1s both; border-right: 1px solid #E7E4DE; height: 100%">
+  <aside class="{{ sideCls }}" aria-label="Chats" style="background: #F4F2EE; animation: slidein .7s var(--spring) .1s backwards; height: 100%">
     <div style="width: 272px; height: 100%; display: flex; flex-direction: column">
-      <div style="height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px">
+      <div style="height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px">
         <div style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 7px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div>
-        <button type="button" class="btn tap" onClick="{{ toggleSide }}" aria-label="Close sidebar" style="width: 32px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button>
+        <button type="button" class="btn tap ib" onClick="{{ toggleSide }}" aria-label="Close sidebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button>
       </div>
-      <div style="padding: 4px 10px">
-        <button type="button" class="btn" onClick="{{ newChat }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New chat</button>
-        <button type="button" class="btn" onClick="{{ pickFile }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>Upload a document</button>
-        <button type="button" class="btn" onClick="{{ bulkUpload }}" style="width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg>Upload a folder</button>
+      <div style="padding: 4px 10px 0; flex: none">
+        <button type="button" class="btn tap" onClick="{{ newChat }}" style="width: 100%; height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 10px; color: #1D1C1A; font-size: 13.5px; font-weight: 500; box-shadow: 0 1px 2px rgba(29,28,26,.04)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New chat</button>
       </div>
-      <div style="padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">Folders</div>
-      <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 1px">
-        <sc-for list="{{ folders }}" as="f" hint-placeholder-count="4">
-          <button type="button" class="{{ f.cls }}" onClick="{{ f.onClick }}" onDragOver="{{ f.onDragOver }}" onDragLeave="{{ f.onDragLeave }}" onDrop="{{ f.onDrop }}" style="height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left">
-            <span style="{{ f.dotStyle }}"></span><span style="flex: 1">{{ f.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ f.count }}</span>
-          </button>
-        </sc-for>
-      </div>
-      <sc-if value="{{ usage.show }}" hint-placeholder-val="{{ false }}"><div style="margin: 8px 18px 0"><div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64"><span>{{ usage.label }}</span><span style="font-family: 'Geist Mono', monospace">{{ usage.pct }}</span></div><div style="margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div></sc-if>
-      <div style="padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
-      <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
-        <sc-if value="{{ q.running }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div></sc-if>
-        <sc-if value="{{ q.hasSub }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div></sc-if>
-        <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
-      </div></sc-if>
-      <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}" style="width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none"/></label></div></sc-if>
-      <div style="flex: 1; overflow-y: auto; padding: 0 10px 12px">
-        <sc-if value="{{ noDocs }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ emptyList }}</p></sc-if>
-        <sc-for list="{{ docs }}" as="d" hint-placeholder-count="2">
-          <div class="{{ d.rowCls }}" style="overflow: hidden">
-            <div class="{{ d.cardCls }}" draggable="true" title="{{ d.dragTitle }}" onDragStart="{{ d.onDragStart }}" onDragEnd="{{ d.onDragEnd }}" onTouchStart="{{ d.onTouchStart }}" onTouchEnd="{{ d.onTouchEnd }}" onTouchMove="{{ d.onTouchEnd }}" style="border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: grab; -webkit-user-select: none; user-select: none">
-              <span style="width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font: 600 8px 'Geist Mono', monospace; color: #4A4743">{{ d.kind }}</span>
-              <div style="min-width: 0; flex: 1">
-                <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
-                <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
-                <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
-                <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
-                <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
-                <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
-                  <div class="sug" style="margin-top: 7px; display: flex; align-items: center; min-width: 0">
-                    <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#6E6A64" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg><span style="color: #6E6A64">File in</span><span style="{{ d.sugDot }}"></span><span>{{ d.sugName }}</span></button>
-                  </div>
-                </sc-if>
-              </div>
-              <sc-if value="{{ d.ready }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn more tap" onClick="{{ d.onMenu }}" aria-label="{{ d.menuAria }}" style="width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button></sc-if>
-            </div>
+      <sc-if value="{{ showChatSearch }}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 10px 2px; flex: none"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search chats</span><input type="search" class="sbox" value="{{ chatQ }}" onChange="{{ onChatQ }}" placeholder="Search chats"/></label></div></sc-if>
+      <nav aria-label="Chat history" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px">
+        <sc-if value="{{ noChats }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 8px 0; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ chatEmpty }}</p></sc-if>
+        <sc-for list="{{ chatGroups }}" as="g" hint-placeholder-count="3">
+          <div style="padding: 14px 9px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ g.label }}</div>
+          <div style="display: flex; flex-direction: column; gap: 1px">
+            <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="3">
+              <sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chat title</span><input class="renin" ref="{{ c.renameRef }}" value="{{ c.draft }}" onChange="{{ c.onDraft }}" onKeyDown="{{ c.onKey }}" onBlur="{{ c.onCommit }}" maxlength="80"/></label></sc-if>
+              <sc-if value="{{ c.viewing }}" hint-placeholder-val="{{ true }}">
+                <div class="{{ c.cls }}">
+                  <button type="button" class="ell" onClick="{{ c.onOpen }}" aria-current="{{ c.current }}" title="{{ c.title }}" style="flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: #1D1C1A">{{ c.title }}</button>
+                  <button type="button" class="btn more tap" onClick="{{ c.onMenu }}" aria-label="{{ c.menuAria }}" aria-haspopup="menu" aria-expanded="{{ c.menuOpen }}" style="width: 28px; height: 28px; margin-right: 3px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button>
+                </div>
+              </sc-if>
+            </sc-for>
           </div>
         </sc-for>
-        <sc-if value="{{ moreDocs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ showMore }}" style="margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743">{{ moreLabel }}</button></sc-if>
-      </div>
-      <div style="border-top: 1px solid #E7E4DE; padding: 10px; display: flex; align-items: center; gap: 10px">
-        <span style="width: 28px; height: 28px; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743">{{ initial }}</span>
-        <span style="flex: 1; min-width: 0; font-size: 12.5px; color: #4A4743; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ email }}</span>
-        <button type="button" class="btn tap" onClick="{{ signOut }}" style="height: 28px; border: 0; background: transparent; border-radius: 7px; padding: 0 8px; font-size: 12px; color: #6E6A64">Sign out</button>
+      </nav>
+      <div style="flex: none; padding: 0 10px calc(10px + env(safe-area-inset-bottom))">
+        <div aria-hidden="true" style="height: 1px; background: #E7E4DE; margin: 0 8px 8px"></div>
+        <button type="button" class="{{ acctRowCls }}" ref="{{ acctBtnRef }}" onClick="{{ toggleAcct }}" aria-haspopup="menu" aria-expanded="{{ acctExpanded }}" aria-controls="acct-menu" aria-label="{{ acctAria }}" style="width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: #4A4743">
+          <span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743">{{ initial }}</span>
+          <span class="ell" style="flex: 1; font-size: 12.5px">{{ email }}</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#8A857D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8 10 4.5 13.5 8M6.5 12 10 15.5 13.5 12"></path></svg>
+        </button>
       </div>
     </div>
   </aside>
 
-  <main style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; background: #FAF9F6">
-    <div style="height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+  <main class="panel" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px">
       <div style="display: flex; align-items: center; gap: 4px; min-width: 0">
-        <sc-if value="{{ showOpener }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ toggleSide }}" aria-label="Open sidebar" style="width: 32px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button></sc-if>
-        <div style="position: relative">
-          <button type="button" class="btn scopebtn tap" onClick="{{ toggleScopeTop }}" aria-haspopup="menu" aria-label="{{ scopeAria }}" style="height: 34px; border: 0; background: transparent; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw">
+        <sc-if value="{{ showOpener }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ toggleSide }}" aria-label="Open chats" style="flex: none; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button></sc-if>
+        <div style="position: relative; min-width: 0">
+          <button type="button" class="btn scopebtn tap" onClick="{{ toggleScopeTop }}" aria-haspopup="menu" aria-label="{{ scopeAria }}" style="min-width: 0; height: 34px; border: 0; background: transparent; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw">
             <span style="{{ scopeDot }}"></span><span style="font-size: 14px; font-weight: 600; color: #1D1C1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ scopeName }}</span><span style="font-size: 12.5px; color: #6E6A64; white-space: nowrap">{{ scopeCount }}</span>
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="#6E6A64"><path d="M5.2 7.2a1 1 0 0 1 1.4 0L10 10.6l3.4-3.4a1 1 0 1 1 1.4 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L5.2 8.6a1 1 0 0 1 0-1.4Z"></path></svg>
           </button>
@@ -157,7 +142,10 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
           </div>
         </div>
       </div>
-      <sc-if value="{{ hasMsgs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ newChat }}" aria-label="New chat" style="height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font-size: 12.5px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg><span class="wide">New chat</span></button></sc-if>
+      <div style="display: flex; align-items: center; gap: 6px; flex: none">
+        <sc-if value="{{ showHeaderNew }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ newChat }}" aria-label="New chat" style="height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font-size: 12.5px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg><span class="wide">New chat</span></button></sc-if>
+        <button type="button" class="btn tap" onClick="{{ toggleFiles }}" aria-pressed="{{ filesPressed }}" aria-controls="files-panel" aria-label="Files" style="{{ filesBtnStyle }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M14.5 4.5v15"></path></svg><span class="wide">Files</span><sc-if value="{{ hasDocCount }}" hint-placeholder-val="{{ true }}"><span class="wide" style="font: 500 11px 'Geist Mono', monospace; opacity: .75">{{ docCount }}</span></sc-if></button>
+      </div>
     </div>
 
     <div ref="{{ threadRef }}" style="flex: 1; overflow-y: auto; padding: 0 20px">
@@ -195,16 +183,6 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
                       <span class="{{ m.verifiedCls }}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #17695A; margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid #BFD9CF; background: #EAF3EF; border-radius: 99px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>{{ m.verified }}</span>
                       <sc-for list="{{ m.sources }}" as="src" hint-placeholder-count="1"><button type="button" class="btn chip" onClick="{{ src.onClick }}" style="{{ src.chipStyle }}"><span style="font: 500 10.5px 'Geist Mono', monospace; color: #6E6A64">{{ src.n }}</span>{{ src.name }}<span style="color: #6E6A64">· {{ src.where }}</span></button></sc-for>
                     </div>
-                    <sc-for list="{{ m.sources }}" as="src" hint-placeholder-count="1">
-                      <div class="{{ src.expCls }}"><div>
-                        <div style="margin-top: 12px; border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 -12px 40px -24px rgba(29,28,26,.25)">
-                          <span class="grab" aria-hidden="true"></span>
-                          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0"><span style="font: 500 10.5px 'Geist Mono', monospace; background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none">{{ src.n }}</span><span style="font-weight: 500; color: #1D1C1A">{{ src.name }}</span><span>{{ src.where }}</span><span>· version {{ src.version }}</span><button type="button" class="btn tap" onClick="{{ src.onClick }}" aria-label="Close source" style="margin-left: auto; width: 28px; height: 28px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
-                          <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>Exact match in the file</div>
-                          <p style="margin: 8px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"><sc-for list="{{ src.parts }}" as="p" hint-placeholder-count="3"><sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">{{ p.t }}</sc-if><sc-if value="{{ p.mark }}" hint-placeholder-val="{{ false }}"><mark style="background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px">{{ p.t }}</mark></sc-if></sc-for></p>
-                        </div>
-                      </div></div>
-                    </sc-for>
                   </div>
                 </sc-if>
               </div>
@@ -253,7 +231,85 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
     </div>
   </main>
 
-  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="sheetscrim fade" aria-label="Close source" onClick="{{ closeSheets }}"></button></sc-if>
+  <sc-if value="{{ files }}" hint-placeholder-val="{{ false }}"><button type="button" class="fscrim fade" aria-label="Close files" tabindex="-1" onClick="{{ closeFiles }}"></button></sc-if>
+  <aside id="files-panel" class="{{ filesCls }}" aria-label="Files" aria-hidden="{{ filesHidden }}">
+    <div class="fpanel" ref="{{ filesRef }}">
+      <div class="fgrab" style="flex: none"><span class="grab" aria-hidden="true"></span></div>
+      <sc-if value="{{ showFileList }}" hint-placeholder-val="{{ true }}">
+        <div class="fade" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+          <div style="height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Files</h2>
+            <span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ docCount }}</span>
+            <button type="button" class="btn tap ib" data-ffocus="1" onClick="{{ closeFiles }}" aria-label="Close files" style="margin-left: auto"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <div style="flex: none; padding: 0 12px; display: flex; gap: 6px">
+            <button type="button" class="btn tap" onClick="{{ pickFile }}" style="flex: 1; height: 34px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 500"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>Upload</button>
+            <button type="button" class="btn tap" onClick="{{ bulkUpload }}" style="flex: 1; height: 34px; border: 1px solid #E7E4DE; background: #fff; color: #1D1C1A; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg>Upload a folder</button>
+          </div>
+          <div style="flex: none; padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">Folders</div>
+          <div style="flex: none; padding: 0 10px; display: flex; flex-direction: column; gap: 1px">
+            <sc-for list="{{ folders }}" as="f" hint-placeholder-count="4">
+              <button type="button" class="{{ f.cls }}" onClick="{{ f.onClick }}" onDragOver="{{ f.onDragOver }}" onDragLeave="{{ f.onDragLeave }}" onDrop="{{ f.onDrop }}" style="height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left">
+                <span style="{{ f.dotStyle }}"></span><span style="flex: 1">{{ f.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ f.count }}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="flex: none; padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
+          <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="flex: none; margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
+            <sc-if value="{{ q.running }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div></sc-if>
+            <sc-if value="{{ q.hasSub }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div></sc-if>
+            <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
+          </div></sc-if>
+          <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="flex: none; padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" class="sbox" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}"/></label></div></sc-if>
+          <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px">
+            <sc-if value="{{ noDocs }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ emptyList }}</p></sc-if>
+            <sc-for list="{{ docs }}" as="d" hint-placeholder-count="2">
+              <div class="{{ d.rowCls }}" style="overflow: hidden">
+                <div class="{{ d.cardCls }}" draggable="true" title="{{ d.dragTitle }}" onDragStart="{{ d.onDragStart }}" onDragEnd="{{ d.onDragEnd }}" onTouchStart="{{ d.onTouchStart }}" onTouchEnd="{{ d.onTouchEnd }}" onTouchMove="{{ d.onTouchEnd }}" style="border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: grab; -webkit-user-select: none; user-select: none">
+                  <span style="width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font: 600 8px 'Geist Mono', monospace; color: #4A4743">{{ d.kind }}</span>
+                  <div style="min-width: 0; flex: 1">
+                    <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
+                    <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
+                    <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
+                    <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
+                    <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
+                    <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
+                      <div class="sug" style="margin-top: 7px; display: flex; align-items: center; min-width: 0">
+                        <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#6E6A64" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg><span style="color: #6E6A64">File in</span><span style="{{ d.sugDot }}"></span><span>{{ d.sugName }}</span></button>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ d.ready }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn more tap" onClick="{{ d.onMenu }}" aria-label="{{ d.menuAria }}" style="width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button></sc-if>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ moreDocs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ showMore }}" style="margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743">{{ moreLabel }}</button></sc-if>
+          </div>
+          <sc-if value="{{ usage.show }}" hint-placeholder-val="{{ true }}"><div style="flex: none; padding: 0 18px 14px"><div aria-hidden="true" style="height: 1px; background: #E7E4DE; margin-bottom: 12px"></div><div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64"><span>{{ usage.label }}</span><span style="font-family: 'Geist Mono', monospace">{{ usage.pct }}</span></div><div style="margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showSource }}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+          <div style="height: 52px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px">
+            <button type="button" class="btn tap ib" data-ffocus="1" onClick="{{ backToFiles }}" aria-label="Back to files"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"></path></svg></button>
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Source {{ sv.n }}</h2>
+            <button type="button" class="btn tap ib" onClick="{{ closeFiles }}" aria-label="Close files" style="margin-left: auto"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <div class="rise" style="flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 16px">
+            <div style="border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 10px 28px -22px rgba(29,28,26,.2)">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0"><span style="font: 500 10.5px 'Geist Mono', monospace; background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none">{{ sv.n }}</span><span class="ell" title="{{ sv.name }}" style="font-weight: 500; color: #1D1C1A">{{ sv.name }}</span></div>
+              <div style="margin-top: 4px; font-size: 12px; color: #6E6A64">{{ sv.where }} · version {{ sv.version }}</div>
+              <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>Exact match in the file</div>
+              <sc-if value="{{ sv.outdated }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 8px; padding: 6px 10px">{{ sv.outdatedText }}</p></sc-if>
+              <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"><sc-for list="{{ sv.parts }}" as="p" hint-placeholder-count="3"><sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">{{ p.t }}</sc-if><sc-if value="{{ p.mark }}" hint-placeholder-val="{{ false }}"><mark style="background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px">{{ p.t }}</mark></sc-if></sc-for></p>
+            </div>
+            <p style="margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: #6E6A64">Highlighted words are the exact text the answer quoted. They were checked against this version of the file.</p>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </aside>
   <sc-if value="{{ actOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeAct }}"></button></sc-if>
   <div class="{{ actCls }}" aria-hidden="{{ actHidden }}" style="{{ actPosStyle }}">
     <div role="menu" aria-labelledby="act-title" ref="{{ actRef }}" onKeyDown="{{ actKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
@@ -283,6 +339,40 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       </div>
     </div>
   </div>
+  <sc-if value="{{ cactOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeCact }}"></button></sc-if>
+  <div class="{{ cactCls }}" aria-hidden="{{ cactHidden }}" style="{{ cactPosStyle }}">
+    <div role="menu" aria-labelledby="cact-title" ref="{{ cactRef }}" onKeyDown="{{ cactKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
+      <span class="grab" aria-hidden="true"></span>
+      <div id="cact-title" class="ell" style="padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ cactTitle }}</div>
+      <button type="button" role="menuitem" class="btn mi" onClick="{{ startRename }}" style="color: #1D1C1A"><span aria-hidden="true" style="width: 16px; display: inline-flex; justify-content: center; flex: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></span><span style="flex: 1">Rename</span></button>
+      <div role="separator" style="height: 1px; background: #EFECE6; margin: 4px 6px"></div>
+      <button type="button" role="menuitem" class="btn mi" onClick="{{ askDeleteChat }}" style="color: #B42318"><span aria-hidden="true" style="width: 16px; display: inline-flex; justify-content: center; flex: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"></path></svg></span><span style="flex: 1">Delete…</span></button>
+      <button type="button" class="btn tap ponly" onClick="{{ closeCact }}" style="margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743">Cancel</button>
+    </div>
+  </div>
+  <sc-if value="{{ acctOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeAcct }}"></button></sc-if>
+  <div id="acct-menu" class="{{ acctCls }}" aria-hidden="{{ acctHidden }}" style="{{ acctPosStyle }}">
+    <div role="menu" aria-label="Account" ref="{{ acctRef }}" onKeyDown="{{ acctKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
+      <span class="grab" aria-hidden="true"></span>
+      <div class="ell" style="padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ email }}</div>
+      <div style="margin: 2px 4px 6px; padding: 10px; border: 1px solid #EFECE6; background: #FAF9F6; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: #4A4743">Documents</span><span style="font: 500 11px 'Geist Mono', monospace; color: #1D1C1A">{{ usage.count }}</span></div><div style="margin-top: 6px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div>
+        <div><div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: #4A4743">Credits left</span><span style="font: 500 11px 'Geist Mono', monospace; color: #1D1C1A">{{ credits.label }}</span></div><div style="margin-top: 6px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ credits.barStyle }}"></div></div><div style="margin-top: 6px; font-size: 11px; color: #6E6A64">{{ credits.note }}</div></div>
+      </div>
+      <sc-for list="{{ acctItems }}" as="o" hint-placeholder-count="2"><sc-if value="{{ o.divider }}" hint-placeholder-val="{{ false }}"><div role="separator" style="height: 1px; background: #EFECE6; margin: 4px 6px"></div></sc-if><button type="button" role="menuitem" class="btn mi" onClick="{{ o.onClick }}" style="color: #1D1C1A"><span aria-hidden="true" style="width: 16px; display: inline-flex; justify-content: center; flex: none"><sc-if value="{{ o.iGear }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"></path></svg></sc-if><sc-if value="{{ o.iOut }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H14"></path><path d="M11 12h9m0 0-3.5-3.5M20 12l-3.5 3.5"></path></svg></sc-if></span><span style="flex: 1">{{ o.label }}</span></button></sc-for>
+      <button type="button" class="btn tap ponly" onClick="{{ closeAcct }}" style="margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743">Cancel</button>
+    </div>
+  </div>
+  <div class="{{ chatDelCls }}" aria-hidden="{{ chatDelHidden }}">
+    <div role="dialog" aria-modal="true" aria-labelledby="cdel-title" style="width: min(92vw, 380px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)">
+      <h2 id="cdel-title" style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em">Delete this chat?</h2>
+      <p style="margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743">{{ chatDelText }}</p>
+      <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px">
+        <button type="button" class="btn" onClick="{{ closeChatDel }}" style="height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font-size: 13px; color: #1D1C1A">Cancel</button>
+        <button type="button" class="btn" onClick="{{ confirmDeleteChat }}" style="height: 36px; border: 0; background: #B42318; border-radius: 10px; padding: 0 14px; font-size: 13px; font-weight: 500; color: #fff">Delete chat</button>
+      </div>
+    </div>
+  </div>
 </div>
 </sc-if>
 
@@ -293,7 +383,8 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, drawer: false, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null };
+    this.state = { screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, drawer: false, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null,
+      chats: [], chatId: null, chatQ: "", renaming: null, renameDraft: "", cact: null, chatDel: null, acct: false, files: false, fview: "list", src: null, credits: 500, busyChat: null };
     this.timers = [];
     this.seq = 1;
     this.thread = null;
@@ -301,11 +392,24 @@ class Component extends DCLogic {
     this.demoStart = Date.now();
   }
   componentDidMount() {
+    this.setState({ files: this.isDesktop() });
+    this.onEsc = (e) => {
+      if (e.key !== "Escape") return;
+      const st = this.state;
+      if (st.renaming) { this.setState({ renaming: null }); return; }
+      if (st.actFor || st.moveFor || st.dialog || st.scopeMenu || st.scopeTop || st.cact || st.acct || st.chatDel) {
+        const back = st.acct ? this.acctBtn : null;
+        this.setState({ actFor: null, moveFor: null, dialog: null, scopeMenu: false, scopeTop: false, cact: null, acct: false, chatDel: null });
+        if (back && back.focus) back.focus();
+        return;
+      }
+      if (st.files && !this.isDesktop()) this.setState({ files: false });
+      else if (st.drawer) this.setState({ drawer: false });
+    };
+    document.addEventListener("keydown", this.onEsc);
     const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) { this.setState({ demoT: 6000 }); return; }
     this.every(() => { if (this.state.screen === "signup") this.setState({ demoT: (Date.now() - this.demoStart) % 9500 }); }, 70);
-    this.onEsc = (e) => { if (e.key !== "Escape") return; const st = this.state; if (st.actFor || st.moveFor || st.dialog || st.scopeMenu || st.scopeTop) this.setState({ actFor: null, moveFor: null, dialog: null, scopeMenu: false, scopeTop: false }); };
-    document.addEventListener("keydown", this.onEsc);
   }
   componentWillUnmount() { this.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); if (this.onEsc) document.removeEventListener("keydown", this.onEsc); }
   componentDidUpdate() {
@@ -322,7 +426,115 @@ class Component extends DCLogic {
     this.setState({ toast: text, toastOn: true, toastActions: actions || [] });
     this.after(() => { if (this.toastKey === mine) this.setState({ toastOn: false }); }, actions ? 7000 : 3400);
   }
+  authErrors() {
+    const st = this.state; const email = (st.email || "").trim(); const pw = st.pw || ""; const out = {};
+    if (!email) out.email = "Enter your email address."; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out.email = "Enter an email address like name@company.com.";
+    if (!pw) out.pw = st.mode === "signup" ? "Choose a password." : "Enter your password."; else if (st.mode === "signup" && pw.length < 8) out.pw = "Use at least 8 characters.";
+    return out;
+  }
   isPhone() { return typeof window !== "undefined" && window.innerWidth < 768; }
+  isDesktop() { return typeof window !== "undefined" && window.innerWidth >= 1200; }
+
+  // ---- popovers (shared by the file menu, the chat menu and the account menu)
+  popPos(rc, h) {
+    const beside = rc.right + 250 < window.innerWidth;
+    const left = beside ? rc.right + 6 : Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
+    const top = beside ? rc.top - 6 : rc.bottom + 6;
+    const up = top + (h || 230) > window.innerHeight;
+    return up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)) } : { left, top };
+  }
+  posStyle(p) {
+    if (!p) return "left: -999px; top: 0";
+    if (this.isPhone()) return "";
+    return p.up ? "left: " + p.left + "px; top: auto; bottom: " + p.bottom + "px" : "left: " + p.left + "px; top: " + p.top + "px";
+  }
+  menuKey(e, el, close) {
+    const items = el ? Array.from(el.querySelectorAll('[role="menuitem"]')) : [];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); (items[(i + 1) % items.length] || items[0]).focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); (items[(i - 1 + items.length) % items.length] || items[0]).focus(); }
+    else if (e.key === "Home") { e.preventDefault(); if (items[0]) items[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); if (items.length) items[items.length - 1].focus(); }
+    else if (e.key === "Escape" || e.key === "Tab") close();
+  }
+  focusFirst(el, open, flag) {
+    if (el && open && !this[flag]) { this[flag] = true; setTimeout(() => { const b = el.querySelector('[role="menuitem"]'); if (b) b.focus(); }, 30); }
+    if (!open) this[flag] = false;
+  }
+  rectOf(e, fallback) { return e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : fallback; }
+
+  // ---- chat history
+  autoTitle(q) {
+    let t = (q || "").trim().replace(/\s+/g, " ");
+    const m = t.match(/^(what is|what's|what are|tell me|show me|please tell me)\s+(the\s+)?/i);
+    if (m && t.length > m[0].length + 3) { t = t.slice(m[0].length).replace(/[?.!]+$/, ""); t = t.charAt(0).toUpperCase() + t.slice(1); }
+    if (t.length > 60) t = t.slice(0, 57).replace(/\s+\S*$/, "") + "…";
+    return t || "New chat";
+  }
+  stash(s) { return s.chatId ? s.chats.map((c) => (c.id === s.chatId ? { ...c, msgs: s.msgs } : c)) : s.chats; }
+  withMsgs(s, cid, fn) { return s.chatId === cid ? { msgs: fn(s.msgs) } : { chats: s.chats.map((c) => (c.id === cid ? { ...c, msgs: fn(c.msgs) } : c)) }; }
+  loadChat(id) {
+    this.setState((s) => {
+      if (s.chatId === id) return { drawer: false };
+      const chats = this.stash(s);
+      const c = chats.find((x) => x.id === id);
+      if (!c) return {};
+      return { chats, chatId: id, msgs: c.msgs, drawer: false, cact: null, renaming: null, src: null, fview: "list", scopeMenu: false, scopeTop: false };
+    });
+  }
+  newChat() { this.setState((s) => ({ chats: this.stash(s), chatId: null, msgs: [], drawer: false, cact: null, src: null, fview: "list" })); }
+  startRename(c) { this.setState({ cact: null, renaming: c.id, renameDraft: c.title }); this.renFocused = false; }
+  commitRename() {
+    const st = this.state;
+    if (!st.renaming) return;
+    const title = (st.renameDraft || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    this.setState((s) => ({ renaming: null, chats: title ? s.chats.map((c) => (c.id === s.renaming ? { ...c, title } : c)) : s.chats }));
+  }
+  deleteChat() {
+    const c = this.state.chatDel;
+    if (!c) return;
+    this.setState((s) => ({ chatDel: null, chats: s.chats.filter((x) => x.id !== c.id), ...(s.chatId === c.id ? { chatId: null, msgs: [], src: null, fview: "list" } : {}) }));
+    this.notify("Deleted the chat \u201c" + c.title + "\u201d.");
+  }
+  signOut() {
+    this.setState({ screen: "signup", mode: "signin", msgs: [], docs: [], drawer: false, chats: [], chatId: null, chatQ: "", renaming: null, cact: null, chatDel: null, acct: false, actFor: null,
+      files: this.isDesktop(), fview: "list", src: null, credits: 500, scope: "all", queue: null, openedSource: false, firstVerified: null, busy: false, busyChat: null });
+  }
+  segTotal(a) { return a.segs.reduce((n, x) => n + (x.c ? 1 : (x.t || x.b).length), 0); }
+  seedReturning() {
+    const ready = (key, folder) => ({ ...this.spec(key), id: this.id(), version: 1, pct: 100, status: "ready", leaving: false, folder, suggest: null });
+    const docs = [ready("msa", "legal"), ready("vendor", "finance"), ready("handbook", "people")];
+    const allDot = "width: 8px; height: 8px; border-radius: 3px; flex: none; border: 1.5px solid #1D1C1A";
+    const exchange = (q, none) => {
+      const a = none ? null : this.answerFor(q, docs, "all");
+      const out = [{ id: this.id(), role: "user", text: q }];
+      if (!a) out.push({ id: this.id(), role: "none", text: "I couldn't find this in your documents, so I won't guess." });
+      else { const total = this.segTotal(a); out.push({ id: this.id(), role: "answer", q, a, shown: total, total, done: true, scopeUsed: "all documents · " + docs.length + " docs", scopeDot: allDot }); }
+      return out;
+    };
+    const seed = [
+      ["today", "What is the notice period for termination?"],
+      ["today", "Where should invoices be sent?"],
+      ["yesterday", "What uptime does the SLA promise?"],
+      ["yesterday", "What is the annual fee for the Business plan?"],
+      ["week", "Can we end the contract after a material breach?"],
+      ["week", "Which vendor code goes on purchase orders?"],
+      ["week", "Who pays interest on late invoices?", true],
+    ];
+    const chats = seed.map(([group, q, none]) => ({ id: this.id(), group, title: this.autoTitle(q), msgs: exchange(q, none) }));
+    this.setState({ docs, chats, chatId: null, msgs: [], openedSource: true, firstVerified: "seeded", credits: 412, files: this.isDesktop(), fview: "list", src: null });
+  }
+  openSource(mid, n) {
+    const firstOpen = !this.state.openedSource;
+    this.setState({ openedSource: true, files: true, fview: "source", src: { mid, n }, drawer: false, actFor: null });
+    this.after(() => { const b = this.filesEl && this.filesEl.querySelector && this.filesEl.querySelector("[data-ffocus]"); if (b && !this.isDesktop()) b.focus(); }, 80);
+    if (firstOpen) this.after(() => this.notify("That's the whole loop: upload, ask, check the source."), 600);
+  }
+  toggleFiles() {
+    const open = !this.state.files;
+    this.setState({ files: open, fview: "list" });
+    if (open && !this.isDesktop()) this.after(() => { const b = this.filesEl && this.filesEl.querySelector && this.filesEl.querySelector("[data-ffocus]"); if (b) b.focus(); }, 80);
+  }
 
   folderList() {
     return [{ id: "legal", name: "Legal", color: "#6F86A6" }, { id: "finance", name: "Finance", color: "#7E9C74" }, { id: "people", name: "People", color: "#C29466" }];
@@ -348,9 +560,9 @@ class Component extends DCLogic {
     return { name: f.name, phrase: "the " + f.name + " folder", count, n, dot: this.dot(f.color) };
   }
   setScope(scope) {
-    if (scope === this.state.scope) { this.setState({ scopeMenu: false, scopeTop: false, drawer: false }); return; }
+    if (scope === this.state.scope) { this.setState((s) => ({ scopeMenu: false, scopeTop: false, drawer: false, files: this.isDesktop() ? s.files : false })); return; }
     const info = this.scopeInfo(scope);
-    this.setState((s) => ({ scope, scopeMenu: false, scopeTop: false, drawer: false, msgs: s.msgs.length ? [...s.msgs, { id: this.id(), role: "divider", text: "Now asking " + info.phrase, dot: info.dot }] : s.msgs }));
+    this.setState((s) => ({ scope, scopeMenu: false, scopeTop: false, drawer: false, files: this.isDesktop() ? s.files : false, msgs: s.msgs.length ? [...s.msgs, { id: this.id(), role: "divider", text: "Now asking " + info.phrase, dot: info.dot }] : s.msgs }));
   }
   dot(color, size) { return "width: " + (size || 8) + "px; height: " + (size || 8) + "px; border-radius: 3px; flex: none; background: " + color; }
   moveDoc(id, folder) {
@@ -468,10 +680,10 @@ class Component extends DCLogic {
     }, 320);
   }
 
-  answerFor(q) {
+  answerFor(q, docsArg, scopeArg) {
     const s = q.toLowerCase();
-    const scope = this.state.scope;
-    const ready = this.state.docs.filter((d) => d.status === "ready" && !d.leaving && this.inScope(d, scope));
+    const scope = scopeArg || this.state.scope;
+    const ready = (docsArg || this.state.docs).filter((d) => d.status === "ready" && !d.leaving && this.inScope(d, scope));
     const msa = ready.find((d) => d.key === "msa");
     const vendor = ready.find((d) => d.key === "vendor");
     if (msa && /notice|terminat|cancel|end the (contract|agreement)/.test(s)) {
@@ -500,36 +712,35 @@ class Component extends DCLogic {
     if (!q || this.state.busy) return;
     if (!this.state.docs.some((d) => d.status === "ready")) { this.notify("Upload a document first, or try the samples."); return; }
     const aid = this.id();
-    this.setState((s) => ({ msgs: [...s.msgs, { id: this.id(), role: "user", text: q }], busy: true, stage: 0, draft: "" }));
+    const cid = this.state.chatId || this.id();
+    this.setState((s) => ({
+      chatId: cid, chats: s.chatId ? s.chats : [{ id: cid, group: "today", title: this.autoTitle(q), msgs: [] }, ...s.chats],
+      msgs: [...s.msgs, { id: this.id(), role: "user", text: q }], busy: true, busyChat: cid, stage: 0, draft: "", credits: Math.max(0, (s.credits == null ? 500 : s.credits) - 1),
+    }));
     this.after(() => this.setState({ stage: 1 }), 800);
     this.after(() => this.setState({ stage: 2 }), 1500);
-    this.after(() => this.respond(q, aid), 2100);
+    this.after(() => this.respond(q, aid, cid), 2100);
   }
-  respond(q, aid) {
+  respond(q, aid, cid) {
     const a = this.answerFor(q);
     if (!a) {
       const where = this.state.scope === "all" ? "your documents" : this.scopeInfo().phrase;
-      this.setState((s) => ({ busy: false, msgs: [...s.msgs, { id: aid, role: "none", text: "I couldn't find this in " + where + ", so I won't guess." }] }));
+      this.setState((s) => ({ busy: false, ...this.withMsgs(s, cid, (ms) => [...ms, { id: aid, role: "none", text: "I couldn't find this in " + where + ", so I won't guess." }]) }));
       return;
     }
-    const total = a.segs.reduce((n, x) => n + (x.c ? 1 : (x.t || x.b).length), 0);
+    const total = this.segTotal(a);
     const used = this.scopeInfo();
-    this.setState((s) => ({ msgs: [...s.msgs, { id: aid, role: "answer", q, a, shown: 0, total, done: false, open: 0, scopeUsed: used.phrase + " · " + used.count, scopeDot: used.dot }] }));
+    this.setState((s) => this.withMsgs(s, cid, (ms) => [...ms, { id: aid, role: "answer", q, a, shown: 0, total, done: false, scopeUsed: used.phrase + " · " + used.count, scopeDot: used.dot }]));
     let shown = 0;
     const iv = this.every(() => {
       shown = Math.min(total, shown + 3);
       const done = shown >= total;
-      this.setState((s) => ({ busy: done ? false : s.busy, msgs: s.msgs.map((m) => (m.id === aid ? { ...m, shown, done } : m)) }));
+      this.setState((s) => ({ busy: done ? false : s.busy, ...this.withMsgs(s, cid, (ms) => ms.map((m) => (m.id === aid ? { ...m, shown, done } : m))) }));
       if (done) {
         clearInterval(iv);
         if (!this.state.firstVerified) { this.setState({ firstVerified: aid }); this.after(() => this.notify("Your first sourced answer. Every quote in it matched the file word for word."), 500); }
       }
     }, 18);
-  }
-  toggleSource(mid, n) {
-    const firstOpen = !this.state.openedSource;
-    this.setState((s) => ({ openedSource: true, msgs: s.msgs.map((m) => (m.id === mid ? { ...m, open: m.open === n ? 0 : n } : m)) }));
-    if (firstOpen) this.after(() => this.notify("That's the whole loop: upload, ask, check the source."), 600);
   }
   progressSteps() {
     const st = this.state;
@@ -587,14 +798,7 @@ class Component extends DCLogic {
       warnTitle: "This file contains text that reads like instructions to an AI. It is treated as document text and never followed.",
       dragTitle: this.isPhone() ? "" : "Drag onto a folder to move it",
       menuAria: "More actions for " + d.name,
-      onMenu: (e) => {
-        const rc = e.currentTarget.getBoundingClientRect();
-        const beside = rc.right + 250 < window.innerWidth;
-        const left = beside ? rc.right + 6 : Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
-        const top = beside ? rc.top - 6 : rc.bottom + 6;
-        const up = top + 230 > window.innerHeight;
-        this.setState({ actFor: d, actPos: up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)) } : { left, top } });
-      },
+      onMenu: (e) => this.setState({ actFor: d, actPos: this.popPos(this.rectOf(e, { left: 0, right: window.innerWidth - 20, top: 200, bottom: 226 }), 230) }),
       onAccept: () => this.moveDoc(d.id, d.suggest.folder),
       onMove: () => this.setState({ moveFor: d }),
       onDragStart: (e) => { this.dragId = d.id; if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", d.id); } },
@@ -610,6 +814,7 @@ class Component extends DCLogic {
       onVersion: () => this.newVersion(d),
       onDelete: () => this.setState({ dialog: d }),
     }));
+    const shownSrc = (mid, n) => !!(st.files && st.fview === "source" && st.src && st.src.mid === mid && st.src.n === n);
     const msgs = st.msgs.map((m) => {
       if (m.role === "divider") return { isDivider: true, text: m.text, dotStyle: m.dot };
       if (m.role !== "answer") return { isUser: m.role === "user", isNone: m.role === "none", isAnswer: false, text: m.text };
@@ -619,7 +824,7 @@ class Component extends DCLogic {
       const segs = [];
       for (const x of m.a.segs) {
         if (left <= 0) break;
-        if (x.c) { segs.push({ isCite: true, n: x.c, label: "Show source " + x.c, cls: m.open === x.c ? "pill on" : "pill", onClick: () => this.toggleSource(m.id, x.c) }); left -= 1; }
+        if (x.c) { segs.push({ isCite: true, n: x.c, label: "Show source " + x.c, cls: shownSrc(m.id, x.c) ? "pill on" : "pill", onClick: () => this.openSource(m.id, x.c) }); left -= 1; }
         else { const full = x.t || x.b; segs.push({ isText: !!x.t, isBold: !!x.b, text: full.slice(0, left) }); left -= full.length; }
       }
       if (!m.done) segs.push({ isCaret: true });
@@ -634,14 +839,45 @@ class Component extends DCLogic {
         sources: m.a.sources.map((s) => ({
           n: s.n, name: s.name, where: s.where, version: m.a.version,
           parts: s.parts.map((p) => ({ plain: !!p.t, mark: !!p.m, t: p.t || p.m })),
-          expCls: m.open === s.n ? "exp on" : "exp",
-          onClick: () => this.toggleSource(m.id, s.n),
-          chipStyle: "max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid " + (m.open === s.n ? "#17695A" : "#E7E4DE") + "; background: " + (m.open === s.n ? "#fff" : "#FAF9F6"),
+          onClick: () => this.openSource(m.id, s.n),
+          chipStyle: "max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid " + (shownSrc(m.id, s.n) ? "#17695A" : "#E7E4DE") + "; background: " + (shownSrc(m.id, s.n) ? "#fff" : "#FAF9F6"),
         })),
       };
     });
     const hasDocs = docsReady.length > 0;
-    const busyThinking = st.busy && !st.msgs.some((m) => m.role === "answer" && !m.done);
+    const busyThinking = st.busy && st.busyChat === st.chatId && !st.msgs.some((m) => m.role === "answer" && !m.done);
+    const sv = (() => {
+      if (st.fview !== "source" || !st.src) return null;
+      const m = st.msgs.find((x) => x.id === st.src.mid && x.role === "answer");
+      if (!m) return null;
+      const doc = st.docs.find((d) => d.key === m.a.doc && !d.leaving);
+      const s = m.a.sources.find((x) => x.n === st.src.n);
+      if (!doc || !s) return null;
+      return { n: s.n, name: s.name, where: s.where, version: m.a.version, outdated: doc.version !== m.a.version,
+        outdatedText: "This quote is from version " + m.a.version + ". The file is now version " + doc.version + ", so ask again for a current answer.",
+        parts: s.parts.map((p) => ({ plain: !!p.t, mark: !!p.m, t: p.t || p.m })) };
+    })();
+    const cterm = (st.chatQ || "").trim().toLowerCase();
+    const chatMatch = st.chats.filter((c) => !cterm || c.title.toLowerCase().indexOf(cterm) >= 0);
+    const chatGroups = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "Previous 7 days"]].map(([key, label]) => ({
+      label,
+      items: chatMatch.filter((c) => c.group === key).map((c) => {
+        const active = c.id === st.chatId, editing = st.renaming === c.id, open = !!(st.cact && st.cact.id === c.id);
+        return {
+          title: c.title, editing, viewing: !editing, current: active ? "page" : "false",
+          cls: "crow" + (active ? " sel" : "") + (open ? " mopen" : ""),
+          menuAria: "More actions for " + c.title, menuOpen: open ? "true" : "false",
+          onOpen: () => this.loadChat(c.id),
+          onMenu: (e) => this.setState({ cact: c, cactPos: this.popPos(this.rectOf(e, { left: 10, right: 262, top: 200, bottom: 228 }), 140) }),
+          draft: st.renameDraft || "",
+          onDraft: (e) => this.setState({ renameDraft: e.target.value }),
+          onKey: (e) => { if (e.key === "Enter") { e.preventDefault(); this.commitRename(); } else if (e.key === "Escape") { e.preventDefault(); this.setState({ renaming: null }); } },
+          onCommit: () => this.commitRename(),
+          renameRef: (el) => { if (el && !this.renFocused) { this.renFocused = true; setTimeout(() => { el.focus(); if (el.select) el.select(); }, 20); } },
+        };
+      }),
+    })).filter((g) => g.items.length);
+    const credits = st.credits == null ? 500 : st.credits;
     return {
       isSignup: st.screen === "signup", isApp: st.screen === "app", signing: st.signing, email: st.email,
       initial: (st.email || "y").charAt(0).toUpperCase(),
@@ -649,26 +885,74 @@ class Component extends DCLogic {
       authButton: st.signing ? (st.mode === "signup" ? "Creating account" : "Signing in") : st.mode === "signup" ? "Create account" : "Sign in",
       authSwitchLead: st.mode === "signup" ? "Already have an account?" : "New here?",
       authSwitch: st.mode === "signup" ? "Sign in" : "Create an account",
-      switchMode: () => this.setState({ mode: st.mode === "signup" ? "signin" : "signup" }),
-      onEmail: (e) => this.setState({ email: e.target.value }),
-      submitAuth: (e) => { e.preventDefault(); if (st.signing) return; this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); this.after(() => this.setState({ signing: false, leaving: false, screen: "app" }), 1250); },
+      switchMode: () => this.setState({ mode: st.mode === "signup" ? "signin" : "signup", errs: {}, authErr: "" }),
+      signingStr: st.signing ? "true" : "false",
+      onEmail: (e) => this.setState({ email: e.target.value, errs: { ...(st.errs || {}), email: "" } }),
+      onPw: (e) => this.setState({ pw: e.target.value, errs: { ...(st.errs || {}), pw: "" } }),
+      pw: st.pw || "", pwType: st.showPw ? "text" : "password", showPw: !!st.showPw, pwMasked: !st.showPw,
+      togglePw: () => this.setState({ showPw: !st.showPw }), pwToggleLabel: st.showPw ? "Hide password" : "Show password",
+      pwAutocomplete: st.mode === "signup" ? "new-password" : "current-password", pwPlaceholder: st.mode === "signup" ? "At least 8 characters" : "Your password",
+      hasEmailErr: !!(st.errs && st.errs.email), emailErr: (st.errs && st.errs.email) || "", emailInvalid: st.errs && st.errs.email ? "true" : "false",
+      hasPwErr: !!(st.errs && st.errs.pw), pwErr: (st.errs && st.errs.pw) || "", pwInvalid: st.errs && st.errs.pw ? "true" : "false",
+      hasAuthErr: !!st.authErr, authErr: st.authErr || "",
+      submitAuth: (e) => { e.preventDefault(); if (st.signing) return; const errs = this.authErrors(); this.setState({ errs, authErr: "" }); if (errs.email || errs.pw) return; if (typeof navigator !== "undefined" && navigator.onLine === false) { this.setState({ authErr: "You're offline. Check your connection and try again." }); return; } this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); const returning = st.mode === "signin"; this.after(() => { this.setState({ signing: false, leaving: false, screen: "app", pw: "", showPw: false }); if (returning) this.seedReturning(); }, 1250); },
       signupCls: st.leaving ? "screen leave" : "screen",
       demo: this.demoVals(st.demoT || 0),
       showSteps: !st.msgs.length && !this.allSteps(), showStrip: st.msgs.length > 0 && !this.allSteps() && !st.stripDone,
       steps: this.stepVals(),
-      signOut: () => this.setState({ screen: "signup", mode: "signin", msgs: [], docs: [], drawer: false }),
+      signOut: () => this.signOut(),
       sideCls: "side" + (st.side ? "" : " shut") + (st.drawer ? " drawer" : ""),
       drawer: st.drawer, closeDrawer: () => this.setState({ drawer: false }),
       showOpener: !st.side || this.isPhone(),
+      showHeaderNew: st.msgs.length > 0 && (!st.side || this.isPhone()),
+      showChatSearch: st.chats.length > 0, chatQ: st.chatQ || "", onChatQ: (e) => this.setState({ chatQ: e.target.value }),
+      chatGroups, noChats: chatGroups.length === 0,
+      chatEmpty: st.chats.length ? "No chats match \u201c" + (st.chatQ || "").trim() + "\u201d." : "No chats yet. Your questions and their sourced answers will be kept here.",
+      cactOpen: !!st.cact, cactCls: "pop" + (st.cact ? " on" : "") + (st.cactPos && st.cactPos.up ? " up" : ""), cactHidden: st.cact ? "false" : "true",
+      cactPosStyle: this.posStyle(st.cact ? st.cactPos : null), cactTitle: st.cact ? st.cact.title : "",
+      cactRef: (el) => { this.cactEl = el; this.focusFirst(el, !!st.cact, "cactFocused"); },
+      cactKey: (e) => this.menuKey(e, this.cactEl, () => this.setState({ cact: null })),
+      closeCact: () => this.setState({ cact: null }),
+      startRename: () => st.cact && this.startRename(st.cact),
+      askDeleteChat: () => st.cact && this.setState({ cact: null, chatDel: st.cact }),
+      chatDelCls: st.chatDel ? "ov on" : "ov", chatDelHidden: st.chatDel ? "false" : "true",
+      chatDelText: st.chatDel ? "\u201c" + st.chatDel.title + "\u201d and its answers are removed from your history. Your files are not touched." : "",
+      closeChatDel: () => this.setState({ chatDel: null }), confirmDeleteChat: () => this.deleteChat(),
+      acctOpen: !!st.acct, acctExpanded: st.acct ? "true" : "false", acctHidden: st.acct ? "false" : "true",
+      acctAria: "Account and usage, " + (st.email || ""),
+      acctRowCls: "btn acctrow" + (st.acct ? " on" : ""),
+      acctCls: "pop acct up" + (st.acct ? " on" : ""), acctPosStyle: this.posStyle(st.acct ? st.acctPos : null),
+      acctBtnRef: (el) => { this.acctBtn = el; },
+      acctRef: (el) => { this.acctEl = el; this.focusFirst(el, !!st.acct, "acctFocused"); },
+      acctKey: (e) => this.menuKey(e, this.acctEl, () => { this.setState({ acct: false }); if (e.key === "Escape" && this.acctBtn && this.acctBtn.focus) this.acctBtn.focus(); }),
+      toggleAcct: (e) => {
+        if (st.acct) { this.setState({ acct: false }); return; }
+        const rc = this.rectOf(e, { left: 10, right: 262, top: window.innerHeight - 54, bottom: window.innerHeight - 10, width: 252 });
+        this.setState({ acct: true, cact: null, acctPos: { up: true, left: Math.round(rc.left), bottom: Math.round(window.innerHeight - rc.top + 6) } });
+      },
+      closeAcct: () => this.setState({ acct: false }),
+      credits: { label: credits + " of 500", barStyle: "transform: scaleX(" + Math.min(1, credits / 500) + ")", note: "One credit per answer. Resets on the 1st of each month." },
+      acctItems: [
+        { label: "Settings", icon: "gear", run: () => this.notify("Settings are not part of this prototype.") },
+        { label: "Sign out", icon: "out", divider: true, run: () => this.signOut() },
+      ].map((o) => ({ label: o.label, divider: !!o.divider, iGear: o.icon === "gear", iOut: o.icon === "out", onClick: () => { this.setState({ acct: false }); o.run(); } })),
+      files: !!st.files, filesPressed: st.files ? "true" : "false", filesHidden: st.files ? "false" : "true",
+      filesCls: "files" + (st.files ? " open" : " shut"),
+      filesRef: (el) => { this.filesEl = el; },
+      toggleFiles: () => this.toggleFiles(), closeFiles: () => this.setState({ files: false }),
+      backToFiles: () => this.setState({ fview: "list" }),
+      filesBtnStyle: "height: 32px; min-width: 32px; border-radius: 9px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; flex: none; transition: background .2s, border-color .2s, color .2s; " + (st.files ? "border: 1px solid #BFD9CF; background: #EAF3EF; color: #17695A" : "border: 1px solid #E7E4DE; background: #fff; color: #4A4743"),
+      docCount: String(st.docs.length), hasDocCount: st.docs.length > 0,
+      showSource: !!sv, showFileList: !sv, sv: sv || { n: "", name: "", where: "", version: "", outdated: false, outdatedText: "", parts: [] },
       toggleSide: () => (this.isPhone() ? this.setState({ drawer: !st.drawer }) : this.setState({ side: !st.side })),
-      newChat: () => this.setState({ msgs: [], drawer: false }),
+      newChat: () => this.newChat(),
       pickFile: () => { this.setState({ drawer: false }); this.upload(st.docs.some((d) => d.key === "msa") ? "handbook" : "msa"); },
       loadSamples: () => { this.sampling = true; this.upload("msa", 0); this.upload("vendor", 450); },
       docs, noDocs: docs.length === 0,
       moreDocs: filtered.length > showN, moreLabel: "Show " + Math.min(40, filtered.length - showN) + " more of " + filtered.length, showMore: () => this.setState({ showN: showN + 40 }),
       showSearch: st.docs.length > 8, search: st.search || "", onSearch: (e) => this.setState({ search: e.target.value, showN: 40 }), searchHint: "Search " + st.docs.length + " files",
       bulkUpload: () => this.bulkUpload(),
-      usage: { show: st.docs.length > 0, label: st.docs.length + " of 100 documents", pct: st.docs.length + "%", barStyle: "transform: scaleX(" + Math.min(1, st.docs.length / 100) + ")" },
+      usage: { count: st.docs.length + " of 100", show: st.docs.length > 0, label: st.docs.length + " of 100 documents", pct: st.docs.length + "%", barStyle: "transform: scaleX(" + Math.min(1, st.docs.length / 100) + ")" },
       q: (() => {
         const q = st.queue;
         if (!q) return { show: false };
@@ -721,15 +1005,9 @@ class Component extends DCLogic {
       mvItems: this.folderList().map((f) => ({ name: f.name, dotStyle: this.dot(f.color, 10), mark: st.moveFor && st.moveFor.folder === f.id ? "Current" : "", onClick: () => st.moveFor && this.moveDoc(st.moveFor.id, f.id) })),
       closeMove: () => this.setState({ moveFor: null }),
       actCls: "pop" + (st.actFor ? " on" : "") + (st.actPos && st.actPos.up ? " up" : ""), actOpen: !!st.actFor,
-      actPosStyle: st.actPos ? (st.actPos.up ? "left: " + st.actPos.left + "px; top: auto; bottom: " + st.actPos.bottom + "px" : "left: " + st.actPos.left + "px; top: " + st.actPos.top + "px") : "left: -999px; top: 0",
-      actRef: (el) => { this.actEl = el; if (el && st.actFor && !this.actFocused) { this.actFocused = true; setTimeout(() => { const b = el.querySelector('[role="menuitem"]'); if (b) b.focus(); }, 30); } if (!st.actFor) this.actFocused = false; },
-      actKey: (e) => {
-        const items = this.actEl ? Array.from(this.actEl.querySelectorAll('[role="menuitem"]')) : [];
-        const i = items.indexOf(document.activeElement);
-        if (e.key === "ArrowDown") { e.preventDefault(); (items[(i + 1) % items.length] || items[0]).focus(); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); (items[(i - 1 + items.length) % items.length] || items[0]).focus(); }
-        else if (e.key === "Escape" || e.key === "Tab") { this.setState({ actFor: null }); }
-      },
+      actPosStyle: this.posStyle(st.actPos),
+      actRef: (el) => { this.actEl = el; this.focusFirst(el, !!st.actFor, "actFocused"); },
+      actKey: (e) => this.menuKey(e, this.actEl, () => this.setState({ actFor: null })),
       actTitle: st.actFor ? st.actFor.name : "",
       closeAct: () => this.setState({ actFor: null }),
       actItems: !st.actFor ? [] : [
@@ -761,7 +1039,6 @@ class Component extends DCLogic {
       ovCls: st.dialog ? "ov on" : "ov", dlgTitle: st.dialog ? "Delete " + st.dialog.name + "?" : "Delete document?",
       closeDialog: () => this.setState({ dialog: null }),
       confirmDelete: () => this.removeDoc(),
-      sheetOpen: this.isPhone() && st.msgs.some((m) => m.open), closeSheets: () => this.setState((s) => ({ msgs: s.msgs.map((m) => ({ ...m, open: 0 })) })),
       toastActions: (st.toastActions || []).map((a) => ({ label: a.label, onClick: a.onClick, style: "height: 30px; border: 0; border-radius: 9px; padding: 0 12px; font-size: 12.5px; font-weight: 500; " + (a.primary ? "background: #FAF9F6; color: #1D1C1A" : "background: transparent; color: #D9D5CD") })),
       toast: st.toast, toastCls: st.toastOn ? "toast on" : "toast",
     };
