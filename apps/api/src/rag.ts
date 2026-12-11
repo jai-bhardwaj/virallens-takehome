@@ -302,6 +302,60 @@ export function wholeDocumentChunks(
 }
 
 /**
+ * When the whole scope doesn't fit (one long report among short letters), read whole the
+ * documents retrieval matched, in its order, as long as they fit in `maxTokens`, and keep
+ * just the retrieved passages of a document too long to send whole. Without this, one big
+ * file turns whole-document mode off for every short file next to it, and a table of every
+ * letter gets one passage per letter, often not the one with the figures.
+ * Returns undefined when no document can be sent whole. Scoped by user_id.
+ */
+export function wholeWhereTheyFit(db: DB, userId: string, retrieved: RetrievedChunk[], maxTokens: number): RetrievedChunk[] | undefined {
+  const order: string[] = [];
+  for (const c of retrieved) if (!order.includes(c.documentId)) order.push(c.documentId);
+  if (order.length === 0) return undefined;
+  const sizes = new Map(
+    queryAll(
+      db,
+      z.object({ documentId: z.string(), chars: z.number() }),
+      `SELECT c.document_id AS documentId, COALESCE(SUM(length(c.text)), 0) AS chars
+       FROM chunks c JOIN documents d ON d.id = c.document_id
+       WHERE c.user_id = ? AND d.user_id = ? AND c.version = d.current_version AND c.document_id IN (${order.map(() => "?").join(",")})
+       GROUP BY c.document_id`,
+      userId,
+      userId,
+      ...order,
+    ).map((r) => [r.documentId, r.chars]),
+  );
+  // Retrieved passages of every document are always kept, so budget them first.
+  let left = maxTokens - estimateTokens(retrieved.reduce((n, c) => n + c.text.length, 0));
+  const whole = new Set<string>();
+  for (const id of order) {
+    const own = retrieved.filter((c) => c.documentId === id).reduce((n, c) => n + c.text.length, 0);
+    const extra = estimateTokens((sizes.get(id) ?? 0) - own);
+    if (extra <= left) {
+      whole.add(id);
+      left -= extra;
+    }
+  }
+  if (whole.size === 0) return undefined;
+  const rows = queryAll(
+    db,
+    retrievedChunkSchema,
+    `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
+            c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
+     FROM chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND d.user_id = ? AND c.version = d.current_version AND c.document_id IN (${[...whole].map(() => "?").join(",")})
+     ORDER BY c.ordinal`,
+    userId,
+    userId,
+    ...whole,
+  );
+  const out: RetrievedChunk[] = [];
+  for (const id of order) out.push(...(whole.has(id) ? rows.filter((r) => r.documentId === id) : retrieved.filter((c) => c.documentId === id)));
+  return out;
+}
+
+/**
  * Whether the passages found are about the question at all. Search returns its
  * best matches even when they share one common word with the question, so
  * "who won the 2022 world cup?" can retrieve a contract that mentions "world".
@@ -560,7 +614,9 @@ async function answerFromDocuments(
   const whole = opts.wholeDocument
     ? wholeDocumentChunks(deps.db, userId, documentIds, opts.wholeDocumentMaxTokens, chunks.map((c) => c.documentId))
     : undefined;
-  const sent = whole ?? chunks;
+  // The scope didn't fit whole: still read whole each matched document that fits.
+  const partlyWhole = opts.wholeDocument && !whole ? wholeWhereTheyFit(deps.db, userId, chunks, opts.wholeDocumentMaxTokens) : undefined;
+  const sent = whole ?? partlyWhole ?? chunks;
 
   // Gate 2: search always returns its best matches, so check they are about the
   // question before paying for a model call. A follow-up made only of words like

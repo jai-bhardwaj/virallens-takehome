@@ -217,3 +217,30 @@ describe("the passage shown with a cited source", () => {
     expect(excerptFor("Fees are billed quarterly.", ["billed quarterly"])).toBe("Fees are billed quarterly.");
   });
 });
+
+describe("one long file in scope", () => {
+  it("still sends the short files whole, so a table of every letter has every figure", async () => {
+    const db = openDb(":memory:");
+    const alice = insertUser(db, "alice@example.com", "x");
+    // Each letter puts its pay on a second, separate passage, after a long first part.
+    // Like the real sample letters: a benefits passage that says "pay" more often than the compensation table does.
+    const filler = "Benefits: term life cover of 3x annual fixed pay, pay reviews every year, pay slips each month and paid leave. ".repeat(25);
+    const companies = ["Granite Infra", "Marigold Retail", "Kestrel Cloud", "Orchid Fintech", "Saffron Foods", "Atlas Mobility"];
+    for (const c of companies) {
+      const pages = `${filler}\f Compensation\nFixed base salary: INR ${companies.indexOf(c) + 20},00,000. Total target annual: INR ${companies.indexOf(c) + 22},00,000.`;
+      await ingest({ db }, alice, file(`offer-${c.toLowerCase().replace(/ /g, "-")}.txt`, `Offer letter from ${c}.\n${pages}`));
+    }
+    // A long report that mentions offers and tables, far over the whole-document budget.
+    const report = Array.from({ length: 400 }, (_, i) => `Table ${i}: offer volumes by month. ${"Shipments rose in every region this quarter. ".repeat(20)}`).join("\n\n");
+    await ingest({ db }, alice, file("annual-report.txt", report));
+    const model = new FakeModel(() => ({ status: "not_found", answer: "x", citations: [] }));
+    await answerQuestion({ db, model, options: { wholeDocument: true, wholeDocumentMaxTokens: 30_000 } }, alice, "Make a table of all my offer letters with their CTC and pay", []);
+    const sent = model.calls[0].sources;
+    for (const c of companies) {
+      const fromLetter = sent.filter((s) => s.documentName.includes(c.toLowerCase().replace(/ /g, "-")));
+      expect(fromLetter.some((s) => s.text.includes("Fixed base salary")), c).toBe(true);
+    }
+    // The long report is not sent whole: at most a few of its passages.
+    expect(sent.filter((s) => s.documentName === "annual-report.txt").length).toBeLessThanOrEqual(3);
+  });
+});
