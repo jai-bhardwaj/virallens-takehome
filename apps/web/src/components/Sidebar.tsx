@@ -639,9 +639,10 @@ export function Sidebar(p: SidebarProps) {
   const listTitle = (scopeFolder ? `Files in ${scopeFolder.name}` : "Files") + (total > 8 ? ` · ${total}` : "");
   // Inside a folder the title is longer and there is nowhere new to drag to, so the desktop hint waits for All documents.
   const dragHint = fileCount && !isPhone ? (scopeFolder ? "" : "Drag to a folder") : fileCount ? "Hold to select" : "";
-  // Only files in the current view count as selected, so Move and Delete never act on files out of sight.
+  // Only files on screen count as selected (not those behind "Show more"), so Select all,
+  // Move and Delete never act on files out of sight.
   const { selecting } = p;
-  const inView = filteredDocs.filter((d) => !p.leaving.has(d.id));
+  const inView = shownDocs.filter((d) => !p.leaving.has(d.id));
   const picked = selecting ? inView.filter((d) => p.selectedIds.has(d.id)) : [];
   const allPicked = inView.length > 0 && picked.length === inView.length;
   const somePicked = picked.length > 0 && !allPicked;

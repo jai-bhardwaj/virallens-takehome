@@ -29,7 +29,25 @@ function cells(line: string): string[] {
   let t = line.trim();
   if (t.startsWith("|")) t = t.slice(1);
   if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0, -1);
-  return t.split("|").map((c) => c.trim());
+  // A pipe that is escaped (\|) or inside `code` is part of the cell, not a border.
+  const out: string[] = [];
+  let cell = "";
+  let inCode = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === "\\" && t[i + 1] === "|") {
+      cell += "|";
+      i++;
+    } else if (ch === "`") {
+      inCode = !inCode;
+      cell += ch;
+    } else if (ch === "|" && !inCode) {
+      out.push(cell.trim());
+      cell = "";
+    } else cell += ch;
+  }
+  out.push(cell.trim());
+  return out;
 }
 
 function alignOf(sep: string): Align[] {
@@ -126,9 +144,19 @@ function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n
             </button>
           );
         }
-        if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) return <strong key={i} style={sx("font-weight: 600")}>{part.slice(2, -2)}</strong>;
+        // Bold and italic text is rendered through Inline again, so a citation inside it stays a source pill.
+        if (part.length > 4 && part.startsWith("**") && part.endsWith("**"))
+          return (
+            <strong key={i} style={sx("font-weight: 600")}>
+              <Inline text={part.slice(2, -2)} open={open} onCite={onCite} />
+            </strong>
+          );
         if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) return <code key={i} className="md-code">{part.slice(1, -1)}</code>;
-        if (part.length > 2 && ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_")))) return <em key={i}>{part.slice(1, -1)}</em>;
+        if (part.length > 2 && ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_")))) return (
+            <em key={i}>
+              <Inline text={part.slice(1, -1)} open={open} onCite={onCite} />
+            </em>
+          );
         return <Fragment key={i}>{part}</Fragment>;
       })}
     </>
