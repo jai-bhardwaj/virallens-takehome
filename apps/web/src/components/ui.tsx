@@ -43,11 +43,6 @@ export function Dots({ color }: { color?: string }) {
   );
 }
 
-/** A placeholder block with a moving sheen. */
-export function Skeleton({ style }: { style?: React.CSSProperties }) {
-  return <span aria-hidden className="skel" style={style} />;
-}
-
 export { FOLDER_HEX } from "@/lib/sx";
 
 /** The type badge on a file row: a small page with the kind at its foot. */
@@ -122,6 +117,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textar
 export function Overlay({
   open,
   sheet = false,
+  top = false,
   labelledBy,
   onClose,
   panelStyle,
@@ -129,6 +125,8 @@ export function Overlay({
 }: {
   open: boolean;
   sheet?: boolean;
+  /** Above the History dropdown and its menus (the prototype's .ov.top), for a confirm opened from them. */
+  top?: boolean;
   labelledBy: string;
   onClose: () => void;
   panelStyle: React.CSSProperties;
@@ -145,6 +143,7 @@ export function Overlay({
     }, 30);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         closeRef.current();
         return;
@@ -171,7 +170,7 @@ export function Overlay({
   }, [open, closeRef]);
   return (
     <div
-      className={`ov${sheet ? " sheet" : ""}${open ? " on" : ""}`}
+      className={`ov${sheet ? " sheet" : ""}${top ? " top" : ""}${open ? " on" : ""}`}
       aria-hidden={!open}
       inert={!open}
       onClick={(e) => {
@@ -196,24 +195,27 @@ export interface ConfirmOptions {
 export function ConfirmDialog({
   open,
   request,
+  top,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   request: ConfirmOptions | null;
+  top?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   return (
     <Overlay
       open={open}
-      labelledBy="dlg-title"
+      top={top}
+      labelledBy={top ? "dlg-top-title" : "dlg-title"}
       onClose={onCancel}
       panelStyle={sx(
         "width: min(92vw, 400px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)",
       )}
     >
-      <h2 id="dlg-title" style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
+      <h2 id={top ? "dlg-top-title" : "dlg-title"} style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
         {request?.title ?? ""}
       </h2>
       <p style={sx("margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743; white-space: pre-line")}>{request?.body ?? ""}</p>
@@ -306,12 +308,18 @@ export function PopMenu({
   title,
   items,
   onClose,
+  over = false,
+  className = "",
 }: {
   open: boolean;
   pos: PopPos | null;
   title: string;
   items: PopItem[];
   onClose: () => void;
+  /** Above another popover (a chat's menu over the History dropdown): the prototype's .pop.over. */
+  over?: boolean;
+  /** Extra classes on the .pop, such as "acct" for the account menu's width. */
+  className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useLatest(onClose);
@@ -321,7 +329,10 @@ export function PopMenu({
     const before = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => el?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Handled: Escape closes one layer at a time, so the layers under this menu stay open.
+      e.preventDefault();
+      closeRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -354,8 +365,8 @@ export function PopMenu({
 
   return (
     <>
-      {open && <button type="button" className="popscrim" aria-label="Close menu" tabIndex={-1} onClick={onClose} />}
-      <div className={`pop${open ? " on" : ""}${pos?.up ? " up" : ""}`} aria-hidden={!open} inert={!open} style={posStyle}>
+      {open && <button type="button" className={`popscrim${over ? " over" : ""}`} aria-label="Close menu" tabIndex={-1} onClick={onClose} />}
+      <div className={`pop${over ? " over" : ""}${className ? ` ${className}` : ""}${open ? " on" : ""}${pos?.up ? " up" : ""}`} aria-hidden={!open} inert={!open} style={posStyle}>
         <div
           ref={ref}
           role="menu"

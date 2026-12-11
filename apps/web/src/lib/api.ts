@@ -1,3 +1,5 @@
+import type { Chat, Message } from "./types";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -85,3 +87,19 @@ export function uploadFile<T>(path: string, file: File, onProgress: (fraction: n
     xhr.send(form);
   });
 }
+
+// ---- Saved chats ----
+
+/** Every saved chat, newest first. */
+export const listChats = async () => (await api<{ chats: Chat[] }>("/chats")).chats;
+
+/** An empty chat titled "New chat". Fails with code "chat_limit" past the account's limit. */
+export const createChat = async () => (await api<{ chat: Chat }>("/chats", { method: "POST" })).chat;
+
+export const renameChat = async (id: string, title: string) =>
+  (await api<{ chat: Chat }>(`/chats/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) })).chat;
+
+export const deleteChat = (id: string) => api<{ ok: true }>(`/chats/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+/** One chat's questions and answers, oldest first. */
+export const chatMessages = async (id: string) => (await api<{ messages: Message[] }>(`/chats/${encodeURIComponent(id)}/messages`)).messages;

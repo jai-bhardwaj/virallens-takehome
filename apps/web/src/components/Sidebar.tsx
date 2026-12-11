@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { formatBytes } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
-import { ChevronIcon, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UploadIcon } from "./icons";
+import { FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UpDownIcon, UploadIcon } from "./icons";
+import { LogoLoader } from "./LogoLoader";
 import { fileKind, KindBadge, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
@@ -136,7 +137,6 @@ export function FolderNameField({
   );
 }
 
-const SIDE_BTN = "width: 100%; height: 36px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #1D1C1A; font-size: 13.5px";
 const FOLDER_ROW = "height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left";
 
 /** One meter in the prototype's usage style: a label, a mono figure and a 3 px bar. */
@@ -164,29 +164,34 @@ export function Meter({ label, value, fraction, title }: { label: string; value:
 
 const pct = (used: number, limit: number) => `${Math.min(100, Math.round((used / Math.max(1, limit)) * 100))}%`;
 
-/** Documents (and storage when it's nearly full), questions today and AI credits. */
+/**
+ * The footer meter, as the prototype: documents used. Storage, questions today and AI credits join it
+ * only once they are 80% used, so the footer stays one line until a limit is near.
+ */
 function UsageMeters({ usage }: { usage: Usage }) {
   const { documents: docs, storageBytes: bytes, questionsToday: q, credits } = usage;
   const resetsAt = new Date(q.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const creditsReset = new Date(credits.resetsAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const creditsUsed = credits.left === null ? 0 : Math.max(0, credits.allowance - credits.left);
+  const creditsOut = credits.left !== null && credits.left < credits.perQuestion;
+  const near = (used: number, limit: number) => used / Math.max(1, limit) >= 0.8;
   return (
-    <div style={sx("margin: 8px 18px 0; display: flex; flex-direction: column; gap: 9px")}>
+    <div style={sx("padding: 10px 8px 12px; display: flex; flex-direction: column; gap: 9px")}>
       <Meter
         label={`${docs.used} of ${docs.limit} documents`}
         value={pct(docs.used, docs.limit)}
         fraction={docs.used / docs.limit}
         title={`${formatBytes(bytes.used)} of ${formatBytes(bytes.limit)} storage used`}
       />
-      {bytes.used / bytes.limit >= 0.8 && (
+      {near(bytes.used, bytes.limit) && (
         <Meter label={`${formatBytes(bytes.used)} of ${formatBytes(bytes.limit)} storage`} value={pct(bytes.used, bytes.limit)} fraction={bytes.used / bytes.limit} />
       )}
-      <Meter label={`${q.used} of ${q.limit} questions today`} value={pct(q.used, q.limit)} fraction={q.used / q.limit} title={`Resets at ${resetsAt}`} />
-      {!credits.unlimited && credits.left !== null && (
+      {near(q.used, q.limit) && <Meter label={`${q.used} of ${q.limit} questions today`} value={pct(q.used, q.limit)} fraction={q.used / q.limit} title={`Resets at ${resetsAt}`} />}
+      {!credits.unlimited && credits.left !== null && (creditsOut || near(creditsUsed, credits.allowance)) && (
         <Meter
           label={`${creditsUsed} of ${credits.allowance} AI credits this ${credits.period}`}
           value={pct(creditsUsed, credits.allowance)}
-          fraction={credits.left < credits.perQuestion ? 1 : creditsUsed / credits.allowance}
+          fraction={creditsOut ? 1 : creditsUsed / credits.allowance}
           title={`${credits.left} left · resets on ${creditsReset}`}
         />
       )}
@@ -382,6 +387,11 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
         </div>
+        {busy && (
+          <span title={meta} style={sx("width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center")}>
+            <LogoLoader size={16} />
+          </span>
+        )}
         {ready && p.onMenu && (
           <button
             type="button"
@@ -404,7 +414,6 @@ export function FileRow(p: FileRowProps) {
 
 export interface SidebarProps {
   open: boolean;
-  drawer: boolean;
   isPhone: boolean;
   email: string;
   documents: DocumentInfo[];
@@ -420,13 +429,14 @@ export interface SidebarProps {
   menuFor: string | null;
   /** The folder whose menu is open. */
   folderMenuFor: string | null;
+  /** The account menu is open (the row stays highlighted). */
+  accountOpen: boolean;
   /** Show the new-folder field (also opened by the row). */
   creatingFolder?: boolean;
   onCreatingFolder?: (on: boolean) => void;
   renamingFolder?: string | null;
   onRenamingFolder?: (id: string | null) => void;
   onToggleSide: () => void;
-  onNewChat: () => void;
   onPickFile: () => void;
   onPickFolder: () => void;
   onScope: (scope: Scope) => void;
@@ -442,11 +452,15 @@ export interface SidebarProps {
   onCreateFolder: (name: string) => void;
   onRenameFolder: (folder: Folder, name: string) => void;
   onDropFiles: (files: FileList) => void;
-  onSignOut: () => void;
 }
 
 const PAGE = 40;
 
+/**
+ * The left "Sources" panel (NotebookLM style): logo, Sources and its count, Upload and Upload a folder,
+ * folders, the file list, the usage meter and the account row. On desktop it collapses to nothing; on
+ * phones it is the whole Files tab.
+ */
 export function Sidebar(p: SidebarProps) {
   const { documents, folders, scope, uploads, isPhone } = p;
   const [search, setSearch] = useState("");
@@ -550,9 +564,10 @@ export function Sidebar(p: SidebarProps) {
 
   return (
     <aside
-      className={`side enter${p.open ? "" : " shut"}${p.drawer ? " drawer" : ""}`}
-      aria-label="Documents and folders"
-      inert={isPhone ? !p.drawer : !p.open}
+      id="tab-files"
+      className={`side enter${p.open ? "" : " shut"}`}
+      aria-label="Sources"
+      inert={!isPhone && !p.open}
       style={sx("background: #F4F2EE; height: 100%")}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -569,38 +584,44 @@ export function Sidebar(p: SidebarProps) {
         if (e.dataTransfer.files.length) p.onDropFiles(e.dataTransfer.files);
       }}
     >
-      <div style={{ ...sx("width: 272px; height: 100%; display: flex; flex-direction: column"), boxShadow: filesOver ? "inset 0 0 0 2px #17695A" : undefined }}>
+      <div className="sidein" style={{ ...sx("width: 272px; height: 100%; display: flex; flex-direction: column"), boxShadow: filesOver ? "inset 0 0 0 2px #17695A" : undefined }}>
         <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
           <Wordmark size={24} />
-          <button
-            type="button"
-            className="btn tap"
-            onClick={p.onToggleSide}
-            aria-label="Close sidebar"
-            style={sx(
-              "width: 32px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center",
-            )}
-          >
+          <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close sources panel" title="Close sources panel">
             <SidebarIcon />
           </button>
         </div>
-        <div style={sx("padding: 4px 10px")}>
-          <button type="button" className="btn" onClick={p.onNewChat} style={sx(SIDE_BTN)}>
-            <PlusIcon />
-            New chat
+        <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
+          <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Sources</h2>
+          {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "#6E6A64" }}>{documents.length}</span>}
+        </div>
+        <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>
+          <button
+            type="button"
+            className="btn tap"
+            onClick={p.onPickFile}
+            style={sx(
+              "flex: 1; min-width: 0; height: 34px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500",
+            )}
+          >
+            <UploadIcon size={15} />
+            Upload
           </button>
-          <button type="button" className="btn" onClick={p.onPickFile} style={sx(SIDE_BTN)}>
-            <UploadIcon />
-            Upload a document
-          </button>
-          <button type="button" className="btn" onClick={p.onPickFolder} style={sx(SIDE_BTN)}>
-            <FolderIcon />
+          <button
+            type="button"
+            className="btn tap"
+            onClick={p.onPickFolder}
+            style={sx(
+              "flex: 1; min-width: 0; height: 34px; border: 1px solid #E7E4DE; background: #fff; color: #1D1C1A; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; white-space: nowrap",
+            )}
+          >
+            <FolderIcon size={15} />
             Upload a folder
           </button>
         </div>
+        <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
           <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>Folders</div>
-          {/* The prototype's four rows never scroll; an account with many folders scrolls them here rather than push the files away. */}
-          <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px; flex: none; max-height: 38vh; overflow-y: auto")}>
+          <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
             {folderRow({ id: "all", name: "All documents" })}
             {folders.map((f) => folderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending, folder: f }))}
             {creating ? (
@@ -629,7 +650,6 @@ export function Sidebar(p: SidebarProps) {
               </button>
             )}
           </div>
-          {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
           <div style={sx("padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
             <span>{listTitle}</span>
             <span>{dragHint}</span>
@@ -641,18 +661,18 @@ export function Sidebar(p: SidebarProps) {
                 <span className="srOnly">Search files</span>
                 <input
                   type="search"
+                  className="sbox"
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setShowN(PAGE);
                   }}
                   placeholder={`Search ${fileCount} files`}
-                  style={sx(INPUT)}
                 />
               </label>
             </div>
           )}
-          <div style={sx("flex: 1; overflow-y: auto; padding: 0 10px 12px")}>
+          <div style={sx("padding: 0 10px")}>
             {total === 0 && (
               <p style={sx("margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64")}>
                 {fileCount === 0
@@ -725,26 +745,29 @@ export function Sidebar(p: SidebarProps) {
               </button>
             )}
           </div>
-        <div style={sx("padding: 4px 10px 10px")}>
-          <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 8px 6px")} />
+        </div>
+        <div className="sfoot" style={sx("flex: none; padding-left: 10px; padding-right: 10px")}>
+          {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
+          <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 8px 8px")} />
           <button
             type="button"
-            className="btn acct"
+            className={`btn acctrow${p.accountOpen ? " on" : ""}`}
             aria-haspopup="menu"
-            aria-label={`Account: ${p.email}`}
+            aria-expanded={p.accountOpen}
+            aria-label={`Account and usage, ${p.email}`}
             onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
-            style={sx("width: 100%; height: 40px; border: 0; background: transparent; border-radius: 10px; padding: 0 6px; display: flex; align-items: center; gap: 9px; text-align: left; color: #1D1C1A")}
+            style={sx("width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: #4A4743")}
           >
             <span
               aria-hidden
-              style={sx("width: 26px; height: 26px; flex: none; border-radius: 99px; background: #17695A; color: #FAF9F6; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600")}
+              style={sx("width: 28px; height: 28px; flex: none; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743")}
             >
               {(p.email.trim()[0] ?? "?").toUpperCase()}
             </span>
-            <span className="ell" style={sx("flex: 1; min-width: 0; font-size: 13px")}>
+            <span className="ell" style={sx("flex: 1; font-size: 12.5px")}>
               {p.email}
             </span>
-            <ChevronIcon size={12} />
+            <UpDownIcon />
           </button>
         </div>
       </div>

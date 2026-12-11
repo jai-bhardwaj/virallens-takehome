@@ -101,3 +101,18 @@ export interface FolderList {
 
 /** What a question is asked about: everything, one folder, or one file. */
 export type Scope = { kind: "all" } | { kind: "folder"; id: string } | { kind: "doc"; id: string };
+
+/** A saved conversation (GET /api/chats), newest first. */
+export interface Chat {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** POST /api/chat. conversationId names the chat the question went into (made on the first question). */
+export interface AskResponse {
+  messages: Message[];
+  usage: Usage;
+  conversationId?: string;
+}
