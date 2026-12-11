@@ -392,6 +392,8 @@ class Component extends DCLogic {
     this.demoStart = Date.now();
   }
   componentDidMount() {
+    // Review shortcut: ?demo=returning opens a signed-in returning account (past chats and files).
+    if (typeof location !== "undefined" && /[?&]demo=returning\b/.test(location.search)) { this.setState({ screen: "app", mode: "signin" }); this.seedReturning(); }
     this.setState({ files: this.isDesktop() });
     this.onEsc = (e) => {
       if (e.key !== "Escape") return;
