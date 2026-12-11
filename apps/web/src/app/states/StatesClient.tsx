@@ -14,7 +14,7 @@ import { ToastView } from "@/components/Toasts";
 import { ConfirmDialog } from "@/components/ui";
 import { scopeInfo } from "@/lib/scope";
 import { sx } from "@/lib/sx";
-import type { Chat, DocumentInfo, Message, Scope, Usage } from "@/lib/types";
+import type { Chat, DocumentInfo, Folder, Message, Scope, Usage } from "@/lib/types";
 import * as F from "./fixtures";
 
 const noop = () => {};
@@ -24,6 +24,8 @@ const ALL3: AnswerScope = { phrase: "all documents", count: "3 docs", kind: "all
 
 interface Fixture {
   docs?: DocumentInfo[];
+  /** The account's folders; Legal, Finance and People when left out. */
+  folders?: Folder[];
   scope?: Scope;
   uploads?: UploadItem[];
   suggestions?: Map<string, FolderSuggestionView>;
@@ -57,13 +59,16 @@ const SELECTED = ["d-vendor", "d-handbook", "b1"];
  * shows at any window width. Each frame is its own viewport, so the real phone CSS applies.
  */
 function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; label: string }[] }) {
+  // ?theme=dark on this page draws every frame dark too.
+  const theme = useSearchParams().get("theme");
+  const themed = theme === "dark" || theme === "light" ? `&theme=${theme}` : "";
   return (
     <main style={sx("min-height: 100dvh; background: var(--c-ece9e3); padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: safe center; align-items: flex-start; overflow-x: auto")}>
       {frames.map((f) => (
         <figure key={f.label} style={sx("margin: 0")}>
           <iframe
             title={f.label}
-            src={`/states?s=${f.s}&frame=1`}
+            src={`/states?s=${f.s}&frame=1${themed}`}
             width={f.w}
             height={f.h}
             style={sx("display: block; border: 1px solid var(--c-d9d5cd); border-radius: 28px; background: var(--c-faf9f6); box-shadow: 0 18px 40px -24px var(--a-29-28-26-0p3)")}
@@ -141,6 +146,13 @@ const authSizes = (s: string, label: string) => [sized(s, 360, 640, label), size
 const HIST_POS = { right: 61, top: 59 };
 const CHAT = { chats: F.chats, activeChatId: "c1" };
 const POP = { left: 284, top: 236 };
+
+/** The phone Files tab with some of everything: files in folders and not, a suggestion, a warning, one uploading and one failed. */
+const FILES_LIST = [F.msa, F.vendor, F.handbook, { ...F.bulkDocs[0], folderId: "f-legal" }, { ...F.bulkDocs[1], folderId: "f-finance" }, F.bulkDocs[2], F.bulkDocs[4]];
+/** Inside the Legal folder: three files. */
+const LEGAL_DOCS = [F.msa, { ...F.bulkDocs[0], folderId: "f-legal" }, { ...F.bulkDocs[3], folderId: "f-legal" }, F.vendor, F.handbook];
+/** The phone redesign's screens, each at 360 px wide. */
+const PHONE_SCREENS = ["files-empty", "files-list", "folder-view", "upload-sheet", "chat-empty", "chat-answer", "chat-source", "account-menu", "settings", "delete-account"];
 
 /** Every state the prototype shows, drawn by the real components with made-up data. */
 export const STATES: Record<string, { title: string; note?: string; fixture?: Fixture; render?: () => React.ReactNode }> = {
@@ -315,7 +327,66 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "file-menu-unfiled": { title: "File menu, file not in a folder", fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-vendor", pos: { left: 284, top: 290 } } } } },
   "folder-menu": { title: "Folder menu (rename, delete)", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: { folderId: "f-legal", pos: { left: 250, top: 180 } } } } },
-  "account-menu": { title: "Account menu, above the account row", fixture: { docs: three, initial: { accountMenu: { up: true, left: 10, bottom: 60 } } } },
+  "account-menu": {
+    title: "Account menu: avatar, email and usage, then Settings and Sign out (above the account row; a bottom sheet on phones)",
+    fixture: { docs: three, ...CHAT, initial: { accountMenu: { up: true, left: 10, bottom: 60 } } },
+  },
+  "files-empty": {
+    title: "Phone Files tab, new account: the empty state (Upload files, Try sample documents)",
+    note: "Phone layout under 768 px; see phone-screens.",
+    fixture: { docs: [], folders: [], usage: F.usage({ docs: 0, questions: 0, creditsLeft: 2000 }), steps: [false, false, false], initial: { tab: "files" } },
+  },
+  "files-list": {
+    title: "Phone Files tab: folders as rows, files with type icons, one uploading and one failed, the add button",
+    fixture: { docs: FILES_LIST, suggestions: F.suggestions, uploads: [F.runningUploads[0], F.failedUploads[0]], usage: F.usage({ docs: FILES_LIST.length }), ...CHAT, initial: { tab: "files" } },
+  },
+  "folder-view": {
+    title: "Phone Files tab inside the Legal folder: back chevron, the folder's ⋯, its files",
+    fixture: { docs: LEGAL_DOCS, scope: { kind: "folder", id: "f-legal" }, usage: F.usage({ docs: LEGAL_DOCS.length }), ...CHAT, initial: { tab: "files" } },
+  },
+  "folder-empty": {
+    title: "Phone Files tab inside an empty folder",
+    fixture: { docs: three, scope: { kind: "folder", id: "f-people" }, ...CHAT, initial: { tab: "files" } },
+  },
+  "upload-sheet": {
+    title: "Phone Files tab: the add sheet (Upload files, Upload a folder, New folder)",
+    fixture: { docs: FILES_LIST, suggestions: F.suggestions, usage: F.usage({ docs: FILES_LIST.length }), ...CHAT, initial: { tab: "files", addMenu: true } },
+  },
+  "chat-empty": {
+    title: "Phone Chat tab, new chat: the greeting and starter questions",
+    fixture: { docs: [F.msaV1, F.vendor], usage: F.usage({ docs: 2 }), steps: [true, false, false], initial: { tab: "chat" } },
+  },
+  "chat-answer": {
+    title: "Phone Chat tab: a sourced answer with its citation chips, the composer above the tabs",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
+  },
+  "chat-source": {
+    title: "Phone Chat tab: the source sheet open over the answer",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat", viewer: { messageId: "a1", n: 1 } } },
+  },
+  settings: {
+    title: "Settings: Account, Usage, Appearance and the Danger zone (full screen on phones, a dialog wider)",
+    fixture: { docs: three, ...CHAT, initial: { tab: "files", settings: true } },
+  },
+  "delete-account": {
+    title: "Settings: the delete-account confirm on top",
+    fixture: {
+      docs: three,
+      ...CHAT,
+      initial: { tab: "files", settings: true },
+      confirm: {
+        title: "Delete your account?",
+        body: "Your account, every document and folder, and the whole chat history are deleted permanently. This can't be undone.",
+        confirmLabel: "Delete everything",
+        danger: true,
+      },
+    },
+  },
+  "phone-screens": {
+    title: "Phone redesign: every screen at 360 × 740 (add &theme=dark for dark)",
+    note: "Drawn in phone-sized frames.",
+    render: () => <PhoneFrames frames={PHONE_SCREENS.map((k) => small(k, k))} />,
+  },
   "select-mode": {
     title: "Select mode: 3 files selected, the action bar over the list (Select all, Shift-click a range)",
     note: "Escape or Cancel leaves select mode. On phones a long press on a row starts it.",
@@ -469,7 +540,7 @@ export function build(fx: Fixture): AppViewProps {
     features: { ...F.features, answers: fx.answers ?? true },
     usage: fx.usage ?? F.usage({ docs: docs.length }),
     documents: docs,
-    folders: F.folders,
+    folders: fx.folders ?? F.folders,
     folderLimit: 20,
     scope,
     uploads: fx.uploads ?? [],
