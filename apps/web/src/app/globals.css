@@ -2001,6 +2001,10 @@ textarea,
 .prename {
   padding: 4px 8px 8px;
 }
+/* Renaming the open folder: the field sits at the top of its list, on the 16 px margin. */
+.pscroll > .prename {
+  padding: 8px 16px;
+}
 .pempty {
   flex: 1 0 auto !important;
   display: flex;
