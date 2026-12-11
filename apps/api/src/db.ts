@@ -237,6 +237,21 @@ function migrateConversations(db: DB) {
   });
 }
 
+/**
+ * FTS5 normally deletes by adding "deleted" markers and leaves the old words in its index
+ * pages until segments happen to merge, so a deleted document's words stayed in the file
+ * (and in the hosted demo's Blob copy). FTS5's secure-delete option removes them from the
+ * index at delete time. The option is stored in the table, so it is set once per file; the
+ * first time, an 'optimize' merges the index into one segment, which drops leftovers from
+ * deletes made before the option was on. PRAGMA secure_delete then zeroes the freed pages.
+ */
+function secureFtsDeletes(db: DB) {
+  const row = db.prepare("SELECT v FROM chunks_fts_config WHERE k = 'secure-delete'").get() as { v: unknown } | undefined;
+  if (Number(row?.v) === 1) return;
+  db.exec("INSERT INTO chunks_fts(chunks_fts, rank) VALUES('secure-delete', 1)");
+  db.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')");
+}
+
 export function openDb(dataDir: string | ":memory:"): DB {
   let file = ":memory:";
   if (dataDir !== ":memory:") {
@@ -253,6 +268,7 @@ export function openDb(dataDir: string | ":memory:"): DB {
   db.exec(SCHEMA);
   migrateFolders(db);
   migrateConversations(db);
+  secureFtsDeletes(db);
   return db;
 }
 
