@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSheetDrag } from "@/lib/sheet";
-import { MONO, SERIF, sx } from "@/lib/sx";
+import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, SERIF, sx } from "@/lib/sx";
+import type { FolderColor } from "@/lib/types";
 import { MenuIcon, type MenuIconName } from "./icons";
 
 /** The Sourced mark: a page with one highlighted line, the passage an answer came from. */
@@ -47,20 +48,13 @@ export function Dots({ color }: { color?: string }) {
 export { FOLDER_HEX } from "@/lib/sx";
 
 /** The type badge on a file row: a small page with the kind at its foot. */
-export function KindBadge({ kind }: { kind: string }) {
-  return (
-    <span
-      aria-hidden
-      style={{
-        ...sx(
-          "width: 26px; height: 30px; flex: none; border: 1px solid var(--c-d9d5cd); background: var(--c-ffffff); border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: var(--c-4a4743)",
-        ),
-        font: `600 8px ${MONO}`,
-      }}
-    >
-      {kind}
-    </span>
-  );
+/**
+ * A folder's marker everywhere folders are listed, phone and desktop: a small square dot in the
+ * folder's colour, or an outline square for All documents (no colour).
+ */
+export function FolderMark({ color, size = 8 }: { color?: FolderColor; size?: number }) {
+  if (!color) return <span aria-hidden style={{ ...ALL_DOT, width: size, height: size }} />;
+  return <span aria-hidden style={dotStyle(FOLDER_HEX[color], size)} />;
 }
 
 export const fileKind = (name: string) => {

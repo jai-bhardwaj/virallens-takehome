@@ -2016,8 +2016,8 @@ textarea,
   flex: none;
   display: inline-flex;
   align-items: center;
-  /* Left-aligned, so folder icons start on the same line as the file icons below them. */
-  justify-content: flex-start;
+  /* The folder's dot sits centred over the file icons below it, so names line up too. */
+  justify-content: center;
   color: var(--c-4a4743);
 }
 .prow-name {

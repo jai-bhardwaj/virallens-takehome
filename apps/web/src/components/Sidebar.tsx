@@ -4,12 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { countLabel, formatBytes, partUnit } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
-import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
+import { FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
-import { CheckIcon, ChevronRightIcon, FileTypeIcon, FolderGlyph, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, StackIcon, UpDownIcon, UploadIcon } from "./icons";
+import { CheckIcon, ChevronRightIcon, FileTypeIcon, FolderGlyph, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UpDownIcon, UploadIcon } from "./icons";
 import { LogoLoader } from "./LogoLoader";
 import { AvatarButton, initialOf, PhoneHeader } from "./PhoneHeader";
-import { fileKind, KindBadge, Wordmark } from "./ui";
+import { fileKind, FolderMark, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
 export const MAX_FOLDER_NAME = 40;
@@ -462,7 +462,7 @@ export function FileRow(p: FileRowProps) {
             </span>
           </label>
         )}
-        {p.isPhone ? <FileTypeIcon kind={p.kind} /> : <KindBadge kind={p.kind} />}
+        <FileTypeIcon kind={p.kind} size={p.isPhone ? 36 : 32} />
         <div style={sx("min-width: 0; flex: 1")}>
           {ready && p.onChat && !p.selectMode ? (
             <button
@@ -482,7 +482,7 @@ export function FileRow(p: FileRowProps) {
           <div className={`ell rowmeta${p.status === "failed" ? " bad" : ""}`}>
             {p.folder && (
               <>
-                <span style={dotStyle(FOLDER_HEX[p.folder.color], 6)} />
+                <FolderMark color={p.folder.color} size={6} />
                 <span>{p.folder.name}</span>
                 <span aria-hidden>·</span>
               </>
@@ -535,7 +535,7 @@ export function FileRow(p: FileRowProps) {
               >
                 <SmallPlusIcon />
                 <span style={sx("color: var(--c-6e6a64)")}>File in</span>
-                <span style={dotStyle(FOLDER_HEX[p.suggestion.color], 7)} />
+                <FolderMark color={p.suggestion.color} size={7} />
                 <span>{p.suggestion.name}</span>
               </button>
             </div>
@@ -790,7 +790,7 @@ export function Sidebar(p: SidebarProps) {
           }}
           style={{ ...sx(FOLDER_ROW), flex: 1, minWidth: 0, opacity: f.pending ? 0.6 : 1, paddingRight: f.folder && sel ? 34 : 8 }}
         >
-          <span style={f.color ? dotStyle(FOLDER_HEX[f.color]) : ALL_DOT} />
+          <FolderMark color={f.color} />
           <span className="ell" style={sx("flex: 1")}>
             {f.name}
           </span>
@@ -1005,7 +1005,7 @@ export function Sidebar(p: SidebarProps) {
     </button>
   );
 
-  /** Phones: a folder as a list row (its own colour, name, count, chevron); All documents first, with a stack icon. */
+  /** Phones: a folder as a list row (its colour dot, as on desktop, then name, count, chevron); All documents first, with the outline square. */
   const phoneFolderRow = (f: { id: string; name: string; color?: FolderColor; pending?: boolean }) => {
     const all = f.id === "all";
     const count = all ? documents.length : (counts.get(f.id) ?? 0);
@@ -1022,7 +1022,9 @@ export function Sidebar(p: SidebarProps) {
           else filesHead.current?.scrollIntoView({ behavior: reducedMotionNow() ? "auto" : "smooth", block: "start" });
         }}
       >
-        <span className="prow-ic">{all ? <StackIcon /> : <FolderGlyph color={FOLDER_HEX[f.color ?? "stone"]} />}</span>
+        <span className="prow-ic">
+          <FolderMark color={all ? undefined : (f.color ?? "stone")} size={10} />
+        </span>
         <span className="ell prow-name">{f.name}</span>
         <span className="prow-count">{count}</span>
         {/* All documents keeps the chevron's room, so every count lines up. */}
