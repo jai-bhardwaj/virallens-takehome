@@ -2,10 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { countLabel, formatBytes, partUnit } from "@/lib/api";
+import { reducedMotionNow } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
-import { CheckIcon, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UpDownIcon, UploadIcon } from "./icons";
+import { CheckIcon, ChevronRightIcon, FileTypeIcon, FolderGlyph, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, StackIcon, UpDownIcon, UploadIcon } from "./icons";
 import { LogoLoader } from "./LogoLoader";
+import { AvatarButton, initialOf, PhoneHeader } from "./PhoneHeader";
 import { fileKind, KindBadge, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
@@ -198,6 +200,8 @@ export function FolderNameField({
     <div className="rise" style={sx("padding: 2px 0 4px")}>
       <input
         autoFocus
+        className="fname"
+        enterKeyHint="done"
         aria-label={label}
         aria-invalid={!!problem}
         aria-describedby={problem ? "folder-name-problem" : undefined}
@@ -223,8 +227,13 @@ export function FolderNameField({
         }}
         style={{ ...sx(INPUT), borderColor: "var(--c-17695a)", boxShadow: "0 0 0 3px var(--c-eaf3ef)" }}
       />
-      <p id="folder-name-problem" role={problem ? "alert" : undefined} style={{ margin: "4px 2px 0", fontSize: 11, color: problem ? "var(--c-a1402e)" : "var(--c-6e6a64)" }}>
-        {problem ?? "Enter to save · Esc to cancel"}
+      <p id="folder-name-problem" className="fhint" role={problem ? "alert" : undefined} style={{ margin: "4px 2px 0", color: problem ? "var(--c-a1402e)" : "var(--c-6e6a64)" }}>
+        {problem ?? (
+          <>
+            <span className="wide">Enter to save · Esc to cancel</span>
+            <span className="pinline">Return to save</span>
+          </>
+        )}
       </p>
     </div>
   );
@@ -419,7 +428,7 @@ export function FileRow(p: FileRowProps) {
           if (p.isPhone && ready && p.onLongPress) e.preventDefault();
         }}
         style={sx(
-          `border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: ${selectable ? "pointer" : ready && p.onDragStart ? "grab" : "default"}; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none`,
+          `cursor: ${selectable ? "pointer" : ready && p.onDragStart && !p.isPhone ? "grab" : "default"}; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none`,
         )}
       >
         {selectable && (
@@ -446,24 +455,24 @@ export function FileRow(p: FileRowProps) {
             </span>
           </label>
         )}
-        <KindBadge kind={p.kind} />
+        {p.isPhone ? <FileTypeIcon kind={p.kind} /> : <KindBadge kind={p.kind} />}
         <div style={sx("min-width: 0; flex: 1")}>
           {ready && p.onChat && !p.selectMode ? (
             <button
               type="button"
-              className="ell"
+              className="ell rowname rowmain"
               onClick={p.onChat}
               title={`${p.name} · chat with this file`}
-              style={sx("display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: var(--c-1d1c1a)")}
+              style={sx("display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left")}
             >
               {p.name}
             </button>
           ) : (
-            <div className="ell" title={p.name} style={sx("font-size: 13px; font-weight: 500; color: var(--c-1d1c1a)")}>
+            <div className="ell rowname" title={p.name}>
               {p.name}
             </div>
           )}
-          <div className="ell" style={sx("font-size: 11.5px; color: var(--c-6e6a64); margin-top: 2px; display: flex; align-items: center; gap: 6px")}>
+          <div className={`ell rowmeta${p.status === "failed" ? " bad" : ""}`}>
             {p.folder && (
               <>
                 <span style={dotStyle(FOLDER_HEX[p.folder.color], 6)} />
@@ -598,9 +607,62 @@ export interface SidebarProps {
   onCreateFolder: (name: string) => void;
   onRenameFolder: (folder: Folder, name: string) => void;
   onDropFiles: (files: FileList) => void;
+  /** Phones: the add button (bottom right) opens the add sheet (Upload files, Upload a folder, New folder). */
+  onAddMenu?: (rect: DOMRect) => void;
+  addOpen?: boolean;
+  onLoadSamples?: () => void;
 }
 
 const PAGE = 40;
+
+/** "Dec 12": the date on a phone file row's second line. */
+const shortDate = (iso: string) => {
+  const t = new Date(iso);
+  return Number.isNaN(t.getTime()) ? "" : t.toLocaleDateString([], { month: "short", day: "numeric" });
+};
+
+/** Three file icons fanned out: the empty Files tab's picture, drawn from the file-type icons. */
+function FilesArt() {
+  return (
+    <span className="fart" aria-hidden>
+      <span style={{ transform: "translate(-22px, 6px) rotate(-10deg)" }}>
+        <FileTypeIcon kind="DOC" size={48} />
+      </span>
+      <span style={{ transform: "translate(22px, 6px) rotate(10deg)" }}>
+        <FileTypeIcon kind="XLS" size={48} />
+      </span>
+      <span>
+        <FileTypeIcon kind="PDF" size={52} />
+      </span>
+    </span>
+  );
+}
+
+/** The phone empty state: a picture, one heading, one line, Upload files and (for a new account) the samples. */
+function EmptyFiles({ folder, onUpload, onSamples }: { folder?: Folder; onUpload: () => void; onSamples?: () => void }) {
+  return (
+    <div className="pempty rise">
+      {folder ? (
+        <span className="fart" aria-hidden>
+          <FolderGlyph color={FOLDER_HEX[folder.color]} size={64} />
+        </span>
+      ) : (
+        <FilesArt />
+      )}
+      <h2 className="pempty-h">{folder ? `${folder.name} is empty` : "No documents yet"}</h2>
+      <p className="pempty-p">{folder ? "Upload files here, or move files in from All documents." : "Add files, then ask. Every answer quotes its source."}</p>
+      <button type="button" className="btn pbtn" onClick={onUpload}>
+        <UploadIcon size={18} />
+        Upload files
+      </button>
+      {onSamples && (
+        <button type="button" className="btn ptextbtn" onClick={onSamples}>
+          Try sample documents
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * The left "Sources" panel (NotebookLM style): logo, Sources and its count, Upload and Upload a folder,
@@ -747,13 +809,333 @@ export function Sidebar(p: SidebarProps) {
     );
   };
 
+  const selectionBar = (
+    <div className="rise selbar" role="toolbar" aria-label="Selected files">
+      <div style={sx("display: flex; align-items: center; justify-content: space-between; gap: 8px")}>
+        <span role="status" aria-live="polite" className="ell" style={sx("font-size: 13px; font-weight: 600; color: var(--c-1d1c1a); padding-left: 2px")}>
+          {n === 0 ? "Select files" : `${n} selected`}
+        </span>
+        <button type="button" className="btn selcancel" onClick={p.onSelectEnd}>
+          Cancel
+        </button>
+      </div>
+      <div style={sx("margin-top: 8px; display: flex; gap: 6px")}>
+        <button
+          type="button"
+          className="btn selact"
+          disabled={n === 0}
+          aria-label={n ? `Move ${docsWord(n)} to a folder` : "Move to folder"}
+          onClick={() => p.onMoveSelected(picked.map((d) => d.id))}
+          style={sx("flex: 1; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); gap: 7px")}
+        >
+          <FolderIcon size={14} />
+          Move to folder
+        </button>
+        <button
+          type="button"
+          className="btn selact"
+          disabled={n === 0}
+          aria-label={n ? `Delete ${docsWord(n)}` : "Delete"}
+          onClick={() => p.onDeleteSelected(picked.map((d) => d.id))}
+          style={sx("flex: none; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-b42318)")}
+        >
+          Delete
+        </button>
+      </div>
+      </div>
+  );
+
+  const filesHead = useRef<HTMLDivElement>(null);
+  // Phones: going into a folder slides the list in from the right, and back slides it in from the left.
+  const viewKey = isPhone ? (scopeFolder?.id ?? "root") : "desktop";
+  const [seenView, setSeenView] = useState(viewKey);
+  const [viewDir, setViewDir] = useState<"" | "fwd" | "back">("");
+  if (viewKey !== seenView) {
+    setSeenView(viewKey);
+    // Switching between the desktop and phone layouts is not a move between folders.
+    setViewDir(seenView === "desktop" || viewKey === "desktop" ? "" : viewKey === "root" ? "back" : "fwd");
+  }
+  // An empty list shows the empty state, which has its own Upload button, so the add button waits.
+  const listEmpty = total === 0 && !term;
+  const showFab = isPhone && !selecting && !listEmpty && !!p.onAddMenu;
+  const docsCount = (k: number) => `${k} document${k === 1 ? "" : "s"}`;
+
+  const searchBox = fileCount > 8 && (
+    <div className="psearch">
+      <label style={sx("display: block")}>
+        <span className="srOnly">Search files</span>
+        <input
+          type="search"
+          className="sbox"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setShowN(PAGE);
+          }}
+          placeholder={`Search ${fileCount} files`}
+        />
+      </label>
+    </div>
+  );
+
+  const fileRows = (
+    <div className="flist">
+      {total === 0 && !(isPhone && listEmpty) && (
+        <p className="fnone">
+          {fileCount === 0
+            ? "Nothing yet. Files you upload are private to your account."
+            : term
+              ? `No file names match "${search.trim()}".`
+              : "No documents in this folder yet. Drag one here, or use Move."}
+        </p>
+      )}
+      {shownUploads.map((u) => (
+        <FileRow
+          key={u.id}
+          name={u.name}
+          kind={fileKind(u.name)}
+          status={u.stage === "error" ? "failed" : u.stage === "sending" ? "sending" : u.stage === "done" ? "ready" : "reading"}
+          pct={u.progress * 100}
+          meta={u.message}
+          failReason={u.message}
+          isPhone={isPhone}
+          onRemove={() => p.onRemoveUpload(u.id)}
+        />
+      ))}
+      {shownDocs.map((d) => {
+        const folder = d.folderId ? folderById.get(d.folderId) : undefined;
+        const s = !d.folderId ? p.suggestions.get(d.id) : undefined;
+        const sColor = s ? (s.color ?? folders.find((f) => f.name.toLowerCase() === s.name.toLowerCase())?.color ?? colorFor(s.name, folders)) : undefined;
+        const injection = d.warnings.find((w) => w.startsWith(INJECTION_PREFIX));
+        const v = versionUploads.get(d.id);
+        const parts = `${countLabel(d.pages, partUnit(d.name))} · ${formatBytes(d.sizeBytes)}`;
+        return (
+          <FileRow
+            key={d.id}
+            name={d.name}
+            kind={fileKind(d.name)}
+            // Inside a folder on a phone, every row would repeat the folder's name.
+            folder={folder && !(isPhone && scopeFolder) ? { name: folder.name, color: folder.color } : undefined}
+            status={v ? (v.stage === "sending" || v.stage === "queued" ? "sending" : "reading") : "ready"}
+            pct={v ? v.progress * 100 : 100}
+            meta={isPhone ? [d.currentVersion > 1 ? `v${d.currentVersion}` : "", parts, shortDate(d.updatedAt)].filter(Boolean).join(" · ") : `v${d.currentVersion} · ${parts}`}
+            injection={injection}
+            otherWarnings={d.warnings.filter((w) => w !== injection)}
+            suggestion={s && sColor ? { name: s.name, color: sColor, reason: s.reason } : undefined}
+            selected={scope.kind === "doc" && scope.id === d.id}
+            leaving={p.leaving.has(d.id)}
+            menuOpen={p.menuFor === d.id}
+            isPhone={isPhone}
+            onChat={() => p.onScope({ kind: "doc", id: d.id })}
+            onAccept={s ? () => p.onAccept(d, s) : undefined}
+            onMenu={(rect) => p.onFileMenu(d, rect)}
+            onDragStart={(e) => {
+              dragId.current = d.id;
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData(DOC_DRAG_TYPE, d.id);
+              e.dataTransfer.setData("text/plain", d.name);
+            }}
+            onDragEnd={() => {
+              dragId.current = null;
+              setDropOn(null);
+            }}
+            onLongPress={() => {
+              anchor.current = d.id;
+              p.onSelectStart(d.id);
+            }}
+            selectMode={selecting}
+            checked={selecting && p.selectedIds.has(d.id)}
+            onToggle={(range) => toggle(d.id, range)}
+          />
+        );
+      })}
+      {total > showN && (
+        <button
+          type="button"
+          className="btn fmore"
+          onClick={() => setShowN((n) => n + PAGE)}
+          style={sx("margin: 6px 8px 0; height: 30px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 8px; padding: 0 10px; font-size: 12px; color: var(--c-4a4743)")}
+        >
+          Show {Math.min(PAGE, total - showN)} more of {total}
+        </button>
+      )}
+    </div>
+  );
+
+  const selectHeader = (label: string) => (
+    <div className="fsel" style={sx("padding: 10px 10px 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
+      <label className="selall" title={allPicked ? "Clear the selection in this view" : "Select every file in this view"}>
+        <span className="selhit">
+          <input ref={allBox} type="checkbox" className="srOnly" checked={allPicked} disabled={inView.length === 0} onChange={toggleAll} />
+          <span className="selbox" aria-hidden>
+            {allPicked ? <CheckIcon size={11} /> : somePicked ? <span style={sx("width: 8px; height: 2px; border-radius: 2px; background: var(--c-ffffff)")} /> : null}
+          </span>
+        </span>
+        <span style={sx("color: var(--c-1d1c1a)")}>Select all</span>
+      </label>
+      <span className="ell" style={sx("padding-right: 8px")}>
+        {label}
+      </span>
+    </div>
+  );
+
+  const selectButton = filteredDocs.length > 0 && (
+    <button
+      type="button"
+      className="btn hdbtn"
+      aria-label="Select files"
+      onClick={() => {
+        anchor.current = null;
+        p.onSelectStart();
+      }}
+    >
+      Select
+    </button>
+  );
+
+  /** Phones: a folder as a list row (its own colour, name, count, chevron); All documents first, with a stack icon. */
+  const phoneFolderRow = (f: { id: string; name: string; color?: FolderColor; pending?: boolean }) => {
+    const all = f.id === "all";
+    const count = all ? documents.length : (counts.get(f.id) ?? 0);
+    return (
+      <button
+        key={f.id}
+        type="button"
+        className="btn fold prow"
+        disabled={f.pending}
+        aria-label={`${f.name}, ${docsCount(count)}`}
+        onClick={() => {
+          if (!all) p.onScope({ kind: "folder", id: f.id });
+          // All documents is the list right below: a tap brings it into view.
+          else filesHead.current?.scrollIntoView({ behavior: reducedMotionNow() ? "auto" : "smooth", block: "start" });
+        }}
+      >
+        <span className="prow-ic">{all ? <StackIcon /> : <FolderGlyph color={FOLDER_HEX[f.color ?? "stone"]} />}</span>
+        <span className="ell prow-name">{f.name}</span>
+        <span className="prow-count">{count}</span>
+        {!all && (
+          <span className="prow-chev" aria-hidden>
+            <ChevronRightIcon />
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const phoneBody = (
+    <>
+      {scopeFolder ? (
+        <PhoneHeader title={scopeFolder.name} back="Back to Files" onBack={() => p.onScope({ kind: "all" })}>
+          <button
+            type="button"
+            className="btn ib tap"
+            aria-label={`More actions for ${scopeFolder.name}`}
+            aria-haspopup="menu"
+            aria-expanded={p.folderMenuFor === scopeFolder.id}
+            onClick={(e) => p.onFolderMenu(scopeFolder, e.currentTarget.getBoundingClientRect())}
+          >
+            <MoreIcon />
+          </button>
+          <AvatarButton email={p.email} open={p.accountOpen} onOpen={p.onAccountMenu} />
+        </PhoneHeader>
+      ) : (
+        <PhoneHeader title="Files" large>
+          <AvatarButton email={p.email} open={p.accountOpen} onOpen={p.onAccountMenu} />
+        </PhoneHeader>
+      )}
+      <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
+        <div key={viewKey} className={`pscroll${viewDir ? ` stepin${viewDir === "back" ? " back" : ""}` : ""}${showFab ? " hasfab" : ""}`}>
+          {scopeFolder && p.renamingFolder === scopeFolder.id && (
+            <div className="prename">
+              <FolderNameField
+                initial={scopeFolder.name}
+                folders={folders}
+                exceptId={scopeFolder.id}
+                label={`New name for ${scopeFolder.name}`}
+                onCancel={() => p.onRenamingFolder?.(null)}
+                onSave={(name) => {
+                  p.onRenamingFolder?.(null);
+                  if (name !== scopeFolder.name) p.onRenameFolder(scopeFolder, name);
+                }}
+              />
+            </div>
+          )}
+          {searchBox}
+          {/* Folders aren't searched, so a search shows only the files that match. */}
+          {!scopeFolder && !term && (folders.length > 0 || fileCount > 0 || creating) && (
+            <section aria-labelledby="ph-folders">
+              <div className="psec">
+                <h2 id="ph-folders">Folders</h2>
+                <button
+                  type="button"
+                  className="btn ptext"
+                  disabled={atLimit}
+                  title={atLimit ? `You have ${p.folderLimit} folders, the most an account can have. Delete one to make another.` : undefined}
+                  onClick={() => setCreating(true)}
+                >
+                  <PlusIcon size={14} width={2} />
+                  New folder
+                </button>
+              </div>
+              <div className="pfolders">
+                {phoneFolderRow({ id: "all", name: "All documents" })}
+                {folders.map((f) => phoneFolderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending }))}
+                {creating && (
+                  <div className="prename">
+                    <FolderNameField
+                      folders={folders}
+                      label="New folder name"
+                      onCancel={() => setCreating(false)}
+                      onSave={(name) => {
+                        setCreating(false);
+                        p.onCreateFolder(name);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+          {listEmpty && !p.batch ? (
+            <EmptyFiles folder={scopeFolder} onUpload={p.onPickFile} onSamples={!scopeFolder && fileCount === 0 ? p.onLoadSamples : undefined} />
+          ) : (
+            <section aria-labelledby="ph-files">
+              {selecting ? (
+                selectHeader(docsCount(total))
+              ) : (
+                <div ref={filesHead} className="psec">
+                  <h2 id="ph-files">{term ? `${total} match${total === 1 ? "" : "es"}` : docsCount(total)}</h2>
+                  {selectButton}
+                </div>
+              )}
+              {p.batch && <BatchPanel batch={p.batch} onFile={p.onFileAll} onDismiss={p.onDismissBatch} />}
+              {fileRows}
+            </section>
+          )}
+        </div>
+        {selecting && selectionBar}
+        {showFab && (
+          <button
+            type="button"
+            className={`btn fab${p.addOpen ? " on" : ""}`}
+            aria-label={scopeFolder ? `Add to ${scopeFolder.name}` : "Add files or a folder"}
+            aria-haspopup="menu"
+            aria-expanded={!!p.addOpen}
+            onClick={(e) => p.onAddMenu?.(e.currentTarget.getBoundingClientRect())}
+          >
+            <PlusIcon size={24} width={2} />
+          </button>
+        )}
+      </div>
+    </>
+  );
   return (
     <aside
       id="tab-files"
       className={`side enter${p.open ? "" : " shut"}`}
-      aria-label="Sources"
+      aria-label={isPhone ? "Files" : "Sources"}
       inert={!isPhone && !p.open}
-      style={sx("background: var(--side); height: 100%")}
+      style={sx("height: 100%")}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -770,268 +1152,121 @@ export function Sidebar(p: SidebarProps) {
       }}
     >
       <div className="sidein" style={{ ...sx("width: 272px; height: 100%; display: flex; flex-direction: column"), boxShadow: filesOver ? "inset 0 0 0 2px var(--c-17695a)" : undefined }}>
-        <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
-          <Wordmark size={24} />
-          <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close sources panel" title="Close sources panel">
-            <SidebarIcon />
-          </button>
-        </div>
-        <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
-          <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Sources</h2>
-          {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{documents.length}</span>}
-        </div>
-        <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>
-          <button
-            type="button"
-            className="btn tap"
-            onClick={p.onPickFile}
-            style={sx(
-              "flex: 1; min-width: 0; height: 34px; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500",
-            )}
-          >
-            <UploadIcon size={15} />
-            Upload
-          </button>
-          <button
-            type="button"
-            className="btn tap"
-            onClick={p.onPickFolder}
-            style={sx(
-              "flex: 1; min-width: 0; height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-1d1c1a); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; white-space: nowrap",
-            )}
-          >
-            <FolderIcon size={15} />
-            Upload a folder
-          </button>
-        </div>
-        <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
-          <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
-            <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>Folders</div>
-            <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
-              {folderRow({ id: "all", name: "All documents" })}
-              {folders.map((f) => folderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending, folder: f }))}
-              {creating ? (
-                <FolderNameField
-                  folders={folders}
-                  label="New folder name"
-                  onCancel={() => setCreating(false)}
-                  onSave={(name) => {
-                    setCreating(false);
-                    p.onCreateFolder(name);
-                  }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className="btn fold"
-                  disabled={atLimit}
-                  title={atLimit ? `You have ${p.folderLimit} folders, the most an account can have. Delete one to make another.` : undefined}
-                  onClick={() => setCreating(true)}
-                  style={{ ...sx(FOLDER_ROW), color: "var(--c-6e6a64)", fontSize: 13, opacity: atLimit ? 0.5 : 1 }}
-                >
-                  <span aria-hidden style={sx("width: 8px; display: inline-flex; justify-content: center; flex: none")}>
-                    <PlusIcon size={11} width={2} />
-                  </span>
-                  <span style={sx("flex: 1")}>{atLimit ? `Folder limit reached (${p.folderLimit})` : "New folder"}</span>
-                </button>
-              )}
+        {isPhone ? (
+          phoneBody
+        ) : (
+          <>
+            <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
+              <Wordmark size={24} />
+              <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close sources panel" title="Close sources panel">
+                <SidebarIcon />
+              </button>
             </div>
-            {selecting ? (
-              <div style={sx("padding: 10px 10px 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
-                <label className="selall" title={allPicked ? "Clear the selection in this view" : "Select every file in this view"}>
-                  <span className="selhit">
-                    <input ref={allBox} type="checkbox" className="srOnly" checked={allPicked} disabled={inView.length === 0} onChange={toggleAll} />
-                    <span className="selbox" aria-hidden>
-                      {allPicked ? <CheckIcon size={11} /> : somePicked ? <span style={sx("width: 8px; height: 2px; border-radius: 2px; background: var(--c-ffffff)")} /> : null}
-                    </span>
-                  </span>
-                  <span style={sx("color: var(--c-1d1c1a)")}>Select all</span>
-                </label>
-                <span className="ell" style={sx("padding-right: 8px")}>
-                  {listTitle}
-                </span>
-              </div>
-            ) : (
-              <div style={sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
-                <span className="ell" style={sx("flex: 1")}>
-                  {listTitle}
-                </span>
-                <span className="ell" style={sx("flex: 0 1 auto")}>
-                  {dragHint}
-                </span>
-                {filteredDocs.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn hdbtn"
-                    aria-label="Select files"
-                    onClick={() => {
-                      anchor.current = null;
-                      p.onSelectStart();
-                    }}
-                  >
-                    Select
-                  </button>
+            <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
+              <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Sources</h2>
+              {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{documents.length}</span>}
+            </div>
+            <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>
+              <button
+                type="button"
+                className="btn tap"
+                onClick={p.onPickFile}
+                style={sx(
+                  "flex: 1; min-width: 0; height: 34px; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500",
                 )}
-              </div>
-            )}
-            {p.batch && <BatchPanel batch={p.batch} onFile={p.onFileAll} onDismiss={p.onDismissBatch} />}
-            {fileCount > 8 && (
-              <div style={sx("padding: 0 10px 8px")}>
-                <label style={sx("display: block")}>
-                  <span className="srOnly">Search files</span>
-                  <input
-                    type="search"
-                    className="sbox"
-                    value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setShowN(PAGE);
-                    }}
-                    placeholder={`Search ${fileCount} files`}
-                  />
-                </label>
-              </div>
-            )}
-            <div style={sx("padding: 0 10px")}>
-              {total === 0 && (
-                <p style={sx("margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: var(--c-6e6a64)")}>
-                  {fileCount === 0
-                    ? "Nothing yet. Files you upload are private to your account."
-                    : term
-                      ? `No file names match "${search.trim()}".`
-                      : "No documents in this folder yet. Drag one here, or use Move."}
-                </p>
-              )}
-              {shownUploads.map((u) => (
-                <FileRow
-                  key={u.id}
-                  name={u.name}
-                  kind={fileKind(u.name)}
-                  status={u.stage === "error" ? "failed" : u.stage === "sending" ? "sending" : u.stage === "done" ? "ready" : "reading"}
-                  pct={u.progress * 100}
-                  meta={u.message}
-                  failReason={u.message}
-                  isPhone={isPhone}
-                  onRemove={() => p.onRemoveUpload(u.id)}
-                />
-              ))}
-              {shownDocs.map((d) => {
-                const folder = d.folderId ? folderById.get(d.folderId) : undefined;
-                const s = !d.folderId ? p.suggestions.get(d.id) : undefined;
-                const sColor = s ? (s.color ?? folders.find((f) => f.name.toLowerCase() === s.name.toLowerCase())?.color ?? colorFor(s.name, folders)) : undefined;
-                const injection = d.warnings.find((w) => w.startsWith(INJECTION_PREFIX));
-                const v = versionUploads.get(d.id);
-                return (
-                  <FileRow
-                    key={d.id}
-                    name={d.name}
-                    kind={fileKind(d.name)}
-                    folder={folder ? { name: folder.name, color: folder.color } : undefined}
-                    status={v ? (v.stage === "sending" || v.stage === "queued" ? "sending" : "reading") : "ready"}
-                    pct={v ? v.progress * 100 : 100}
-                    meta={`v${d.currentVersion} · ${countLabel(d.pages, partUnit(d.name))} · ${formatBytes(d.sizeBytes)}`}
-                    injection={injection}
-                    otherWarnings={d.warnings.filter((w) => w !== injection)}
-                    suggestion={s && sColor ? { name: s.name, color: sColor, reason: s.reason } : undefined}
-                    selected={scope.kind === "doc" && scope.id === d.id}
-                    leaving={p.leaving.has(d.id)}
-                    menuOpen={p.menuFor === d.id}
-                    isPhone={isPhone}
-                    onChat={() => p.onScope({ kind: "doc", id: d.id })}
-                    onAccept={s ? () => p.onAccept(d, s) : undefined}
-                    onMenu={(rect) => p.onFileMenu(d, rect)}
-                    onDragStart={(e) => {
-                      dragId.current = d.id;
-                      e.dataTransfer.effectAllowed = "move";
-                      e.dataTransfer.setData(DOC_DRAG_TYPE, d.id);
-                      e.dataTransfer.setData("text/plain", d.name);
-                    }}
-                    onDragEnd={() => {
-                      dragId.current = null;
-                      setDropOn(null);
-                    }}
-                    onLongPress={() => {
-                      anchor.current = d.id;
-                      p.onSelectStart(d.id);
-                    }}
-                    selectMode={selecting}
-                    checked={selecting && p.selectedIds.has(d.id)}
-                    onToggle={(range) => toggle(d.id, range)}
-                  />
-                );
-              })}
-              {total > showN && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setShowN((n) => n + PAGE)}
-                  style={sx("margin: 6px 8px 0; height: 30px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 8px; padding: 0 10px; font-size: 12px; color: var(--c-4a4743)")}
-                >
-                  Show {Math.min(PAGE, total - showN)} more of {total}
-                </button>
-              )}
+              >
+                <UploadIcon size={15} />
+                Upload
+              </button>
+              <button
+                type="button"
+                className="btn tap"
+                onClick={p.onPickFolder}
+                style={sx(
+                  "flex: 1; min-width: 0; height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-1d1c1a); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; white-space: nowrap",
+                )}
+              >
+                <FolderIcon size={15} />
+                Upload a folder
+              </button>
             </div>
-          </div>
-          {selecting && (
-            <div className="rise selbar" role="toolbar" aria-label="Selected files">
-              <div style={sx("display: flex; align-items: center; justify-content: space-between; gap: 8px")}>
-                <span role="status" aria-live="polite" className="ell" style={sx("font-size: 13px; font-weight: 600; color: var(--c-1d1c1a); padding-left: 2px")}>
-                  {n === 0 ? "Select files" : `${n} selected`}
+            <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
+              <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
+                <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>Folders</div>
+                <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
+                  {folderRow({ id: "all", name: "All documents" })}
+                  {folders.map((f) => folderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending, folder: f }))}
+                  {creating ? (
+                    <FolderNameField
+                      folders={folders}
+                      label="New folder name"
+                      onCancel={() => setCreating(false)}
+                      onSave={(name) => {
+                        setCreating(false);
+                        p.onCreateFolder(name);
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn fold"
+                      disabled={atLimit}
+                      title={atLimit ? `You have ${p.folderLimit} folders, the most an account can have. Delete one to make another.` : undefined}
+                      onClick={() => setCreating(true)}
+                      style={{ ...sx(FOLDER_ROW), color: "var(--c-6e6a64)", fontSize: 13, opacity: atLimit ? 0.5 : 1 }}
+                    >
+                      <span aria-hidden style={sx("width: 8px; display: inline-flex; justify-content: center; flex: none")}>
+                        <PlusIcon size={11} width={2} />
+                      </span>
+                      <span style={sx("flex: 1")}>{atLimit ? `Folder limit reached (${p.folderLimit})` : "New folder"}</span>
+                    </button>
+                  )}
+                </div>
+                {selecting ? (
+                  selectHeader(listTitle)
+                ) : (
+                  <div style={sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
+                    <span className="ell" style={sx("flex: 1")}>
+                      {listTitle}
+                    </span>
+                    <span className="ell" style={sx("flex: 0 1 auto")}>
+                      {dragHint}
+                    </span>
+                    {selectButton}
+                  </div>
+                )}
+                {p.batch && <BatchPanel batch={p.batch} onFile={p.onFileAll} onDismiss={p.onDismissBatch} />}
+                {searchBox}
+                {fileRows}
+              </div>
+              {selecting && selectionBar}
+            </div>
+            <div className="sfoot" style={sx("flex: none; padding-left: 10px; padding-right: 10px")}>
+              {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
+              <div aria-hidden style={sx("height: 1px; background: var(--c-e7e4de); margin: 0 8px 8px")} />
+              <button
+                type="button"
+                className={`btn acctrow${p.accountOpen ? " on" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={p.accountOpen}
+                aria-label={`Account and settings, ${p.email}`}
+                onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
+                style={sx("width: 100%; height: 44px; border: 0; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: var(--c-4a4743)")}
+              >
+                <span
+                  aria-hidden
+                  style={sx("width: 28px; height: 28px; flex: none; border-radius: 99px; background: var(--c-e7e4de); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--c-4a4743)")}
+                >
+                  {initialOf(p.email)}
                 </span>
-                <button type="button" className="btn selcancel" onClick={p.onSelectEnd}>
-                  Cancel
-                </button>
-              </div>
-              <div style={sx("margin-top: 8px; display: flex; gap: 6px")}>
-                <button
-                  type="button"
-                  className="btn selact"
-                  disabled={n === 0}
-                  aria-label={n ? `Move ${docsWord(n)} to a folder` : "Move to folder"}
-                  onClick={() => p.onMoveSelected(picked.map((d) => d.id))}
-                  style={sx("flex: 1; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); gap: 7px")}
-                >
-                  <FolderIcon size={14} />
-                  Move to folder
-                </button>
-                <button
-                  type="button"
-                  className="btn selact"
-                  disabled={n === 0}
-                  aria-label={n ? `Delete ${docsWord(n)}` : "Delete"}
-                  onClick={() => p.onDeleteSelected(picked.map((d) => d.id))}
-                  style={sx("flex: none; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-b42318)")}
-                >
-                  Delete
-                </button>
-              </div>
+                <span className="ell" style={sx("flex: 1; font-size: 12.5px")}>
+                  {p.email}
+                </span>
+                <UpDownIcon />
+              </button>
             </div>
-          )}
-        </div>
-        <div className="sfoot" style={sx("flex: none; padding-left: 10px; padding-right: 10px")}>
-          {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
-          <div aria-hidden style={sx("height: 1px; background: var(--c-e7e4de); margin: 0 8px 8px")} />
-          <button
-            type="button"
-            className={`btn acctrow${p.accountOpen ? " on" : ""}`}
-            aria-haspopup="menu"
-            aria-expanded={p.accountOpen}
-            aria-label={`Account and usage, ${p.email}`}
-            onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
-            style={sx("width: 100%; height: 44px; border: 0; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: var(--c-4a4743)")}
-          >
-            <span
-              aria-hidden
-              style={sx("width: 28px; height: 28px; flex: none; border-radius: 99px; background: var(--c-e7e4de); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--c-4a4743)")}
-            >
-              {(p.email.trim()[0] ?? "?").toUpperCase()}
-            </span>
-            <span className="ell" style={sx("flex: 1; font-size: 12.5px")}>
-              {p.email}
-            </span>
-            <UpDownIcon />
-          </button>
-        </div>
+          </>
+        )}
       </div>
     </aside>
   );

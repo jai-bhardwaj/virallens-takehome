@@ -3,16 +3,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
-import { AccountUsage } from "./AccountUsage";
-import { ThemeSwitch } from "./ThemeSwitch";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
 import type { Chat, DocumentInfo, Features, Folder, Message, Scope, Usage, User, ChatPage } from "@/lib/types";
 import { MoveSheet, OverviewDialog } from "./Dialogs";
 import { HistoryMenu, type HistoryInitial } from "./HistoryMenu";
-import { ChatIcon, CheckIcon, ChevronIcon, ClockIcon, ComposeIcon, FolderIcon, PlusIcon, SendIcon, SidebarIcon } from "./icons";
+import { ArrowUpRightIcon, ChatIcon, CheckIcon, ChevronIcon, ClockIcon, ComposeIcon, FilesTabIcon, PlusIcon, SendIcon, SidebarIcon, UploadIcon } from "./icons";
 import { type AnswerScope, MessageView, ScopeDivider, Thinking } from "./MessageView";
+import { AvatarButton, initialOf, PhoneHeader } from "./PhoneHeader";
 import { ScopeMenu } from "./ScopeMenu";
+import { SettingsView } from "./Settings";
 import { type BatchView, type FolderSuggestionView, Sidebar, type UploadItem } from "./Sidebar";
 import { SourceViewer } from "./SourceViewer";
 import { PopMenu, type PopItem, popPosition, type PopPos, shortWait } from "./ui";
@@ -54,7 +54,12 @@ function checkStyle(done: boolean): React.CSSProperties {
   );
 }
 
-type Menu = { kind: "file"; doc: DocumentInfo; pos: PopPos } | { kind: "folder"; folder: Folder; pos: PopPos } | { kind: "account"; pos: PopPos };
+type Menu =
+  | { kind: "file"; doc: DocumentInfo; pos: PopPos }
+  | { kind: "folder"; folder: Folder; pos: PopPos }
+  | { kind: "account"; pos: PopPos }
+  /** Phones: the Files tab's add button (Upload files, Upload a folder, New folder). */
+  | { kind: "add"; pos: PopPos };
 
 /** UI state a fixture can open, for the /states page. */
 export interface AppViewInitial {
@@ -66,6 +71,10 @@ export interface AppViewInitial {
   fileMenu?: { docId: string; pos: PopPos };
   folderMenu?: { folderId: string; pos: PopPos };
   accountMenu?: PopPos;
+  /** The Files tab's add sheet (phones). */
+  addMenu?: boolean;
+  /** Settings, open. */
+  settings?: boolean;
   moveFor?: string;
   /** Select mode on, with these files selected. */
   select?: string[];
@@ -179,6 +188,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
       if (folder) return { kind: "folder", folder, pos: initial.folderMenu.pos };
     }
     if (initial?.accountMenu) return { kind: "account", pos: initial.accountMenu };
+    if (initial?.addMenu) return { kind: "add", pos: { left: 8, bottom: 8, up: true } };
     return null;
   });
   // Kept after the menu closes so it can fade out with its content.
@@ -196,6 +206,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const [overviewDoc, setOverviewDoc] = useState<DocumentInfo | null>(() => documents.find((d) => d.id === initial?.overviewFor) ?? null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(initial?.creatingFolder ?? false);
+  const [settingsOpen, setSettingsOpen] = useState(initial?.settings ?? false);
   const topAnchor = useRef<HTMLDivElement>(null);
   const threadEl = useRef<HTMLDivElement>(null);
   const threadBody = useRef<HTMLDivElement>(null);
@@ -373,7 +384,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
     p.onScope(s);
   };
   const toggleSide = () => setSideOpen((o) => !o);
-  const modalOpen = moveOpen || !!overviewId || !!p.confirmOpen;
+  const modalOpen = moveOpen || !!overviewId || !!p.confirmOpen || settingsOpen;
   const toggleHistory = (rect: DOMRect) => {
     if (history) {
       setHistory(null);
@@ -438,6 +449,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
     ];
   };
 
+  const viewedFolder = scope.kind === "folder" ? folders.find((f) => f.id === scope.id) : undefined;
+  const folderLimitReached = folders.length >= p.folderLimit;
   const shown = menu ?? lastMenu;
   const popItems: PopItem[] = !shown
     ? []
@@ -448,11 +461,62 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             { label: "Rename", icon: "edit", onSelect: () => setRenaming(shown.folder.id) },
             { label: "Delete folder…", icon: "del", danger: true, divider: true, onSelect: () => p.onDeleteFolder(shown.folder) },
           ]
-        : [
-            { label: "Sign out", icon: "out", divider: true, onSelect: p.onSignOut },
-            { label: "Delete account and all data…", icon: "del", danger: true, divider: true, onSelect: p.onDeleteAccount },
-          ];
-  const popTitle = !shown ? "" : shown.kind === "file" ? shown.doc.name : shown.kind === "folder" ? shown.folder.name : p.user.email;
+        : shown.kind === "add"
+          ? [
+              { label: "Upload files", icon: "up", onSelect: p.onPickFile },
+              { label: "Upload a folder", icon: "folder", onSelect: p.onPickFolder },
+              // Folders don't nest, so inside one there is no New folder.
+              ...(viewedFolder
+                ? []
+                : [
+                    {
+                      label: folderLimitReached ? `Folder limit reached (${p.folderLimit})` : "New folder",
+                      icon: "newfolder" as const,
+                      divider: true,
+                      disabled: folderLimitReached,
+                      onSelect: () => setCreatingFolder(true),
+                    },
+                  ]),
+            ]
+          : [
+              { label: "Settings", icon: "settings", divider: true, onSelect: () => setSettingsOpen(true) },
+              { label: "Sign out", icon: "out", onSelect: p.onSignOut },
+            ];
+  const popTitle = !shown
+    ? ""
+    : shown.kind === "file"
+      ? shown.doc.name
+      : shown.kind === "folder"
+        ? shown.folder.name
+        : shown.kind === "add"
+          ? viewedFolder
+            ? `Add to ${viewedFolder.name}`
+            : "Add to Files"
+          : `Account, ${p.user.email}`;
+  const accountHeader =
+    shown?.kind === "account" ? (
+      <div className="accthead">
+        <span className="av lg" aria-hidden>
+          {initialOf(p.user.email)}
+        </span>
+        <div style={sx("min-width: 0; flex: 1")}>
+          <div className="ell accthead-mail">{p.user.email}</div>
+          {usage && (
+            <div className="ell accthead-use">
+              {usage.documents.used} of {usage.documents.limit} documents · {usage.questionsToday.used} question{usage.questionsToday.used === 1 ? "" : "s"} today
+            </div>
+          )}
+        </div>
+      </div>
+    ) : undefined;
+  const chatTitle = p.activeChatId ? (p.chats.find((c) => c.id === p.activeChatId)?.title ?? "Chat") : "New chat";
+  const openAccount = (rect: DOMRect, fromRow: boolean) =>
+    menu?.kind === "account"
+      ? closeMenu()
+      : openMenu({
+          kind: "account",
+          pos: fromRow ? { up: true, left: Math.max(8, rect.left), bottom: Math.max(8, window.innerHeight - rect.top + 6) } : popPosition(rect),
+        });
 
   const steps = STEP_META.map((m, i) => ({ title: m[0], body: m[1], short: m[2], done: p.steps[i] }));
   const next = p.steps.indexOf(false);
@@ -495,9 +559,10 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             onScope={pickScope}
             onFileMenu={(doc, rect) => openMenu({ kind: "file", doc, pos: popPosition(rect) })}
             onFolderMenu={(folder, rect) => openMenu({ kind: "folder", folder, pos: popPosition(rect) })}
-            onAccountMenu={(rect) =>
-              menu?.kind === "account" ? closeMenu() : openMenu({ kind: "account", pos: { up: true, left: Math.max(8, rect.left), bottom: Math.max(8, window.innerHeight - rect.top + 6) } })
-            }
+            onAccountMenu={(rect) => openAccount(rect, true)}
+            onAddMenu={(rect) => (menu?.kind === "add" ? closeMenu() : openMenu({ kind: "add", pos: popPosition(rect) }))}
+            addOpen={menu?.kind === "add"}
+            onLoadSamples={p.onLoadSamples}
             onAccept={p.onAccept}
             onMove={(id, folderId) => p.onMove(id, folderId)}
             selecting={selecting}
@@ -517,67 +582,88 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
 
           {/* The floating panel: inset from the window on a tinted page (full-bleed on phones, see .panel). */}
           <main id="tab-chat" className="panel" style={sx("flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-top)")}>
-            <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px")}>
-              <div style={sx("display: flex; align-items: center; gap: 4px; min-width: 0")}>
-                {!sideOpen && (
-                  <button type="button" className="btn fade tap ib wide" onClick={toggleSide} aria-label="Open sources panel" title="Open sources panel">
-                    <SidebarIcon />
-                  </button>
-                )}
-                <div ref={topAnchor} style={sx("position: relative; min-width: 0")}>
-                  <button
-                    type="button"
-                    className="btn scopebtn tap"
-                    onClick={() => setScopeMenu((m) => (m === "top" ? null : "top"))}
-                    aria-haspopup="menu"
-                    aria-expanded={scopeMenu === "top"}
-                    aria-label={`Chat scope: ${info.name}. Change scope`}
-                    style={sx(
-                      "min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw",
-                    )}
-                  >
-                    <span style={info.dot} />
-                    <span style={sx("font-size: 14px; font-weight: 600; color: var(--c-1d1c1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{info.name}</span>
-                    <span style={sx("font-size: 12.5px; color: var(--c-6e6a64); white-space: nowrap")}>· {info.count}</span>
-                    <ChevronIcon />
-                  </button>
-                  <ScopeMenu
-                    open={scopeMenu === "top"}
-                    heading="This chat answers from"
-                    placement="below"
-                    items={items}
-                    searchOn={scopeSearchOn}
-                    query={scopeQ}
-                    onQuery={setScopeQ}
-                    onPick={pickScope}
-                    onClose={closeScopeMenu}
-                    anchor={topAnchor}
-                  />
-                </div>
-              </div>
-              <div style={sx("display: flex; align-items: center; gap: 6px; flex: none")}>
+            {isPhone ? (
+              <PhoneHeader title={chatTitle}>
                 <button
                   ref={historyBtn}
                   type="button"
-                  className={`btn tap hbtn${history ? " on" : ""}`}
+                  className={`btn ib tap${history ? " on" : ""}`}
                   onClick={(e) => toggleHistory(e.currentTarget.getBoundingClientRect())}
                   aria-haspopup="dialog"
                   aria-expanded={!!history}
                   aria-controls="hist-pop"
                   aria-label="History"
-                  title="History"
                 >
                   <ClockIcon />
-                  <span className="hlbl">History</span>
                 </button>
-                <button type="button" className="btn tap hbtn sq" onClick={newChat} aria-label="New chat" title="New chat">
+                <button type="button" className="btn ib tap" onClick={newChat} aria-label="New chat">
                   <ComposeIcon />
                 </button>
+                <AvatarButton email={p.user.email} open={menu?.kind === "account"} onOpen={(rect) => openAccount(rect, false)} />
+              </PhoneHeader>
+            ) : (
+              <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px")}>
+                <div style={sx("display: flex; align-items: center; gap: 4px; min-width: 0")}>
+                  {!sideOpen && (
+                    <button type="button" className="btn fade tap ib wide" onClick={toggleSide} aria-label="Open sources panel" title="Open sources panel">
+                      <SidebarIcon />
+                    </button>
+                  )}
+                  <div ref={topAnchor} style={sx("position: relative; min-width: 0")}>
+                    <button
+                      type="button"
+                      className="btn scopebtn tap"
+                      onClick={() => setScopeMenu((m) => (m === "top" ? null : "top"))}
+                      aria-haspopup="menu"
+                      aria-expanded={scopeMenu === "top"}
+                      aria-label={`Chat scope: ${info.name}. Change scope`}
+                      style={sx(
+                        "min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw",
+                      )}
+                    >
+                      <span style={info.dot} />
+                      <span style={sx("font-size: 14px; font-weight: 600; color: var(--c-1d1c1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{info.name}</span>
+                      <span style={sx("font-size: 12.5px; color: var(--c-6e6a64); white-space: nowrap")}>· {info.count}</span>
+                      <ChevronIcon />
+                    </button>
+                    <ScopeMenu
+                      open={scopeMenu === "top"}
+                      heading="This chat answers from"
+                      placement="below"
+                      items={items}
+                      searchOn={scopeSearchOn}
+                      query={scopeQ}
+                      onQuery={setScopeQ}
+                      onPick={pickScope}
+                      onClose={closeScopeMenu}
+                      anchor={topAnchor}
+                    />
+                  </div>
+                </div>
+                <div style={sx("display: flex; align-items: center; gap: 6px; flex: none")}>
+                  <button
+                    ref={historyBtn}
+                    type="button"
+                    className={`btn tap hbtn${history ? " on" : ""}`}
+                    onClick={(e) => toggleHistory(e.currentTarget.getBoundingClientRect())}
+                    aria-haspopup="dialog"
+                    aria-expanded={!!history}
+                    aria-controls="hist-pop"
+                    aria-label="History"
+                    title="History"
+                  >
+                    <ClockIcon />
+                    <span className="hlbl">History</span>
+                  </button>
+                  <button type="button" className="btn tap hbtn sq" onClick={newChat} aria-label="New chat" title="New chat">
+                    <ComposeIcon />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
-              <div ref={threadEl} style={sx("flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 0 20px")}>
+              <div ref={threadEl} className="thread" style={sx("flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain")}>
                 {!p.features.answers && (
                   <div
                     style={sx(
@@ -588,7 +674,36 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     No AI key is set on this server, so you&apos;ll see the best-matching passages instead of written answers.
                   </div>
                 )}
-                {empty && (
+                {empty && isPhone && (
+                  <div className="cempty rise">
+                    <h2 className="cempty-h">{hasDocs ? "What would you like to know?" : "Ask your documents anything."}</h2>
+                    <p className="cempty-p">
+                      {hasDocs ? "Answers come only from your documents and quote the exact passage." : "Upload a file. Every answer shows the passage it came from."}
+                    </p>
+                    {hasDocs && documents.some((d) => d.name === SAMPLE_CONTRACT) && (
+                      <div className="cstarters" role="group" aria-label="Try asking">
+                        {STARTERS.map((label) => (
+                          <button key={label} type="button" className="btn cstarter" disabled={blocked} onClick={() => ask(label)}>
+                            <span>{label}</span>
+                            <ArrowUpRightIcon />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {!hasDocs && !busyUploads && (
+                      <div className="cempty-acts">
+                        <button type="button" className="btn pbtn" onClick={p.onPickFile}>
+                          <UploadIcon size={18} />
+                          Upload files
+                        </button>
+                        <button type="button" className="btn ptextbtn" onClick={p.onLoadSamples}>
+                          Try sample documents
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {empty && !isPhone && (
                   <div className="rise" style={sx("max-width: 640px; margin: 0 auto; padding-top: 16vh; text-align: center")}>
                     <h2 style={{ ...sx("margin: 0; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>
                       {hasDocs ? "What would you like to know?" : "Ask your documents anything."}
@@ -785,7 +900,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     </button>
                   </div>
                 </form>
-                {empty && documents.some((d) => d.name === SAMPLE_CONTRACT) && (
+                {empty && !isPhone && documents.some((d) => d.name === SAMPLE_CONTRACT) && (
                   <div className="rise starters" style={sx("margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center")}>
                     {STARTERS.map((label) => (
                       <button
@@ -801,7 +916,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     ))}
                   </div>
                 )}
-                {empty && !hasDocs && !busyUploads && (
+                {empty && !isPhone && !hasDocs && !busyUploads && (
                   <div className="rise" style={sx("margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center")}>
                     <button
                       type="button"
@@ -841,11 +956,11 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         </div>
 
         <nav className="tabbar" role="tablist" aria-label="Sections">
-          {phoneTab("files", "Files", <FolderIcon size={20} />, () => {
+          {phoneTab("files", "Files", <FilesTabIcon filled={tab === "files"} />, () => {
             setTab("files");
             setHistory(null);
           })}
-          {phoneTab("chat", "Chat", <ChatIcon />, () => setTab("chat"))}
+          {phoneTab("chat", "Chat", <ChatIcon size={22} filled={tab === "chat"} />, () => setTab("chat"))}
         </nav>
       </div>
 
@@ -873,17 +988,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         onDelete={p.onDeleteChat}
         onClose={() => closeHistory(true)}
       />
-      <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""}
-        extra={
-          shown?.kind === "account" ? (
-            <>
-              {usage && <AccountUsage usage={usage} />}
-              <ThemeSwitch />
-            </>
-          ) : undefined
-        }
-        extraAt={0}
-      />
+      <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""} header={accountHeader} />
       <MoveSheet
         docs={moveDocs.docs}
         open={moveOpen}
@@ -908,6 +1013,15 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         onClose={closeMove}
       />
       <OverviewDialog doc={documents.find((d) => d.id === overviewDoc?.id) ?? overviewDoc} open={!!overviewId} onClose={closeOverview} />
+      {/* Before the confirm, so Delete account's confirm opens on top of Settings. */}
+      <SettingsView
+        open={settingsOpen}
+        email={p.user.email}
+        usage={usage}
+        paused={!!p.confirmOpen}
+        onClose={() => setSettingsOpen(false)}
+        onDeleteAccount={p.onDeleteAccount}
+      />
       {p.confirmDialog}
       {p.toastView}
     </div>

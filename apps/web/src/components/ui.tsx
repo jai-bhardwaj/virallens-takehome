@@ -112,6 +112,8 @@ export function useLatest<T>(value: T) {
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/** The focusable elements of a panel that are on screen (a phone-only Back or a desktop-only Close may be hidden). */
+const focusables = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
 
 /**
  * The prototype's .ov layer: a centred dialog, or (with `sheet`) a bottom sheet on phones that a
@@ -121,7 +123,9 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textar
 export function Overlay({
   open,
   sheet = false,
+  page = false,
   top = false,
+  paused = false,
   labelledBy,
   onClose,
   panelStyle,
@@ -129,8 +133,12 @@ export function Overlay({
 }: {
   open: boolean;
   sheet?: boolean;
+  /** A whole screen on phones, sliding in from the right (Settings); a dialog on wider screens. */
+  page?: boolean;
   /** Above the History dropdown and its menus (the prototype's .ov.top), for a confirm opened from them. */
   top?: boolean;
+  /** Another dialog is open on top of this one: Escape and Tab are its, not this one's. */
+  paused?: boolean;
   labelledBy: string;
   onClose: () => void;
   panelStyle: React.CSSProperties;
@@ -139,15 +147,18 @@ export function Overlay({
   const panel = useRef<HTMLDivElement>(null);
   const dim = useRef<HTMLSpanElement>(null);
   const closeRef = useLatest(onClose);
+  const pausedRef = useLatest(paused);
   useSheetDrag({ open: open && sheet, sheet: panel, dim, onDismiss: onClose });
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => {
-      const el = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+      const root = panel.current;
+      const el = root ? (root.querySelector<HTMLElement>("[data-autofocus]") ?? focusables(root)[0]) : null;
       el?.focus();
     }, 30);
     const onKey = (e: KeyboardEvent) => {
+      if (pausedRef.current) return;
       if (e.key === "Escape") {
         if (e.defaultPrevented) return;
         e.preventDefault();
@@ -155,7 +166,7 @@ export function Overlay({
         return;
       }
       if (e.key !== "Tab" || !panel.current) return;
-      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const items = focusables(panel.current);
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];
@@ -173,10 +184,10 @@ export function Overlay({
       document.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [open, closeRef]);
+  }, [open, closeRef, pausedRef]);
   return (
     <div
-      className={`ov${sheet ? " sheet" : ""}${top ? " top" : ""}${open ? " on" : ""}`}
+      className={`ov${sheet ? " sheet" : ""}${page ? " page" : ""}${top ? " top" : ""}${open ? " on" : ""}`}
       aria-hidden={!open}
       inert={!open}
       onClick={(e) => {
@@ -319,8 +330,7 @@ export function PopMenu({
   onClose,
   over = false,
   className = "",
-  extra,
-  extraAt = 0,
+  header,
 }: {
   open: boolean;
   pos: PopPos | null;
@@ -331,9 +341,8 @@ export function PopMenu({
   over?: boolean;
   /** Extra classes on the .pop, such as "acct" for the account menu's width. */
   className?: string;
-  /** A block shown before items[extraAt], such as the account menu's Appearance switch. */
-  extra?: React.ReactNode;
-  extraAt?: number;
+  /** Shown in place of the title line (the account menu's avatar, email and usage); the title still names the menu. */
+  header?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -402,14 +411,14 @@ export function PopMenu({
         >
           <div data-sheet-handle="">
             <span className="grab" aria-hidden />
-            <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
-              {title}
-            </div>
+            {header ?? (
+              <div className="ell poptitle" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
+                {title}
+              </div>
+            )}
           </div>
-          {items.length <= extraAt && extra}
-          {items.map((o, i) => (
+          {items.map((o) => (
             <div key={o.label}>
-              {i === extraAt && extra}
               {o.divider && <div role="separator" style={sx("height: 1px; background: var(--c-efece6); margin: 4px 6px")} />}
               <button
                 type="button"
@@ -427,7 +436,9 @@ export function PopMenu({
                 <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
                   <MenuIcon name={o.icon} />
                 </span>
-                <span style={sx("flex: 1")}>{o.label}</span>
+                <span className="ell" style={sx("flex: 1")}>
+                  {o.label}
+                </span>
                 {o.hint && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-8a867f)" }}>{o.hint}</span>}
               </button>
             </div>

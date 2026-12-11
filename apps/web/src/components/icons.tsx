@@ -83,7 +83,7 @@ export function SmallPlusIcon() {
   );
 }
 
-export type MenuIconName = "chat" | "move" | "up" | "history" | "info" | "del" | "edit" | "out";
+export type MenuIconName = "chat" | "move" | "up" | "history" | "info" | "del" | "edit" | "out" | "folder" | "newfolder" | "settings";
 
 /** Icons of the file menu (chat, move, up, history, info, del) plus two for the folder and account menus. */
 export function MenuIcon({ name }: { name: MenuIconName }) {
@@ -135,6 +135,27 @@ export function MenuIcon({ name }: { name: MenuIconName }) {
           <path d="M13.5 6.5l4 4" />
         </svg>
       );
+    case "folder":
+      return (
+        <svg {...common} strokeLinejoin="round" strokeLinecap="round">
+          <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+          <path d="M12 16.5v-6m0 0-2.5 2.5m2.5-2.5 2.5 2.5" />
+        </svg>
+      );
+    case "newfolder":
+      return (
+        <svg {...common} strokeLinejoin="round" strokeLinecap="round">
+          <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+          <path d="M12 10.5v6M9 13.5h6" />
+        </svg>
+      );
+    case "settings":
+      return (
+        <svg {...common} strokeLinejoin="round" strokeLinecap="round">
+          <circle cx="12" cy="12" r="2.75" />
+          <path d="M19.2 13.6a7.4 7.4 0 0 0 0-3.2l1.9-1.5-1.9-3.3-2.3.9a7.3 7.3 0 0 0-2.7-1.6L13.9 2.5h-3.8l-.3 2.4a7.3 7.3 0 0 0-2.7 1.6l-2.3-.9-1.9 3.3 1.9 1.5a7.4 7.4 0 0 0 0 3.2l-1.9 1.5 1.9 3.3 2.3-.9a7.3 7.3 0 0 0 2.7 1.6l.3 2.4h3.8l.3-2.4a7.3 7.3 0 0 0 2.7-1.6l2.3.9 1.9-3.3Z" />
+        </svg>
+      );
     case "out":
       return (
         <svg {...common} strokeLinecap="round" strokeLinejoin="round">
@@ -184,11 +205,98 @@ export function ComposeIcon() {
   );
 }
 
-/** The Chat tab: a speech bubble. */
-export function ChatIcon({ size = 20, width = 1.8 }: { size?: number; width?: number }) {
+/** The Chat tab: a speech bubble, filled when its tab is the open one. */
+export function ChatIcon({ size = 20, width = 1.8, filled = false }: { size?: number; width?: number; filled?: boolean }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinejoin="round">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={width} strokeLinejoin="round">
       <path d="M5 5h14v10H10l-5 4z" />
+    </svg>
+  );
+}
+
+/** The Files tab: a folder, filled when its tab is the open one. */
+export function FilesTabIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+    </svg>
+  );
+}
+
+/** Back, at the left of a phone header. */
+export function BackIcon() {
+  return (
+    <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.5 5.5 8 12l6.5 6.5" />
+    </svg>
+  );
+}
+
+/** A row that opens something: a small chevron at its right. */
+export function ChevronRightIcon() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9.5 6 15.5 12l-6 6" />
+    </svg>
+  );
+}
+
+/** A folder in its own colour, two-tone like a real folder: the back a shade lighter than the front. */
+export function FolderGlyph({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" style={{ flex: "none", color }}>
+      <path d="M2.5 6.5a2 2 0 0 1 2-2h4.6l2 2h8.4a2 2 0 0 1 2 2v3h-19Z" fill="currentColor" opacity="0.55" />
+      <path d="M2.5 9.25a1.5 1.5 0 0 1 1.5-1.5h16a1.5 1.5 0 0 1 1.5 1.5v8.25a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** All documents: a small stack of pages. */
+export function StackIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" style={{ flex: "none" }}>
+      <path d="M8.5 3.5h8l3 3v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 7 17V5a1.5 1.5 0 0 1 1.5-1.5Z" />
+      <path d="M4.5 7.5v12a1.5 1.5 0 0 0 1.5 1.5h9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A starter question: an arrow up and to the right ("ask this"). */
+export function ArrowUpRightIcon() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15" />
+    </svg>
+  );
+}
+
+/** The colour of each file type's tag: PDF clay, Word blue, Excel and CSV sage, PowerPoint tan, HTML teal, text stone. */
+const KIND_COLOR: Record<string, string> = {
+  PDF: "var(--c-b5715b)",
+  DOC: "var(--c-6f86a6)",
+  XLS: "var(--c-7e9c74)",
+  CSV: "var(--c-7e9c74)",
+  PPT: "var(--c-c29466)",
+  HTML: "var(--c-4f8f87)",
+  MD: "var(--c-8a857d)",
+  TXT: "var(--c-8a857d)",
+};
+
+/**
+ * A file-type icon for the phone file list: a page with a folded corner and a coloured tag with the
+ * type. The tag's letters use the page colour token, so they are white on a deep tag in light mode
+ * and dark on a light tag in dark mode, readable in both.
+ */
+export function FileTypeIcon({ kind, size = 36 }: { kind: string; size?: number }) {
+  const tag = Math.round(kind.length * 4.7 + 6);
+  return (
+    <svg aria-hidden width={(size * 28) / 34} height={size} viewBox="0 0 28 34" style={{ flex: "none" }}>
+      <path d="M5 1.5h12.5L25.5 9.5V30A2.5 2.5 0 0 1 23 32.5H5A2.5 2.5 0 0 1 2.5 30V4A2.5 2.5 0 0 1 5 1.5Z" style={{ fill: "var(--c-ffffff)", stroke: "var(--c-d9d5cd)" }} strokeWidth="1" />
+      <path d="M17.5 1.5V7.5a2 2 0 0 0 2 2h6" style={{ fill: "none", stroke: "var(--c-d9d5cd)" }} strokeWidth="1" />
+      <rect x="0" y="17" width={tag} height="10" rx="2.5" style={{ fill: KIND_COLOR[kind] ?? KIND_COLOR.TXT }} />
+      <text x={tag / 2} y="24.4" textAnchor="middle" style={{ fill: "var(--c-ffffff)", font: "700 7px var(--font-geist-mono), ui-monospace, monospace", letterSpacing: "0.02em" }}>
+        {kind}
+      </text>
     </svg>
   );
 }

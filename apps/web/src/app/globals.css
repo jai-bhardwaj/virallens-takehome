@@ -446,6 +446,7 @@ textarea,
 .side {
   width: 272px;
   flex: none;
+  background: var(--side);
   transition: width var(--dur-settle) var(--spring);
   overflow: hidden;
 }
@@ -475,6 +476,42 @@ textarea,
 }
 .side.shut + .panel {
   margin-left: 10px;
+}
+/* A file row in the Sources panel (phones: see the phone Files block). */
+.rowcard {
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.rowname {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+}
+.rowmeta {
+  font-size: 11.5px;
+  color: var(--c-6e6a64);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.flist {
+  padding: 0 10px;
+}
+.fnone {
+  margin: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--c-6e6a64);
+}
+.psearch {
+  padding: 0 10px 8px;
+}
+.thread {
+  padding: 0 20px;
 }
 .row {
   transition:
@@ -1025,6 +1062,13 @@ textarea,
 }
 .ponly {
   display: none;
+}
+.pflex,
+.pinline {
+  display: none;
+}
+.fhint {
+  font-size: 11px;
 }
 .qbar {
   height: 100%;
@@ -1725,6 +1769,719 @@ textarea,
   }
 }
 
+/*
+ * Phone layout (under 768 px). One spacing scale (4, 8, 12, 16, 24, 32 px), one type scale (13 px for
+ * section labels and second lines, 15 px for body, rows and buttons, 17 px for titles, 22 px for a tab's
+ * own title; the serif greeting is the one display size, 28 px), 44 px or larger tap targets, 16 px text in
+ * fields, and three radii: 12 px for rows and buttons, 14 px for cards, 18 to 22 px for sheets.
+ */
+
+/* The header of each tab: where you are on the left, actions and the avatar on the right. */
+.phead {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 calc(6px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+}
+.phead.hasback {
+  padding-left: calc(4px + var(--safe-left));
+}
+.ptitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--c-1d1c1a);
+}
+.ptitle.lg {
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+.phact {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.phback {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--c-1d1c1a);
+  align-items: center;
+  justify-content: center;
+}
+.phead .phback {
+  display: inline-flex;
+}
+.phead .ib {
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  color: var(--c-4a4743);
+}
+.phead .ib svg {
+  width: 20px;
+  height: 20px;
+}
+.phead .ib.on {
+  background: var(--c-eaf3ef);
+  color: var(--accent-text);
+}
+/* The account avatar: a 32 px circle in a 44 px target, ringed in green while its sheet is up. */
+.avbtn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  padding: 0;
+  border-radius: 99px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.av {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 99px;
+  background: var(--c-ece9e3);
+  color: var(--c-4a4743);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.av.lg {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+}
+.avbtn.on .av,
+.avbtn:focus-visible .av {
+  box-shadow:
+    0 0 0 2px var(--c-faf9f6),
+    0 0 0 4px var(--c-17695a);
+}
+.avbtn:focus-visible {
+  outline: none;
+}
+/* The account menu's head: avatar, email and a short usage line. */
+.accthead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 9px 10px;
+}
+.accthead-mail {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-1d1c1a);
+}
+.accthead-use {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--c-6e6a64);
+}
+
+/* The Files tab's scrolling page, its section headers, folder rows, empty state and add button. */
+.pscroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.pscroll > * {
+  flex: none;
+}
+.pscroll.hasfab {
+  padding-bottom: 96px;
+}
+.psec {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 4px;
+  scroll-margin-top: 8px;
+}
+.psec h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-6e6a64);
+}
+.ptext {
+  height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+}
+.ptext:disabled {
+  opacity: 0.45;
+}
+.pfolders {
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+}
+.prow {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  text-align: left;
+  color: var(--c-1d1c1a);
+}
+.prow:disabled {
+  opacity: 0.6;
+}
+.prow-ic {
+  width: 30px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-4a4743);
+}
+.prow-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 500;
+}
+.prow-count {
+  flex: none;
+  font-size: 15px;
+  color: var(--c-6e6a64);
+  font-variant-numeric: tabular-nums;
+}
+.prow-chev {
+  flex: none;
+  display: inline-flex;
+  margin-right: -2px;
+  color: var(--c-b8b2a8);
+}
+.prename {
+  padding: 4px 8px 8px;
+}
+.pempty {
+  flex: 1 0 auto !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 32px 32px;
+}
+.fart {
+  position: relative;
+  width: 120px;
+  height: 72px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.fart > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pempty-h {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--c-1d1c1a);
+}
+.pempty-p {
+  margin: 8px 0 0;
+  max-width: 300px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--c-6e6a64);
+  text-wrap: balance;
+}
+.pbtn {
+  margin-top: 24px;
+  height: 48px;
+  min-width: 200px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--c-1d1c1a);
+  color: var(--c-faf9f6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ptextbtn {
+  margin-top: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+  text-decoration: underline;
+  text-decoration-color: var(--c-d9d5cd);
+  text-underline-offset: 4px;
+}
+@keyframes fabin {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - 0.4 * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fab {
+  position: absolute;
+  right: calc(16px + var(--safe-right));
+  bottom: 16px;
+  z-index: 6;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-1d1c1a);
+  color: var(--c-faf9f6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 1px 2px var(--a-29-28-26-0p14),
+    0 12px 28px -10px var(--a-29-28-26-0p35);
+  animation: fabin var(--dur-settle) var(--spring) backwards;
+}
+.fab svg {
+  transition: transform var(--dur-panel) var(--ease-ios);
+}
+/* While its sheet is up the plus turns into a close mark. */
+.fab.on svg {
+  transform: rotate(calc(45deg * var(--move)));
+}
+
+/* The Chat tab's empty state: the greeting, one line, and starter questions as full-width rows. */
+.cempty {
+  min-height: calc(100% - 32px);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.cempty-h {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.cempty-p {
+  margin: 8px 0 0;
+  max-width: 320px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--c-6e6a64);
+  text-wrap: balance;
+}
+.cstarters {
+  margin-top: 24px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cstarter {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 14px;
+  background: var(--c-ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--c-1d1c1a);
+  text-align: left;
+}
+.cstarter svg {
+  flex: none;
+  color: var(--c-8a857d);
+}
+.cstarter:disabled {
+  opacity: 0.5;
+}
+.cempty-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Settings: a dialog on wider screens, a full screen on phones (below). */
+.sethead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 20px;
+  background: var(--c-faf9f6);
+  border-bottom: 1px solid var(--c-efece6);
+}
+.settitle {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.setbody {
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.seth {
+  margin: 0 0 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-6e6a64);
+}
+.setcard {
+  background: var(--c-ffffff);
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.setrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.setlabel {
+  font-size: 12px;
+  color: var(--c-6e6a64);
+}
+.setvalue {
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+}
+.ubars {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ubar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--c-4a4743);
+}
+.ubar-val {
+  color: var(--c-1d1c1a);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ubar-track {
+  margin-top: 8px;
+  height: 4px;
+  background: var(--c-efece6);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.setnote {
+  margin: 8px 4px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--c-6e6a64);
+}
+.setdanger-p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-4a4743);
+}
+.dangerbtn {
+  margin-top: 12px;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--c-f2d3cc);
+  border-radius: 10px;
+  background: var(--c-fbedea);
+  color: var(--c-a1402e);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .dangerbtn:hover {
+    background: var(--c-f2d3cc);
+  }
+  .prow:not(:disabled):hover,
+  .cstarter:not(:disabled):hover {
+    background: var(--c-f4f2ee);
+  }
+  .phback:hover,
+  .ptext:not(:disabled):hover,
+  .ptextbtn:hover {
+    background: var(--c-f1eee8);
+  }
+}
+@media (hover: none) {
+  .prow:not(:disabled):active,
+  .cstarter:not(:disabled):active,
+  .ptext:not(:disabled):active,
+  .ptextbtn:active,
+  .phback:active,
+  .phead .ib:active,
+  .dangerbtn:active {
+    background: var(--c-ece9e3);
+    transition-duration: 0s;
+  }
+  .rowcard:has(.rowmain:active) {
+    background: var(--c-ece9e3);
+  }
+}
+
+@media (max-width: 767px) {
+  .pflex {
+    display: inline-flex;
+  }
+  .pinline {
+    display: inline;
+  }
+  .fhint {
+    margin: 8px 4px 0 !important;
+    font-size: 13px;
+  }
+  /* Both tabs share the page colour, so moving between them is one surface, not two. */
+  .side,
+  .side.shut {
+    background: var(--c-faf9f6);
+  }
+  .thread {
+    padding: 0 16px;
+  }
+  .cmp {
+    padding-top: 8px;
+  }
+  .psearch {
+    padding: 8px 16px 4px;
+  }
+  .flist {
+    padding: 0 8px;
+  }
+  .fnone {
+    margin: 8px;
+    font-size: 15px;
+  }
+  .psec .hdbtn {
+    height: 44px;
+    margin: -10px -8px -10px 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    font-size: 15px;
+  }
+  .fsel {
+    padding: 8px 16px 4px 12px !important;
+    font-size: 13px !important;
+  }
+  /* A file row: type icon, name and a second line (size, date or status), and a 44 px ⋯. A tap anywhere
+     on a ready row opens a chat with it; a long press selects it. */
+  .rowcard {
+    position: relative;
+    padding: 10px 8px;
+    gap: 12px;
+    border-radius: 12px;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .rowname {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .rowmeta {
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .rowmeta.bad {
+    color: var(--c-a1402e);
+  }
+  .rowmain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .rowcard .more,
+  .rowcard .sug,
+  .rowcard .hintb,
+  .rowcard .selhit,
+  .rowcard .btn:not(.rowmain) {
+    position: relative;
+    z-index: 1;
+  }
+  .rowcard .more {
+    width: 44px !important;
+    height: 44px !important;
+    margin: -4px -8px -4px 0;
+    border-radius: 99px !important;
+  }
+  .rowcard .more svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hintb {
+    font-size: 13px;
+  }
+  /* 16 px in every field, so iOS doesn't zoom in, and 44 px tall. */
+  .sbox,
+  .renin,
+  .fname,
+  .msearch {
+    height: 44px !important;
+    font-size: 16px !important;
+    border-radius: 12px !important;
+    padding: 0 12px !important;
+  }
+  .poptitle {
+    font-size: 13px !important;
+  }
+  .accthead {
+    padding: 4px 8px 12px;
+  }
+  .accthead-mail {
+    font-size: 15px;
+  }
+  .accthead-use {
+    font-size: 13px;
+  }
+  .tab {
+    font-size: 11px;
+    gap: 2px;
+  }
+
+  /* Settings: a full screen that slides in from the right over everything, with a back arrow. */
+  .ov.page {
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .ov.page .ovdim {
+    background: var(--a-29-28-26-0p14);
+  }
+  .ov.page > [role="dialog"] {
+    width: 100% !important;
+    max-height: none !important;
+    height: 100%;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-bottom: var(--safe-bottom);
+    opacity: 1;
+    visibility: hidden;
+    transform: translate3d(calc(100% * var(--move)), 0, 0);
+    transition:
+      transform var(--dur-exit) var(--ease-ios),
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
+  }
+  .ov.page.on > [role="dialog"] {
+    visibility: visible;
+    transform: none;
+    transition:
+      transform var(--dur-panel) var(--ease-ios),
+      opacity var(--dur-fast) var(--ease-out),
+      visibility 0s;
+  }
+  .sethead {
+    height: calc(56px + var(--safe-top));
+    padding: var(--safe-top) calc(16px + var(--safe-right)) 0 calc(4px + var(--safe-left));
+    border-bottom: 0;
+  }
+  .settitle {
+    font-size: 17px;
+  }
+  .setbody {
+    padding: 8px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
+  }
+  .seth {
+    font-size: 13px;
+  }
+  .setlabel {
+    font-size: 13px;
+  }
+  .setvalue,
+  .ubar-top,
+  .setdanger-p {
+    font-size: 15px;
+  }
+  .setnote {
+    font-size: 13px;
+  }
+  .dangerbtn {
+    height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .segbtn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 /* Jump to latest: shown when the person has scrolled up from the newest message. */
 .jump {
   position: absolute;
@@ -2275,7 +3032,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   }
 }
 
-/* Appearance switch in the account menu (ThemeSwitch). */
+/* Appearance switch in Settings (ThemeSwitch). */
 .seg {
   position: relative;
   display: grid;
@@ -2326,7 +3083,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 @media (max-width: 767px) {
   .segbtn {
     height: 44px;
-    font-size: 14px;
+    font-size: 15px;
   }
 }
 
@@ -2372,6 +3129,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   .pop:not(.on),
   .menu:not(.on),
   .ov.sheet:not(.on) > [role="dialog"],
+  .ov.page:not(.on) > [role="dialog"],
   .t-chat .side,
   .t-files .panel {
     opacity: 0;

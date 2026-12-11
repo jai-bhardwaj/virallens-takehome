@@ -95,6 +95,7 @@ export function ScopeMenu({
           <div style={sx("padding: 2px 4px 6px")}>
             <input
               type="search"
+              className="msearch"
               aria-label="Find a file or folder"
               value={query}
               onChange={(e) => onQuery(e.target.value)}

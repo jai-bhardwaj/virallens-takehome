@@ -1,7 +1,6 @@
 "use client";
 
 import { THEME_PREFS, setThemePref, useThemePref, type ThemePref } from "@/lib/theme";
-import { sx } from "@/lib/sx";
 
 const LABEL: Record<ThemePref, string> = { light: "Light", dark: "Dark", system: "System" };
 
@@ -25,23 +24,38 @@ function Glyph({ pref }: { pref: ThemePref }) {
   );
 }
 
-/** Appearance in the account menu: Light, Dark or System, as three menu radio items with a sliding thumb. */
+/**
+ * Appearance, in Settings (the only place to change it): Light, Dark or System as a radio group with a
+ * sliding thumb. Arrow keys move the choice, as in any radio group.
+ */
 export function ThemeSwitch() {
   const pref = useThemePref();
+  const onKey = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = THEME_PREFS[(THEME_PREFS.indexOf(pref) + step + THEME_PREFS.length) % THEME_PREFS.length];
+    setThemePref(next);
+    (e.currentTarget.querySelector(`[data-pref="${next}"]`) as HTMLElement | null)?.focus();
+  };
   return (
-    <div role="group" aria-label="Appearance" style={sx("margin: 2px 4px 6px")}>
-      <div aria-hidden style={sx("padding: 2px 5px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
-        Appearance
-      </div>
-      <div className="seg">
-        <span className="segthumb" aria-hidden style={{ transform: `translateX(${THEME_PREFS.indexOf(pref) * 100}%)` }} />
-        {THEME_PREFS.map((t) => (
-          <button key={t} type="button" role="menuitemradio" aria-checked={pref === t} className="btn segbtn" onClick={() => setThemePref(t)}>
-            <Glyph pref={t} />
-            <span>{LABEL[t]}</span>
-          </button>
-        ))}
-      </div>
+    <div className="seg" role="radiogroup" aria-label="Appearance" onKeyDown={onKey}>
+      <span className="segthumb" aria-hidden style={{ transform: `translateX(${THEME_PREFS.indexOf(pref) * 100}%)` }} />
+      {THEME_PREFS.map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="radio"
+          data-pref={t}
+          aria-checked={pref === t}
+          tabIndex={pref === t ? 0 : -1}
+          className="btn segbtn"
+          onClick={() => setThemePref(t)}
+        >
+          <Glyph pref={t} />
+          <span>{LABEL[t]}</span>
+        </button>
+      ))}
     </div>
   );
 }
