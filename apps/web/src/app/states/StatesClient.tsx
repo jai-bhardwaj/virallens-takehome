@@ -115,7 +115,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "file-menu-unfiled": { title: "File menu, file not in a folder", fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-vendor", pos: { left: 284, top: 290 } } } } },
   "folder-menu": { title: "Folder menu (rename, delete)", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: { folderId: "f-legal", pos: { left: 250, top: 180 } } } } },
-  "account-menu": { title: "Account menu", fixture: { docs: three, initial: { accountMenu: { up: true, left: 200, bottom: 56 } } } },
+  "account-menu": { title: "Account menu", fixture: { docs: three, initial: { accountMenu: { up: true, left: 10, bottom: 56 } } } },
   "move-sheet": { title: "Move to a folder (a bottom sheet on phones)", fixture: { docs: three, suggestions: F.suggestions, initial: { moveFor: "d-msa" } } },
   "delete-dialog": {
     title: "Delete confirm",

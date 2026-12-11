@@ -392,6 +392,13 @@ a:hover {
 .sheetscrim {
   display: none;
 }
+.acct {
+  transition: background 0.2s;
+}
+.acct:hover,
+.acct[aria-expanded="true"] {
+  background: #ece9e3;
+}
 .grab {
   display: none;
 }

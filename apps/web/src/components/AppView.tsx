@@ -260,8 +260,18 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             { label: "Delete folder…", icon: "del", danger: true, divider: true, onSelect: () => p.onDeleteFolder(shown.folder) },
           ]
         : [
-            { label: "Sign out", icon: "out", onSelect: p.onSignOut },
-            { label: "Delete account and all data…", icon: "del", danger: true, divider: true, onSelect: p.onDeleteAccount },
+            ...(usage
+              ? [
+                  { label: `${usage.documents.used} of ${usage.documents.limit} documents`, icon: "info" as const, info: true },
+                  {
+                    label: usage.credits.unlimited || usage.credits.left === null ? "Unlimited AI credits" : `${usage.credits.left} AI credits left`,
+                    icon: "chat" as const,
+                    info: true,
+                  },
+                ]
+              : []),
+            { label: "Delete account and all data…", icon: "del", danger: true, divider: !!usage, onSelect: p.onDeleteAccount },
+            { label: "Sign out", icon: "out", divider: true, onSelect: p.onSignOut },
           ];
   const popTitle = !shown ? "" : shown.kind === "file" ? shown.doc.name : shown.kind === "folder" ? shown.folder.name : p.user.email;
 
@@ -308,7 +318,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
           onScope={pickScope}
           onFileMenu={(doc, rect) => openMenu({ kind: "file", doc, pos: popPosition(rect) })}
           onFolderMenu={(folder, rect) => openMenu({ kind: "folder", folder, pos: popPosition(rect) })}
-          onAccountMenu={(rect) => openMenu({ kind: "account", pos: popPosition(rect) })}
+          onAccountMenu={(rect) => openMenu({ kind: "account", pos: { up: true, left: Math.max(8, rect.left), bottom: Math.max(8, window.innerHeight - rect.top + 6) } })}
           onAccept={p.onAccept}
           onMove={(id, folderId) => p.onMove(id, folderId)}
           onLongPress={openMove}

@@ -49,11 +49,11 @@ export function AppSkeleton({ error, onRetry }: { error?: string | null; onRetry
                 </div>
               ))}
             </div>
-            <div style={sx("margin-top: auto; padding: 4px 16px 12px")}>
-              <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 2px 8px")} />
-              <div style={sx("height: 32px; display: flex; align-items: center; justify-content: space-between; padding-left: 2px")}>
-                <Skeleton style={sx("width: 130px; height: 10px")} />
-                <Skeleton style={sx("width: 64px; height: 10px")} />
+            <div style={sx("margin-top: auto; padding: 4px 10px 10px")}>
+              <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 8px 6px")} />
+              <div style={sx("height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 6px")}>
+                <Skeleton style={sx("width: 26px; height: 26px; border-radius: 99px; flex: none")} />
+                <Skeleton style={sx("width: 140px; height: 10px")} />
               </div>
             </div>
           </div>
