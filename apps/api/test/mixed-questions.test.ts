@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import { insertUser } from "../src/auth.js";
+import { openDb } from "../src/db.js";
+import { ingest } from "../src/documents.js";
+import { detectFollowUp } from "../src/followup.js";
+import type { ModelAnswer, SourceForModel, Turn } from "../src/model.js";
+import { answerQuestion, MESSAGES } from "../src/rag.js";
+import { wrongWorking } from "../src/lib/arith.js";
+import { isPlainSuggestion, keepCitedSentences } from "../src/sentences.js";
+import { FakeModel } from "./helpers.js";
+
+/**
+ * Questions where the documents answer part and the rest needs outside knowledge or
+ * arithmetic, like "which offer gives me the most in-hand after taxes?" after a table of
+ * offer letters. The documents hold the pay; tax rates are not in them.
+ */
+const file = (name: string, text: string) => ({ originalname: name, buffer: Buffer.from(text), mimetype: "text/plain", size: text.length });
+
+const LETTERS = {
+  "offer-granite-infra.txt":
+    "Offer of employment. Granite Infra is pleased to offer you the role of Sales Executive (S2). Fixed pay: INR 44,00,000 per annum. Annual CTC: INR 48,40,000, which includes a performance bonus of INR 4,40,000. Employer PF contribution is part of the fixed pay.",
+  "offer-marigold-retail.txt":
+    "Offer of employment. Marigold Retail offers you the role of HR Business Partner (H2). Fixed pay: INR 26,00,000 per annum. Annual CTC: INR 31,20,000.",
+  "offer-harbor-data.txt":
+    "Offer of employment. Harbor Data offers you the role of Backend Engineer (L3) in Singapore. Fixed pay: SGD 136,000 per annum. Annual CTC: SGD 136,000.",
+};
+
+async function seed() {
+  const db = openDb(":memory:");
+  const alice = insertUser(db, "alice@example.com", "x");
+  const bob = insertUser(db, "bob@example.com", "x");
+  for (const [name, text] of Object.entries(LETTERS)) await ingest({ db }, alice, file(name, text));
+  // Bob has a richer offer that must never reach Alice's answer.
+  await ingest({ db }, bob, file("bob-offer.txt", "Offer of employment. Fixed pay: INR 99,00,000 per annum. Annual CTC: INR 99,00,000."));
+  return { db, alice };
+}
+
+const TABLE_TURNS: Turn[] = [
+  { role: "user", content: "Make a table of all my offer letters with company, role, fixed pay and CTC" },
+  {
+    role: "assistant",
+    content: "| Company | Role | Fixed pay | Annual CTC |\n| --- | --- | --- | --- |\n| Granite Infra | Sales Executive (S2) | INR 44,00,000 | INR 48,40,000 [1] |\n| Marigold Retail | HR Business Partner (H2) | INR 26,00,000 | INR 31,20,000 [2] |\n| Harbor Data | Backend Engineer (L3) | SGD 136,000 | SGD 136,000 [3] |",
+  },
+];
+
+const label = (sources: SourceForModel[], doc: string) => sources.find((s) => s.documentName === doc)?.label ?? "S99";
+
+/** What a good model does with the in-hand question: ranks by the pay the letters state, shows its working, and names what is missing and what to upload. */
+const inHandAnswer = ({ sources }: { sources: SourceForModel[] }): ModelAnswer => {
+  const g = label(sources, "offer-granite-infra.txt");
+  const m = label(sources, "offer-marigold-retail.txt");
+  const h = label(sources, "offer-harbor-data.txt");
+  return {
+    status: "partial",
+    answer: [
+      `Among the INR offers, Granite Infra pays the most fixed pay, **INR 44,00,000** a year [${g}], against INR 26,00,000 at Marigold Retail [${m}].`,
+      `Granite Infra's CTC adds a performance bonus: 44,00,000 + 4,40,000 = 48,40,000 [${g}].`,
+      `Harbor Data pays SGD 136,000 [${h}], which can't be compared with INR pay without an exchange rate.`,
+      "Your documents don't state tax rates or in-hand pay.",
+      "To get exact in-hand pay, upload a payslip or a salary breakup from each company.",
+    ].join("\n\n"),
+    citations: [
+      { source: g, quote: "Fixed pay: INR 44,00,000 per annum" },
+      { source: g, quote: "performance bonus of INR 4,40,000" },
+      { source: m, quote: "Fixed pay: INR 26,00,000 per annum" },
+      { source: h, quote: "Fixed pay: SGD 136,000 per annum" },
+    ],
+  };
+};
+
+describe("questions the documents answer only in part", () => {
+  it("reads 'Which will give me most amount of in-hand after taxes' as a follow-up to the offer table", () => {
+    expect(detectFollowUp("Which will give me most amount of in-hand after taxes", TABLE_TURNS)).toMatchObject({ isFollowUp: true, cue: true });
+    expect(detectFollowUp("Which one pays better?", TABLE_TURNS).cue).toBe(true);
+    // A question with its own subject is not pulled toward the previous turn.
+    expect(detectFollowUp("Which law governs disputes between the parties under the master agreement?", TABLE_TURNS).isFollowUp).toBe(false);
+  });
+
+  it("answers the in-hand follow-up from every offer letter instead of refusing", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(inHandAnswer);
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Which will give me most amount of in-hand after taxes", TABLE_TURNS);
+    expect(model.calls).toHaveLength(1);
+    const sent = model.calls[0].sources.map((s) => s.documentName).sort();
+    expect(sent).toEqual(Object.keys(LETTERS).sort());
+    expect(sent.some((n) => n.startsWith("bob"))).toBe(false);
+    expect(r.status).toBe("partial");
+    // The cited ranking and the working stay; the missing part and the next step are said plainly.
+    expect(r.content).toContain("Granite Infra pays the most fixed pay");
+    expect(r.content).toContain("44,00,000 + 4,40,000 = 48,40,000");
+    expect(r.content).toContain("Your documents don't state tax rates or in-hand pay.");
+    expect(r.content).toContain("upload a payslip or a salary breakup");
+    expect(r.sources.length).toBe(3);
+  });
+
+  it("drops a tax or take-home figure the model adds from general knowledge, since no document backs it", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel((input) => {
+      const a = inHandAnswer(input);
+      return { ...a, answer: `${a.answer}\n\nAfter tax under the new regime that is about INR 33,70,000 a year in hand.` };
+    });
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Which will give me most amount of in-hand after taxes", TABLE_TURNS);
+    expect(r.status).toBe("partial");
+    expect(r.content).not.toContain("33,70,000");
+    expect(r.content).toContain("Granite Infra pays the most fixed pay");
+  });
+
+  it("drops a sentence whose working is wrong", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel((input) => {
+      const a = inHandAnswer(input);
+      return {
+        ...a,
+        answer: a.answer.replace("44,00,000 + 4,40,000 = 48,40,000", "44,00,000 + 4,40,000 = 49,40,000"),
+      };
+    });
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Which will give me most amount of in-hand after taxes", TABLE_TURNS);
+    expect(r.status).toBe("partial");
+    expect(r.content).not.toContain("49,40,000");
+    expect(r.content).toContain("Granite Infra pays the most fixed pay");
+  });
+
+  it("works out sums and differences from document figures and shows the working", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(({ sources }) => {
+      const g = label(sources, "offer-granite-infra.txt");
+      const m = label(sources, "offer-marigold-retail.txt");
+      return {
+        status: "answered",
+        answer: `Granite Infra's fixed pay is higher by 44,00,000 - 26,00,000 = **18,00,000** a year [${g}][${m}].`,
+        citations: [
+          { source: g, quote: "Fixed pay: INR 44,00,000 per annum" },
+          { source: m, quote: "Fixed pay: INR 26,00,000 per annum" },
+        ],
+      };
+    });
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "How much more fixed pay does Granite Infra offer than Marigold Retail?", []);
+    expect(r.status).toBe("answered");
+    expect(r.content).toContain("44,00,000 - 26,00,000 = **18,00,000**");
+  });
+
+  it("says what is missing and what to try when nothing in the documents answers", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(() => ({ status: "not_found", answer: "", citations: [] }));
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "What is the capital of Peru's tax office address?", []);
+    expect(r.status).toBe("not_found");
+    expect(r.content).not.toBe("I couldn't find this in your documents, so I won't guess.");
+    expect(r.content).toBe(MESSAGES.notFound);
+    expect(r.content).toMatch(/upload/i);
+  });
+});
+
+describe("arithmetic and next-step checks", () => {
+  it("recomputes the working an answer shows", () => {
+    expect(wrongWorking("44,00,000 + 4,40,000 = 48,40,000")).toEqual([]);
+    expect(wrongWorking("Taxable: 44,00,000 - 75,000 = 43,25,000")).toEqual([]);
+    expect(wrongWorking("**18,00,000** is 44,00,000 - 26,00,000 = **18,00,000**")).toEqual([]);
+    expect(wrongWorking("30% of 10,00,000 = 3,00,000")).toEqual([]);
+    expect(wrongWorking("136,000 / 12 = 11,333.3")).toEqual([]);
+    expect(wrongWorking("2 + 3 × 4 = 14")).toEqual([]);
+    expect(wrongWorking("44,00,000 + 4,40,000 = 49,40,000")).toHaveLength(1);
+    expect(wrongWorking("136,000 / 12 = 11,400")).toHaveLength(1);
+    // Dates and ranges aren't sums.
+    expect(wrongWorking("FY 2026-27, pages 3-4")).toEqual([]);
+  });
+
+  it("keeps a plain next step without a citation, but not one that slips in a claim", () => {
+    expect(isPlainSuggestion("To get exact in-hand pay, upload a payslip or a salary breakup from each company.")).toBe(true);
+    expect(isPlainSuggestion("Upload the signed lease.")).toBe(true);
+    expect(isPlainSuggestion("Upload Granite's payslip, which shows the highest pay.")).toBe(false);
+    expect(isPlainSuggestion("To compare, upload the 2025 lease.")).toBe(false);
+    expect(isPlainSuggestion("Upload nothing because Granite pays more.")).toBe(false);
+    const kept = keepCitedSentences("Granite pays INR 44,00,000 [1].\n\nUpload the payslips.\n\nGranite is the best choice.", { question: "q", sources: new Map() });
+    expect(kept.content).toBe("Granite pays INR 44,00,000 [1].\n\nUpload the payslips.");
+  });
+});
