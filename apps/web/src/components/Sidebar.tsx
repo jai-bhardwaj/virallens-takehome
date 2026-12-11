@@ -532,13 +532,13 @@ export function Sidebar(p: SidebarProps) {
         {f.folder && sel && !f.pending && (
           <button
             type="button"
-            className="btn tap"
+            className="btn"
             aria-label={`More actions for ${f.name}`}
             aria-haspopup="menu"
             aria-expanded={p.folderMenuFor === f.id}
             onClick={(e) => f.folder && p.onFolderMenu(f.folder, e.currentTarget.getBoundingClientRect())}
             style={sx(
-              "position: absolute; right: 30px; top: 5px; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
+              "position: absolute; right: 4px; top: 5px; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
             )}
           >
             <MoreIcon />

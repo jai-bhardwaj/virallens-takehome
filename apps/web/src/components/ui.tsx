@@ -221,6 +221,7 @@ export function ConfirmDialog({
         <button
           type="button"
           className="btn tap"
+          data-autofocus={request?.danger === false ? undefined : true}
           onClick={onCancel}
           style={sx("height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font-size: 13px; color: #1D1C1A")}
         >
@@ -229,7 +230,7 @@ export function ConfirmDialog({
         <button
           type="button"
           className="btn tap"
-          data-autofocus
+          data-autofocus={request?.danger === false ? true : undefined}
           onClick={onConfirm}
           style={sx(
             `height: 36px; border: 0; background: ${request?.danger === false ? "#1D1C1A" : "#B42318"}; border-radius: 10px; padding: 0 14px; font-size: 13px; font-weight: 500; color: #fff`,
