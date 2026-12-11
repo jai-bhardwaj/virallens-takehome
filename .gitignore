@@ -12,3 +12,4 @@ data/
 coverage/
 tsconfig.tsbuildinfo
 .vercel/
+samples/long/

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "samples": "tsx scripts/make-samples.ts",
+    "samples:long": "tsx scripts/make-long-pdf.ts",
     "credits": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/cli/credits.ts",
     "eval": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/eval/run.ts",
     "reindex": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/cli/reindex.ts"
