@@ -121,6 +121,14 @@
   --bub-user: var(--c-efece6);
   --bub-ai: transparent;
   --bub-chip: var(--c-efece6);
+  /* Elevation: layered, low-opacity shadows in the page's own warm ink. 1 for small things that
+     float a little (the answer's action pill, the composer, the main panel), 2 for menus,
+     popovers, tooltips and toasts, 3 for dialogs and the source viewer, up for sheets that rise
+     from the bottom of a phone. Flat surfaces stay flat. */
+  --elev-1: 0 0 0 0.5px rgba(29, 28, 26, 0.03), 0 1px 2px rgba(29, 28, 26, 0.06), 0 3px 8px -3px rgba(29, 28, 26, 0.08);
+  --elev-2: 0 1px 2px rgba(29, 28, 26, 0.05), 0 4px 12px -4px rgba(29, 28, 26, 0.08), 0 16px 36px -12px rgba(29, 28, 26, 0.18);
+  --elev-3: 0 2px 4px rgba(29, 28, 26, 0.05), 0 12px 28px -10px rgba(29, 28, 26, 0.14), 0 32px 72px -24px rgba(29, 28, 26, 0.3);
+  --elev-up: 0 -1px 2px rgba(29, 28, 26, 0.04), 0 -10px 28px -14px rgba(29, 28, 26, 0.16), 0 -28px 64px -28px rgba(29, 28, 26, 0.26);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -192,6 +200,11 @@
   --c-fbf3e2: #2C2515;
   --c-fbfaf8: #201F1D;
   --c-ffffff: #262523;
+  /* On dark, shadows need more weight to read, plus a faint top light so raised things lift. */
+  --elev-1: inset 0 0.5px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.32), 0 3px 8px -3px rgba(0, 0, 0, 0.3);
+  --elev-2: inset 0 0.5px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px -6px rgba(0, 0, 0, 0.42), 0 18px 40px -14px rgba(0, 0, 0, 0.55);
+  --elev-3: inset 0 0.5px 0 rgba(255, 255, 255, 0.05), 0 2px 6px rgba(0, 0, 0, 0.32), 0 16px 36px -12px rgba(0, 0, 0, 0.5), 0 40px 80px -24px rgba(0, 0, 0, 0.62);
+  --elev-up: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -12px 32px -14px rgba(0, 0, 0, 0.5), 0 -30px 70px -28px rgba(0, 0, 0, 0.6);
 }
 :root[data-theme="dark"] [fill="#17695a" i] { fill: #277A65; }
 :root[data-theme="dark"] [stroke="#17695a" i] { stroke: #277A65; }
@@ -3481,27 +3494,34 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .ctxchip > span:nth-child(2) {
   flex: 0 1 auto;
 }
-/* Copy, Ask again and the day, as claude.ai sets them: a row right under the answer, lined up with
-   its text, plain icon buttons with no border or fill until hovered, and a small muted time.
-   The newest answer always shows the row; older ones show it on hover or keyboard focus. */
+/* Copy, Ask again and More, as Claude Duet sets them: a small pill right under the answer, lined up
+   with its text, and the time muted beside it. The newest answer always shows the row; older
+   ones show it on hover, on keyboard focus, or while its menu is open. */
 .msgact {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin: 2px 0 0 10px;
-  min-height: 28px;
+  margin: 4px 0 0 16px;
+  min-height: 32px;
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 .amsg.latest .msgact,
 .amsg:hover .msgact,
+.msgact.open,
 .msgact:focus-within {
   opacity: 1;
 }
+/* The pill: a hairline border and the smallest shadow, so it sits just above the page. */
 .msgpill {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
+  padding: 1px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 10px;
+  background: var(--c-ffffff);
+  box-shadow: var(--elev-1);
 }
 .mact {
   width: 28px;
@@ -3528,7 +3548,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   outline-offset: 1px;
 }
 .msgtime {
-  margin-left: 6px;
+  margin-left: 10px;
   font-size: 12px;
   color: var(--c-8a857d);
   white-space: nowrap;

@@ -55,20 +55,20 @@ describe("chat bubbles match the measured reference", () => {
     expect(view).toMatch(/aria-label="Ask again"/);
   });
 
-  it("sets the answer's actions like claude.ai: a plain row under the answer, not a floating pill", () => {
-    // Sujal: "this is bad not right let's fix this like claude" about the bordered pill beside a table.
+  it("sets the answer's actions like Claude Duet: a small pill under the answer, not floating beside it", () => {
+    // Sujal: "this is bad not right let's fix this like claude", then a Claude Duet reference with a
+    // hairline pill, a soft shadow, a ... menu and the time beside it.
     const row = rule(".msgact");
     expect(row).not.toMatch(/position: absolute/);
-    expect(row).toMatch(/display: flex/);
-    for (const sel of [".msgact", ".msgpill", ".mact"]) {
-      expect(rule(sel)).not.toMatch(/border: 1px|box-shadow/);
-    }
+    expect(row).toMatch(/margin: 4px 0 0 16px/);
+    const pill = rule(".msgpill");
+    expect(pill).toMatch(/border: 1px solid var\(--c-e7e4de\)/);
+    expect(pill).toMatch(/box-shadow: var\(--elev-1\)/);
     expect(rule(".mact")).toMatch(/background: transparent/);
-    expect(rule(".mact")).toMatch(/width: 28px;\s*height: 28px/);
+    expect(view).toMatch(/aria-label="More actions for this answer" aria-haspopup="menu"/);
+    for (const item of ["Copy answer", "Copy with sources", "Copy as Markdown"]) expect(view).toContain(`label: "${item}"`);
     expect(rule(".msgtime")).toMatch(/font-size: 12px/);
-    // The newest answer always shows its row; older ones on hover or focus.
-    expect(css).toMatch(/\.amsg\.latest \.msgact,\s*\.amsg:hover \.msgact,\s*\.msgact:focus-within \{\s*opacity: 1;/);
-    expect(css).not.toMatch(/@container thread/);
+    expect(css).toMatch(/\.amsg\.latest \.msgact,\s*\.amsg:hover \.msgact,\s*\.msgact\.open,\s*\.msgact:focus-within \{\s*opacity: 1;/);
   });
 });
 
