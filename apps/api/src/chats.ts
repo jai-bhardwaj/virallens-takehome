@@ -34,6 +34,14 @@ const CHAT_COLUMNS = "id, title, created_at, updated_at";
 // Ties (same millisecond) fall back to insertion order, newest first.
 const NEWEST_FIRST = "ORDER BY updated_at DESC, rowid DESC";
 
+const listQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    before: z.string().min(1).max(200).optional(),
+    q: z.string().max(MAX_CHAT_TITLE).optional(),
+  })
+  .strict();
+
 export const chatNotFound = () => new HttpError(404, "Chat not found.", { code: "chat_not_found" });
 
 /**
@@ -49,6 +57,47 @@ function nextStamp(db: DB, userId: string): string {
 
 export function listChats(db: DB, userId: string): Chat[] {
   return queryAll(db, chatRowSchema, `SELECT ${CHAT_COLUMNS} FROM conversations WHERE user_id = ? ${NEWEST_FIRST} LIMIT ?`, userId, MAX_LISTED_CHATS).map(present);
+}
+
+/** One page of the History list: newest first, optionally filtered by title. */
+export const CHAT_PAGE = 50;
+export interface ChatPage {
+  chats: Chat[];
+  /** Pass back as `before` for the next page; null on the last page. */
+  nextCursor: string | null;
+  /** How many chats match, across all pages. */
+  total: number;
+}
+const pageRowSchema = chatRowSchema.extend({ rid: z.number() });
+// The cursor is the last row's updated_at and rowid, the same pair the list is ordered by.
+const encodeCursor = (updatedAt: string, rid: number) => Buffer.from(`${updatedAt}|${rid}`).toString("base64url");
+function decodeCursor(cursor: string): { updatedAt: string; rid: number } {
+  const [updatedAt, rid] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
+  const n = Number(rid);
+  if (!updatedAt || !Number.isInteger(n) || Number.isNaN(Date.parse(updatedAt))) throw new HttpError(400, "That page link is not valid.", { code: "invalid_request" });
+  return { updatedAt, rid: n };
+}
+const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => "\\" + c);
+
+export function listChatsPage(db: DB, userId: string, opts: { limit?: number; before?: string; q?: string } = {}): ChatPage {
+  const limit = opts.limit ?? CHAT_PAGE;
+  const where = ["user_id = ?"];
+  const args: (string | number)[] = [userId];
+  const q = opts.q?.trim();
+  if (q) {
+    where.push("title LIKE ? ESCAPE '\\' COLLATE NOCASE");
+    args.push(`%${escapeLike(q)}%`);
+  }
+  const total = queryOne(db, z.object({ n: z.number() }), `SELECT count(*) AS n FROM conversations WHERE ${where.join(" AND ")}`, ...args)?.n ?? 0;
+  if (opts.before) {
+    const c = decodeCursor(opts.before);
+    where.push("(updated_at < ? OR (updated_at = ? AND rowid < ?))");
+    args.push(c.updatedAt, c.updatedAt, c.rid);
+  }
+  const rows = queryAll(db, pageRowSchema, `SELECT ${CHAT_COLUMNS}, rowid AS rid FROM conversations WHERE ${where.join(" AND ")} ${NEWEST_FIRST} LIMIT ?`, ...args, limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return { chats: page.map(present), nextCursor: rows.length > limit && last ? encodeCursor(last.updated_at, last.rid) : null, total };
 }
 
 export function getChat(db: DB, userId: string, chatId: string): Chat | undefined {
@@ -185,9 +234,10 @@ export function chatRoutes({ db, config }: { db: DB; config: Config }) {
     { name: "chats:user", windowMs: MINUTE, max: config.limits.chatChangesPerMinute, key: userKey },
   ]);
 
+  // Paged: the History menu loads 50 at a time and searches on the server, so 100s of chats stay fast.
   router.get("/chats", requireUser, (req, res) => {
-    validate(req);
-    res.json({ chats: listChats(db, req.user!.id) });
+    const { query } = validate(req, { query: listQuery });
+    res.json(listChatsPage(db, req.user!.id, query));
   });
 
   router.post("/chats", requireUser, changes, (req, res) => {

@@ -45,7 +45,7 @@ describe("saved chats", () => {
   it("creates, lists newest first, renames and deletes", async () => {
     const { app } = makeApp();
     const alice = await signUp(app, "alice@example.com");
-    expect((await alice.get("/api/chats")).body).toEqual({ chats: [] });
+    expect((await alice.get("/api/chats")).body).toEqual({ chats: [], nextCursor: null, total: 0 });
 
     const a = await alice.post("/api/chats");
     expect(a.status).toBe(201);
@@ -324,5 +324,66 @@ describe("database upgrade", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("History with many chats", () => {
+  // Seeds chats straight into the table, so the test isn't slowed by the write rate limit.
+  function seed(db: DB, email: string, titles: string[]) {
+    const userId = (db.prepare("SELECT id FROM users WHERE email = ?").get(email) as { id: string }).id;
+    const base = Date.parse("2026-12-01T00:00:00.000Z");
+    titles.forEach((title, i) => {
+      const at = new Date(base + i * 60_000).toISOString();
+      db.prepare("INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").run(`c${email[0]}${i}`, userId, title, at, at);
+    });
+  }
+
+  it("pages 120 chats 50 at a time, newest first, with no repeats and no gaps", async () => {
+    const { app, db } = makeApp();
+    const alice = await signUp(app, "alice@example.com");
+    seed(db, "alice@example.com", Array.from({ length: 120 }, (_, i) => `Question ${i}`));
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    let pages = 0;
+    do {
+      const url: string = cursor ? `/api/chats?before=${encodeURIComponent(cursor)}` : "/api/chats";
+      const res = await alice.get(url);
+      expect(res.status).toBe(200);
+      expect(res.body.total).toBe(120);
+      seen.push(...res.body.chats.map((c: { title: string }) => c.title));
+      cursor = res.body.nextCursor;
+      pages++;
+    } while (cursor);
+    expect(pages).toBe(3);
+    expect(seen).toHaveLength(120);
+    expect(new Set(seen).size).toBe(120);
+    expect(seen[0]).toBe("Question 119");
+    expect(seen[119]).toBe("Question 0");
+    expect((await alice.get("/api/chats?limit=10")).body.chats).toHaveLength(10);
+  });
+
+  it("searches titles on the server, case-insensitive, with % and _ taken literally", async () => {
+    const { app, db } = makeApp();
+    const alice = await signUp(app, "alice@example.com");
+    seed(db, "alice@example.com", ["Lease notice period", "Invoice address", "Notice for 100% refund", "under_score"]);
+    const titles = async (q: string) => (await alice.get(`/api/chats?q=${encodeURIComponent(q)}`)).body;
+    expect((await titles("NOTICE")).chats.map((c: { title: string }) => c.title)).toEqual(["Notice for 100% refund", "Lease notice period"]);
+    expect((await titles("NOTICE")).total).toBe(2);
+    expect((await titles("%")).chats.map((c: { title: string }) => c.title)).toEqual(["Notice for 100% refund"]);
+    expect((await titles("_")).chats.map((c: { title: string }) => c.title)).toEqual(["under_score"]);
+    expect(await titles("nothing like this")).toMatchObject({ chats: [], total: 0, nextCursor: null });
+  });
+
+  it("never lists or searches another user's chats, and rejects a bad page link", async () => {
+    const { app, db } = makeApp();
+    const alice = await signUp(app, "alice@example.com");
+    const bob = await signUp(app, "bob@example.com");
+    seed(db, "alice@example.com", ["Alice private lease"]);
+    seed(db, "bob@example.com", ["Bob question"]);
+    expect((await bob.get("/api/chats")).body.chats.map((c: { title: string }) => c.title)).toEqual(["Bob question"]);
+    expect((await bob.get("/api/chats?q=Alice")).body).toMatchObject({ chats: [], total: 0 });
+    expect((await alice.get("/api/chats?before=not-a-cursor")).status).toBe(400);
+    expect((await alice.get("/api/chats?limit=1000")).status).toBe(400);
   });
 });
