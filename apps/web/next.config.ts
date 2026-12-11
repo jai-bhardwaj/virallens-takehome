@@ -8,6 +8,9 @@ const apiUrl = process.env.API_URL ?? "http://127.0.0.1:4000";
 const isDev = process.env.NODE_ENV === "development";
 // HTTPS-only headers go out only on Vercel, so a local `npm start` over plain HTTP keeps working.
 const onHttps = !!process.env.VERCEL;
+// Previews and local runs may frame their own pages, so /layout-check.html can render
+// /states at many widths and measure them. Production never allows framing.
+const framable = process.env.VERCEL_ENV !== "production";
 
 // No nonces: they would force every page to render dynamically. Inline scripts are
 // allowed because Next.js inlines its bootstrap; everything else is same-origin only.
@@ -22,7 +25,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  framable ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
   ...(onHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
@@ -50,7 +53,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: csp },
-          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Frame-Options", value: framable ? "SAMEORIGIN" : "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
