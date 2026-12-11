@@ -777,11 +777,12 @@ a:hover {
   .sidein {
     width: 100% !important;
   }
+  /* !important: both elements carry an inline display: flex, which would otherwise win. */
   .t-chat .side {
-    display: none;
+    display: none !important;
   }
   .t-files .panel {
-    display: none;
+    display: none !important;
   }
   .tabbar {
     display: flex;
