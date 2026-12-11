@@ -475,7 +475,7 @@ export function FileRow(p: FileRowProps) {
           </div>
           {busy && (
             <div style={sx("margin-top: 7px; height: 2px; background: var(--c-e7e4de); border-radius: 2px; overflow: hidden")}>
-              <div className="bar" style={{ width: `${Math.round(p.status === "reading" ? 100 : p.pct)}%` }} />
+              <div className="bar" style={{ transform: `scaleX(${p.status === "reading" ? 1 : Math.min(1, Math.max(0, p.pct / 100))})` }} />
             </div>
           )}
           {p.status === "failed" && (

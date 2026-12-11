@@ -48,8 +48,8 @@ export function MoveSheet({
         "width: min(92vw, 360px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
-      <span className="grab" aria-hidden />
-      <h2 id="mv-title" className="ell" style={sx("margin: 0 4px; font-size: 15px; font-weight: 600")}>
+      <span className="grab" aria-hidden data-sheet-handle="" />
+      <h2 id="mv-title" className="ell" data-sheet-handle="" style={sx("margin: 0 4px; font-size: 15px; font-weight: 600")}>
         {doc ? `Move ${doc.name}` : docs.length > 1 ? `Move ${docs.length} documents` : "Move to folder"}
       </h2>
       <div style={sx("margin-top: 10px; display: flex; flex-direction: column; gap: 2px")}>
@@ -118,8 +118,8 @@ export function OverviewDialog({ doc, open, onClose }: { doc: DocumentInfo | nul
         "width: min(92vw, 440px); max-height: 80dvh; overflow-y: auto; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
-      <span className="grab" aria-hidden />
-      <h2 id="ovw-title" className="ell" style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
+      <span className="grab" aria-hidden data-sheet-handle="" />
+      <h2 id="ovw-title" className="ell" data-sheet-handle="" style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
         {doc?.name ?? ""}
       </h2>
       <p style={sx("margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--c-4a4743); white-space: pre-line")}>

@@ -139,7 +139,7 @@ function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n
         if (cite) {
           const n = Number(cite[1]);
           return (
-            <button key={i} type="button" className={open === n ? "pill on" : "pill"} onClick={() => onCite(n)} aria-label={`Show source ${n}`} aria-pressed={open === n}>
+            <button key={i} type="button" className={open === n ? "pill hit on" : "pill hit"} onClick={() => onCite(n)} aria-label={`Show source ${n}`} aria-pressed={open === n}>
               {n}
             </button>
           );

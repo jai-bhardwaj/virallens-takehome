@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSheetDrag } from "@/lib/sheet";
 import { sx } from "@/lib/sx";
 import type { Chat, ChatPage } from "@/lib/types";
 import { MoreIcon, PlusIcon } from "./icons";
@@ -39,8 +40,9 @@ export interface HistoryInitial {
 }
 
 /**
- * The prototype's History dropdown: a dialog under the History button, right-aligned to it (a bottom
- * sheet with a grab handle and Close on phones). New chat, a search over titles, the chats grouped by
+ * The prototype's History dropdown: a dialog under the History button, right-aligned to it, that
+ * scales and fades from the button's corner (a bottom sheet with a grab handle, Close and
+ * drag-to-dismiss on phones). New chat, a search over titles, the chats grouped by
  * day with the open one marked, and a ⋯ menu on each: Rename (inline; Enter saves, Escape cancels)
  * and Delete… (a small confirm). Escape closes one layer at a time; AppView closes the dropdown itself.
  */
@@ -92,6 +94,9 @@ export function HistoryMenu({
   const [deleting, setDeleting] = useState<Chat | null>(() => chats.find((c) => c.id === initial?.deleting) ?? null);
   const [lastDeleting, setLastDeleting] = useState(deleting);
   const panel = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const dim = useRef<HTMLButtonElement>(null);
+  useSheetDrag({ open, sheet, dim, onDismiss: onClose });
   // Chats deleted while a search result is showing, so they drop out of it straight away.
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
   // The chat being renamed, read by commit: Enter, Escape and the blur that follows must save at most once.
@@ -165,8 +170,9 @@ export function HistoryMenu({
 
   return (
     <>
-      {open && <button type="button" className="popscrim" aria-label="Close history" tabIndex={-1} onClick={onClose} />}
+      <button ref={dim} type="button" className={`popscrim${open ? " on" : ""}`} aria-label="Close history" tabIndex={-1} onClick={onClose} />
       <div
+        ref={sheet}
         id="hist-pop"
         className={`pop hist${open ? " on" : ""}`}
         aria-hidden={!open}
@@ -178,10 +184,10 @@ export function HistoryMenu({
           role="dialog"
           aria-label="Chat history"
           style={sx(
-            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08); display: flex; flex-direction: column; max-height: min(540px, 74vh)",
+            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08); display: flex; flex-direction: column",
           )}
         >
-          <span className="grab" aria-hidden />
+          <span className="grab" aria-hidden data-sheet-handle="" />
           <button type="button" className="btn mi" data-hnew onClick={onNewChat} style={sx("flex: none; color: var(--c-1d1c1a); font-weight: 500")}>
             <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
               <PlusIcon size={15} width={1.9} />

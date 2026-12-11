@@ -14,8 +14,27 @@
 }
 
 :root {
+  /*
+   * Motion tokens: every duration and curve in the app comes from here (lib/motion.ts mirrors the
+   * durations for code that waits on an exit). Things that move in or out (sheets, panels, menus on
+   * phones, steps) use iOS's sheet curve and come in slower than they leave; fades and presses use a
+   * short ease-out; small settles (a press springing back, a thumb) use the spring.
+   * --move scales every distance and scale change: 1 normally, 0 with reduced motion, where only the
+   * fades are left (see the reduced-motion block at the end of this file).
+   */
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 24.3%, 1.104 28.1%, 1.098 31.4%, 1.067 35.8%, 1.002 43.5%, 0.984 49.2%, 0.981 55.3%, 0.997 71.7%, 1.001 84.5%, 1);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-press: 100ms;
+  --dur-fast: 150ms;
+  --dur-pop: 180ms;
+  --dur-pop-out: 130ms;
+  --dur-exit: 220ms;
+  --dur-msg: 250ms;
+  --dur-panel: 360ms;
+  --dur-settle: 450ms;
+  --dur-screen: 400ms;
+  --move: 1;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -204,8 +223,24 @@ button:disabled {
 a {
   color: var(--c-1d1c1a);
 }
-a:hover {
-  color: var(--c-4a4743);
+/* Hover colours only where there is a pointer that hovers: on a touch screen :hover sticks after a tap. */
+@media (hover: hover) {
+  a:hover {
+    color: var(--c-4a4743);
+  }
+}
+/* No double-tap-to-zoom wait on anything a person presses. */
+a,
+button,
+input,
+label,
+select,
+summary,
+textarea,
+[role="button"],
+[role="tab"],
+[role="menuitem"] {
+  touch-action: manipulation;
 }
 ::selection {
   background: var(--c-fbebc3);
@@ -214,7 +249,7 @@ a:hover {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(calc(8px * var(--move))) scale(calc(1 - 0.015 * var(--move)));
   }
   to {
     opacity: 1;
@@ -227,6 +262,38 @@ a:hover {
   }
   to {
     opacity: 1;
+  }
+}
+/* A new message: up 8 px and in. */
+@keyframes msgin {
+  from {
+    opacity: 0;
+    transform: translateY(calc(8px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A step of a flow: forward comes in from the right, back from the left. */
+@keyframes stepfwd {
+  from {
+    opacity: 0;
+    transform: translateX(calc(28px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stepback {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-28px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes blink {
@@ -262,7 +329,7 @@ a:hover {
 @keyframes slidein {
   from {
     opacity: 0;
-    transform: translateX(-16px);
+    transform: translateX(calc(-16px * var(--move)));
   }
   to {
     opacity: 1;
@@ -273,10 +340,19 @@ a:hover {
 .rise {
   /* backwards, not both: a transform held by fill-mode forwards makes every .rise element a
      containing block, which traps the phone source sheet (position: fixed) inside one message. */
-  animation: rise 0.55s var(--spring) backwards;
+  animation: rise var(--dur-settle) var(--ease-ios) backwards;
 }
 .fade {
-  animation: fade 0.4s var(--ease) both;
+  animation: fade var(--dur-screen) var(--ease-out) both;
+}
+.msgin {
+  animation: msgin var(--dur-msg) var(--ease-out) backwards;
+}
+.stepin {
+  animation: stepfwd var(--dur-panel) var(--ease-ios) backwards;
+}
+.stepin.back {
+  animation-name: stepback;
 }
 .caret {
   display: inline-block;
@@ -309,6 +385,7 @@ a:hover {
   animation: shimmer 1.6s linear infinite;
 }
 .pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -322,22 +399,38 @@ a:hover {
   font: 500 10.5px var(--font-mono);
   color: var(--c-4a4743);
   vertical-align: 1px;
-  transition: all 0.25s var(--spring);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-settle) var(--spring);
 }
-.pill:hover,
 .pill.on {
   background: var(--c-17695a);
   border-color: var(--c-17695a);
   color: var(--on);
-  transform: translateY(-1px);
+  transform: translateY(calc(-1px * var(--move)));
+}
+@media (hover: hover) {
+  .pill:hover {
+    background: var(--c-17695a);
+    border-color: var(--c-17695a);
+    color: var(--on);
+    transform: translateY(calc(-1px * var(--move)));
+  }
+}
+.pill:active {
+  transform: scale(calc(1 - 0.06 * var(--move)));
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
 }
 .exp {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 0.45s var(--spring),
-    opacity 0.25s var(--ease);
+    grid-template-rows var(--dur-settle) var(--spring),
+    opacity var(--dur-exit) var(--ease-out);
 }
 .exp.on {
   grid-template-rows: 1fr;
@@ -349,9 +442,7 @@ a:hover {
 .side {
   width: 272px;
   flex: none;
-  transition:
-    width 0.45s var(--spring),
-    transform 0.45s var(--spring);
+  transition: width var(--dur-settle) var(--spring);
   overflow: hidden;
 }
 .side.shut {
@@ -361,7 +452,7 @@ a:hover {
    hold the phone drawer at transform: none and keep it open. */
 @media (min-width: 768px) {
   .side.enter {
-    animation: slidein 0.7s var(--spring) 0.1s both;
+    animation: slidein var(--dur-settle) var(--ease-ios) 0.1s both;
   }
 }
 /* Signed-in screen: the sidebar sits flush on the tinted page and the main area (header, thread,
@@ -376,23 +467,25 @@ a:hover {
     0 1px 2px var(--a-29-28-26-0p04),
     0 10px 28px -18px var(--a-29-28-26-0p14);
   overflow: hidden;
-  transition: margin-left 0.45s var(--spring);
+  transition: margin-left var(--dur-settle) var(--spring);
 }
 .side.shut + .panel {
   margin-left: 10px;
 }
 .row {
   transition:
-    opacity 0.3s var(--ease),
-    transform 0.35s var(--spring),
-    max-height 0.35s var(--ease);
+    opacity var(--dur-exit) var(--ease-out),
+    transform var(--dur-panel) var(--ease-ios),
+    max-height var(--dur-panel) var(--ease-ios);
   max-height: 200px;
 }
 .row.leaving {
   opacity: 0;
-  transform: translateX(-12px);
+  transform: translateX(calc(-12px * var(--move)));
   max-height: 0;
 }
+/* Dialogs: a dim (.ovdim) that fades, and the panel scaling up from just below the centre. On phones a
+   .sheet dialog is a bottom sheet instead (see the phone sheet block). */
 .ov {
   position: fixed;
   inset: 0;
@@ -400,22 +493,36 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--a-29-28-26-0);
   pointer-events: none;
-  transition: background 0.3s var(--ease);
 }
 .ov.on {
-  background: var(--a-29-28-26-0p28);
   pointer-events: auto;
 }
-.ov > div {
+.ovdim {
+  position: absolute;
+  inset: 0;
+  background: var(--a-29-28-26-0p28);
   opacity: 0;
-  transform: scale(0.96) translateY(6px);
-  transition: all 0.4s var(--spring);
+  transition: opacity var(--dur-exit) var(--ease-out);
 }
-.ov.on > div {
+.ov.on .ovdim {
+  opacity: 1;
+  transition-duration: var(--dur-panel);
+}
+.ov > [role="dialog"] {
+  position: relative;
+  opacity: 0;
+  transform: translateY(calc(6px * var(--move))) scale(calc(1 - 0.04 * var(--move)));
+  transition:
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-exit) var(--ease-ios);
+}
+.ov.on > [role="dialog"] {
   opacity: 1;
   transform: none;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-panel) var(--ease-ios);
 }
 .toast {
   position: fixed;
@@ -425,15 +532,20 @@ a:hover {
   max-width: calc(100vw - 24px);
   top: calc(14px + var(--safe-top));
   z-index: 60;
-  transform: translate(-50%, -16px);
+  transform: translate(-50%, calc(-16px * var(--move))) scale(calc(1 - 0.04 * var(--move)));
   opacity: 0;
-  transition: all 0.45s var(--spring);
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    transform var(--dur-exit) var(--ease-ios);
   pointer-events: none;
 }
 .toast.on {
   transform: translate(-50%, 0);
   opacity: 1;
   pointer-events: auto;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-panel) var(--ease-ios);
 }
 .docsel {
   background: var(--c-ffffff);
@@ -478,15 +590,15 @@ a:hover {
   box-shadow:
     0 12px 32px -12px var(--a-29-28-26-0p28),
     0 2px 6px -2px var(--a-29-28-26-0p08);
-  animation: fade 0.2s var(--ease) both;
+  animation: fade var(--dur-pop) var(--ease-out) both;
   pointer-events: none;
 }
 /* Select mode in the files list: a checkbox per row, a tap toggles the row, and a bar of actions
    floats over the bottom of the list (the list is padded so its last row scrolls clear of it). */
 .selrow {
   transition:
-    background 0.2s,
-    box-shadow 0.25s var(--spring);
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
   .selrow:hover {
@@ -519,8 +631,8 @@ a:hover {
   align-items: center;
   justify-content: center;
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 .selhit input:checked + .selbox,
 .selhit input:indeterminate + .selbox {
@@ -552,8 +664,10 @@ a:hover {
   font-weight: 500;
   color: var(--c-1d1c1a);
 }
-.hdbtn:hover {
-  background: var(--c-f4f2ee);
+@media (hover: hover) {
+  .hdbtn:hover {
+    background: var(--c-f4f2ee);
+  }
 }
 .selbar {
   /* Sits below the list, which shrinks to make room, so the bar never covers a file row. */
@@ -594,8 +708,10 @@ a:hover {
   font-size: 13px;
   color: var(--c-4a4743);
 }
-.selcancel:hover {
-  background: var(--c-f4f2ee);
+@media (hover: hover) {
+  .selcancel:hover {
+    background: var(--c-f4f2ee);
+  }
 }
 @media (max-width: 767px) {
   /* A 44 px tap target around the 18 px box, without making the row taller. */
@@ -619,48 +735,68 @@ a:hover {
     padding: 0 12px;
   }
 }
-.scopebtn:hover {
-  background: var(--c-f1eee8);
+@media (hover: hover) {
+  .scopebtn:hover {
+    background: var(--c-f1eee8);
+  }
 }
+/* Press feedback: down to 97% in 100 ms, then the spring brings it back when the finger lifts. */
 .btn {
   transition:
-    transform 0.2s var(--spring),
-    background 0.2s,
-    border-color 0.2s;
+    transform var(--dur-settle) var(--spring),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
-.btn:not(:disabled):active {
-  transform: scale(0.97);
+.btn:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(calc(1 - 0.03 * var(--move)));
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
 }
-.chip:hover {
-  border-color: var(--c-d9d5cd);
-  background: var(--c-ffffff);
-  transform: translateY(-1px);
+/* Full-width rows (menu items, folders, the account row) darken when pressed instead of shrinking. */
+.btn.mi:active,
+.btn.fold:active,
+.btn.acctrow:active {
+  transform: none;
 }
-.chip {
-  transition: all 0.25s var(--spring);
+@media (hover: none) {
+  .mi:not(:disabled):not([aria-disabled="true"]):active,
+  .fold:not(:disabled):active,
+  .acctrow:active,
+  .crow > button:first-child:active {
+    background: var(--c-ece9e3);
+    transition-duration: 0s;
+  }
 }
+@media (hover: hover) {
+  .chip:not(:disabled):hover {
+    border-color: var(--c-d9d5cd);
+    background: var(--c-ffffff);
+    transform: translateY(calc(-1px * var(--move)));
+  }
+}
+/* An upload's progress: scaled, not resized, so nothing is laid out again on each step. */
 .bar {
   height: 2px;
   border-radius: 2px;
   background: var(--c-1d1c1a);
-  transition: width 0.2s linear;
+  transform-origin: left;
+  transition: transform var(--dur-exit) linear;
 }
 .screen {
-  animation: fade 0.5s var(--ease) both;
+  animation: fade var(--dur-screen) var(--ease-out) both;
 }
 .leave {
   opacity: 0;
-  transform: scale(0.985) translateY(-6px);
+  transform: translateY(calc(-6px * var(--move))) scale(calc(1 - 0.015 * var(--move)));
   transition:
-    opacity 0.45s var(--ease),
-    transform 0.5s var(--spring);
-}
-.slidein {
-  animation: slidein 0.6s var(--spring) both;
+    opacity var(--dur-screen) var(--ease-out),
+    transform var(--dur-screen) var(--ease-ios);
 }
 .glow {
   border-radius: 99px;
-  animation: glow 1.4s var(--ease) 2;
+  animation: glow 1.4s var(--ease-out) 2;
 }
 .d1 {
   animation-delay: 0.06s;
@@ -680,9 +816,6 @@ a:hover {
 .d6 {
   animation-delay: 0.5s;
 }
-.demo {
-  transition: all 0.5s var(--spring);
-}
 .ell {
   white-space: nowrap;
   overflow: hidden;
@@ -698,33 +831,37 @@ a:hover {
   gap: 6px;
   font-size: 11.5px;
   color: var(--c-1d1c1a);
-  transition: background 0.2s;
 }
-.sgbtn:hover {
-  background: var(--c-f4f2ee);
+@media (hover: hover) {
+  .sgbtn:hover {
+    background: var(--c-f4f2ee);
+  }
 }
 .more {
   opacity: 0.55;
-  transition: opacity 0.2s;
 }
-.rowcard:hover .more,
 .more:focus-visible,
 .more[aria-expanded="true"] {
   opacity: 1;
 }
-.sheetscrim {
-  display: none;
+@media (hover: hover) {
+  .rowcard:hover .more {
+    opacity: 1;
+  }
 }
 .grab {
   display: none;
 }
 .fold {
   transition:
-    background 0.2s,
-    box-shadow 0.25s var(--spring);
+    transform var(--dur-settle) var(--spring),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
-.fold:hover {
-  background: var(--c-ece9e3);
+@media (hover: hover) {
+  .fold:hover {
+    background: var(--c-ece9e3);
+  }
 }
 .fold.sel {
   background: var(--c-ffffff);
@@ -734,40 +871,89 @@ a:hover {
   background: var(--c-ffffff);
   box-shadow: 0 0 0 2px var(--c-1d1c1a);
 }
+/*
+ * Menus and popovers on desktop scale and fade from the corner nearest their button (180 ms in,
+ * 130 ms out). On phones every one of them is a bottom sheet (see the phone sheet block).
+ */
 .menu {
+  position: absolute;
+  left: 0;
+  width: 270px;
+  border-radius: 14px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   opacity: 0;
-  transform: translateY(6px) scale(0.98);
+  visibility: hidden;
+  transform: scale(calc(1 - 0.04 * var(--move)));
+  transform-origin: top left;
   pointer-events: none;
-  transition: all 0.3s var(--spring);
+  transition:
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-pop-out) var(--ease-out),
+    visibility 0s linear var(--dur-pop-out);
+}
+.menu.below {
+  top: 40px;
+  z-index: 30;
+  max-height: 60vh;
+}
+.menu.above {
+  bottom: 42px;
+  z-index: 20;
+  max-height: 50vh;
+  transform-origin: bottom left;
 }
 .menu.on {
   opacity: 1;
+  visibility: visible;
   transform: none;
   pointer-events: auto;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-pop) var(--ease-ios),
+    visibility 0s;
+}
+.menuscrim {
+  display: none;
 }
 .sug {
-  animation: rise 0.5s var(--spring) backwards;
+  animation: rise var(--dur-settle) var(--ease-ios) backwards;
 }
 .pop {
   position: fixed;
   z-index: 55;
   width: 236px;
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  visibility: hidden;
+  transform: scale(calc(1 - 0.04 * var(--move)));
   transform-origin: top left;
   pointer-events: none;
   transition:
-    opacity 0.16s var(--ease),
-    transform 0.28s var(--spring);
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-pop-out) var(--ease-out),
+    visibility 0s linear var(--dur-pop-out);
 }
 .pop.on {
   opacity: 1;
+  visibility: visible;
   transform: none;
   pointer-events: auto;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-pop) var(--ease-ios),
+    visibility 0s;
 }
 .pop.up {
   transform-origin: bottom left;
 }
+.pop.from-r {
+  transform-origin: top right;
+}
+.pop.up.from-r {
+  transform-origin: bottom right;
+}
+/* The click-away layer under a menu: clear on desktop, a fading dim under a phone sheet. */
 .popscrim {
   position: fixed;
   inset: 0;
@@ -775,6 +961,12 @@ a:hover {
   border: 0;
   padding: 0;
   background: transparent;
+  visibility: hidden;
+  pointer-events: none;
+}
+.popscrim.on {
+  visibility: visible;
+  pointer-events: auto;
 }
 .mi {
   width: 100%;
@@ -789,10 +981,14 @@ a:hover {
   font-size: 13px;
   text-align: left;
 }
-.mi:hover,
 .mi:focus-visible {
   background: var(--c-f4f2ee);
   outline: none;
+}
+@media (hover: hover) {
+  .mi:hover {
+    background: var(--c-f4f2ee);
+  }
 }
 .mi:disabled {
   opacity: 0.45;
@@ -804,7 +1000,7 @@ a:hover {
   height: 100%;
   background: var(--c-17695a);
   transform-origin: left;
-  transition: transform 0.35s var(--spring);
+  transition: transform var(--dur-settle) var(--spring);
 }
 /* The usage meters reuse .qbar; one that is nearly full turns amber, a full one red. */
 .qbar.warn {
@@ -876,8 +1072,10 @@ a:hover {
   align-items: center;
   justify-content: center;
 }
-.pwtog:hover {
-  color: var(--c-1d1c1a);
+@media (hover: hover) {
+  .pwtog:hover {
+    color: var(--c-1d1c1a);
+  }
 }
 .authbtn {
   height: 42px;
@@ -890,11 +1088,13 @@ a:hover {
   display: flex;
   align-items: center;
   transition:
-    background 0.2s,
-    box-shadow 0.25s var(--spring);
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
-.crow:hover {
-  background: var(--c-ece9e3);
+@media (hover: hover) {
+  .crow:hover {
+    background: var(--c-ece9e3);
+  }
 }
 .crow.sel {
   background: var(--c-ffffff);
@@ -903,7 +1103,11 @@ a:hover {
 .crow .more {
   opacity: 0;
 }
-.crow:hover .more,
+@media (hover: hover) {
+  .crow:hover .more {
+    opacity: 1;
+  }
+}
 .crow.sel .more,
 .crow.mopen .more,
 .crow .more:focus-visible {
@@ -942,10 +1146,11 @@ a:hover {
   border-color: var(--c-17695a);
   box-shadow: 0 0 0 3px var(--a-23-105-90-0p12);
 }
-.acctrow {
-  transition: background 0.2s;
+@media (hover: hover) {
+  .acctrow:hover {
+    background: var(--c-ece9e3);
+  }
 }
-.acctrow:hover,
 .acctrow.on {
   background: var(--c-ece9e3);
 }
@@ -964,9 +1169,11 @@ a:hover {
   align-items: center;
   justify-content: center;
 }
-.ib:hover {
-  background: var(--c-f1eee8);
-  color: var(--c-1d1c1a);
+@media (hover: hover) {
+  .ib:hover {
+    background: var(--c-f1eee8);
+    color: var(--c-1d1c1a);
+  }
 }
 .hbtn {
   height: 32px;
@@ -982,9 +1189,11 @@ a:hover {
   font-size: 12.5px;
   color: var(--c-4a4743);
 }
-.hbtn:hover {
-  background: var(--c-f4f2ee);
-  color: var(--c-1d1c1a);
+@media (hover: hover) {
+  .hbtn:hover {
+    background: var(--c-f4f2ee);
+    color: var(--c-1d1c1a);
+  }
 }
 .hbtn.on {
   border-color: var(--c-bfd9cf);
@@ -999,6 +1208,9 @@ a:hover {
   width: 320px;
   transform-origin: top right;
 }
+.pop.hist > [role="dialog"] {
+  max-height: min(540px, 74vh);
+}
 .pop.over {
   z-index: 57;
 }
@@ -1008,7 +1220,11 @@ a:hover {
 .ov.top {
   z-index: 58;
 }
-.pop.hist .crow:hover,
+@media (hover: hover) {
+  .pop.hist .crow:hover {
+    background: var(--c-f4f2ee);
+  }
+}
 .pop.hist .crow.mopen {
   background: var(--c-f4f2ee);
 }
@@ -1016,6 +1232,8 @@ a:hover {
   background: var(--c-f1eee8);
   box-shadow: inset 2px 0 0 var(--c-17695a);
 }
+/* The source viewer. 1200 px and up: a third column that opens by width (desktop only). 768 to 1199 px:
+   a panel sliding over the chat from the right. Phones: a bottom sheet (see the phone block). */
 .sv {
   flex: none;
   width: 0;
@@ -1025,14 +1243,14 @@ a:hover {
   overflow: hidden;
   visibility: hidden;
   transition:
-    width 0.45s var(--spring),
-    visibility 0s linear 0.45s;
+    width var(--dur-exit) var(--ease-ios),
+    visibility 0s linear var(--dur-exit);
 }
 .sv.open {
   width: 370px;
   visibility: visible;
   transition:
-    width 0.45s var(--spring),
+    width var(--dur-panel) var(--ease-ios),
     visibility 0s;
 }
 .svpanel {
@@ -1050,6 +1268,16 @@ a:hover {
   display: flex;
   flex-direction: column;
 }
+.svhead {
+  flex: none;
+}
+.svbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 12px 16px;
+}
 .svscrim {
   display: none;
 }
@@ -1058,6 +1286,13 @@ a:hover {
 }
 .tabbar {
   display: none;
+}
+/* A sheet a finger is moving: it follows the finger exactly, with nothing easing behind it. */
+[data-dragging] {
+  transition: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
 }
 @media (max-width: 1199px) {
   .sv,
@@ -1070,17 +1305,19 @@ a:hover {
     width: 380px;
     max-width: 100vw;
     height: auto;
-    transform: translateX(105%);
+    transform: translate3d(calc(105% * var(--move)), 0, 0);
     visibility: hidden;
     transition:
-      transform 0.45s var(--spring),
-      visibility 0s linear 0.45s;
+      transform var(--dur-exit) var(--ease-ios),
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
   }
   .sv.open {
     transform: none;
     visibility: visible;
     transition:
-      transform 0.45s var(--spring),
+      transform var(--dur-panel) var(--ease-ios),
+      opacity var(--dur-fast) var(--ease-out),
       visibility 0s;
   }
   .svpanel {
@@ -1090,6 +1327,7 @@ a:hover {
       0 1px 2px var(--a-29-28-26-0p05),
       0 24px 60px -24px var(--a-29-28-26-0p32);
   }
+  /* Kept in the page so it can fade out with the viewer, not vanish before it. */
   .svscrim {
     display: block;
     position: fixed;
@@ -1098,26 +1336,59 @@ a:hover {
     border: 0;
     padding: 0;
     background: var(--a-29-28-26-0p18);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
+  }
+  .svscrim.on {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      visibility 0s;
   }
 }
 @media (max-width: 767px) {
+  /* Files and Chat are two pages side by side: a tab change slides both, like a pager, on iOS's curve.
+     The page that is off screen is hidden once it has slid out, so it can't take focus. */
+  .cols {
+    position: relative;
+  }
   .side,
-  .side.shut {
-    flex: 1;
+  .side.shut,
+  .panel {
+    position: absolute;
+    inset: 0;
     width: auto;
     min-width: 0;
+    transition:
+      transform var(--dur-panel) var(--ease-ios),
+      opacity var(--dur-panel) var(--ease-out),
+      visibility 0s;
+  }
+  .side,
+  .side.shut {
     animation: none !important;
     padding-top: var(--safe-top);
   }
   .sidein {
     width: 100% !important;
   }
-  /* !important: both elements carry an inline display: flex, which would otherwise win. */
+  .t-chat .side,
+  .t-files .panel {
+    visibility: hidden;
+    transition:
+      transform var(--dur-panel) var(--ease-ios),
+      opacity var(--dur-panel) var(--ease-out),
+      visibility 0s linear var(--dur-panel);
+  }
   .t-chat .side {
-    display: none !important;
+    transform: translate3d(calc(-100% * var(--move)), 0, 0);
   }
   .t-files .panel {
-    display: none !important;
+    transform: translate3d(calc(100% * var(--move)), 0, 0);
   }
   .tabbar {
     display: flex;
@@ -1149,30 +1420,119 @@ a:hover {
   .tab[aria-selected="true"] svg {
     stroke-width: 2.1;
   }
+
+  /*
+   * Bottom sheets: the source viewer, every menu and popover, the scope menu, History and the sheet
+   * dialogs. Each slides up on iOS's curve in 360 ms and leaves in 220 ms, over a dim that fades with it,
+   * and stays opaque while it moves. useSheetDrag (lib/sheet.ts) lets a finger pull it down to close;
+   * --sheet-y is where it rests (0, or lower at the source viewer's half-height stop).
+   */
+  .sv,
+  .pop,
+  .menu,
+  .ov.sheet > [role="dialog"] {
+    opacity: 1;
+    visibility: hidden;
+    transform: translate3d(0, calc((100% + 40px) * var(--move)), 0);
+    transform-origin: 50% 100%;
+    transition:
+      transform var(--dur-exit) var(--ease-ios),
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
+  }
+  .sv.open,
+  .pop.on,
+  .menu.on,
+  .ov.sheet.on > [role="dialog"] {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, var(--sheet-y, 0px), 0);
+    transition:
+      transform var(--dur-panel) var(--ease-ios),
+      opacity var(--dur-fast) var(--ease-out),
+      visibility 0s;
+  }
+  [data-sheet-handle] {
+    touch-action: none;
+  }
+  .grab {
+    display: block;
+    width: 36px;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--c-d9d5cd);
+    margin: 0 auto 10px;
+  }
+  /* The dims under phone sheets. */
+  .popscrim,
+  .menuscrim,
+  .svscrim {
+    background: var(--a-29-28-26-0p25);
+    opacity: 0;
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit);
+  }
+  .popscrim.on,
+  .menuscrim.on,
+  .svscrim.on {
+    opacity: 1;
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      visibility 0s;
+  }
+  .menuscrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    border: 0;
+    padding: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .menuscrim.on {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* The source viewer: as tall as its passage, up to the full screen; a long one opens at half height. */
   .sv,
   .sv.open {
-    top: calc(8px + env(safe-area-inset-top));
+    top: auto;
     left: 0;
     right: 0;
     bottom: 0;
     width: auto;
     max-width: none;
+    height: auto;
+    max-height: calc(100dvh - 8px - var(--safe-top));
     z-index: 48;
-    transform: translateY(102%);
+    overflow: visible;
   }
-  .sv.open {
-    transform: none;
+  /* Below the sheet, so pulling it up past the top (the rubber band) never shows a gap. */
+  .sv::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 1px);
+    height: 120px;
+    background: var(--c-faf9f6);
   }
   .svpanel {
+    flex: 0 1 auto;
     margin: 0;
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     box-shadow: 0 -12px 40px -16px var(--a-29-28-26-0p3);
   }
+  .svbody {
+    flex: 1 1 auto;
+  }
   .svscrim {
     z-index: 47;
-    background: var(--a-29-28-26-0p25);
   }
   .svgrab {
     display: block;
@@ -1181,18 +1541,83 @@ a:hover {
   .svgrab .grab {
     margin: 0 auto;
   }
-  .crow .more {
-    opacity: 1;
+
+  /* Menus (file, folder, account, a chat's ⋯) and History: a card floating above the home bar. */
+  .pop {
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: calc(8px + var(--safe-bottom)) !important;
+    width: auto;
   }
   .pop.acct,
   .pop.hist {
     width: auto;
+  }
+  .pop > div {
+    border-radius: 18px !important;
+    padding: 8px !important;
+  }
+  .pop.hist > [role="dialog"] {
+    max-height: 80dvh;
+  }
+  .mi {
+    height: 48px;
+    font-size: 15px;
+  }
+  .ponly {
+    display: block;
+  }
+
+  /* The scope menus ("This chat answers from", "Ask within"): the same floating card. */
+  .menu,
+  .menu.below,
+  .menu.above {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(8px + var(--safe-bottom));
+    width: auto;
+    max-height: 70dvh;
+    z-index: 46;
+    border-radius: 18px;
+    padding: 8px;
+  }
+  .menu .fold {
+    min-height: 48px !important;
+    font-size: 15px !important;
+  }
+
+  /* Sheet dialogs (Move, the overview): attached to the bottom edge. The second shadow fills below the
+     sheet while it is pulled up past the top. */
+  .ov.sheet {
+    align-items: flex-end;
+  }
+  .ov.sheet > [role="dialog"] {
+    width: 100% !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+    box-shadow:
+      0 -12px 40px -16px var(--a-29-28-26-0p3),
+      0 120px 0 0 var(--c-ffffff) !important;
+  }
+
+  .crow .more {
+    opacity: 1;
   }
   .crow > button:first-child {
     height: 44px !important;
   }
   .acctrow {
     height: 52px !important;
+  }
+  /* A removed row fades and slides away without animating its height; the list closes up after it. */
+  .row {
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      transform var(--dur-exit) var(--ease-ios),
+      max-height 0s linear var(--dur-exit);
   }
 }
 .sfoot {
@@ -1224,64 +1649,21 @@ a:hover {
 }
 
 @media (max-width: 767px) {
-  .exp {
-    display: block;
-    grid-template-rows: none;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 46;
-    opacity: 1;
-    transform: translateY(105%);
-    transition: transform 0.5s var(--spring);
-    padding: 0 8px calc(8px + env(safe-area-inset-bottom));
-    pointer-events: none;
-  }
-  .exp.on {
-    transform: none;
-    pointer-events: auto;
-  }
-  .exp > div {
-    max-height: 70dvh;
-    overflow: auto;
-    border-radius: 20px 20px 16px 16px;
-  }
-  .sheetscrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 44;
-    background: var(--a-29-28-26-0p25);
-    border: 0;
-    padding: 0;
-  }
-  .grab {
-    display: block;
-    width: 36px;
-    height: 4px;
-    border-radius: 4px;
-    background: var(--c-d9d5cd);
-    margin: 0 auto 10px;
-  }
   .tap {
     min-height: 44px;
     min-width: 44px;
   }
+  /* A 44 px tap area around a control drawn smaller (the send button, a citation number). */
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
   .chip {
     min-height: 44px;
-  }
-  .ov.sheet {
-    align-items: flex-end;
-  }
-  .ov.sheet > div {
-    width: 100% !important;
-    border-radius: 22px 22px 0 0 !important;
-    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
-    transform: translateY(100%);
-  }
-  .ov.sheet.on > div {
-    transform: none;
   }
   .steps {
     grid-template-columns: 1fr !important;
@@ -1299,12 +1681,7 @@ a:hover {
     flex: none;
   }
   .toast {
-    bottom: auto;
     top: calc(10px + var(--safe-top));
-    transform: translate(-50%, -16px);
-  }
-  .toast.on {
-    transform: translate(-50%, 0);
   }
   .sgbtn {
     height: 32px;
@@ -1312,41 +1689,67 @@ a:hover {
   .more {
     opacity: 1;
   }
-  .pop {
-    left: 8px !important;
-    right: 8px;
-    top: auto !important;
-    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-    width: auto;
-    transform: translateY(110%);
-    transition:
-      transform 0.45s var(--spring),
-      opacity 0.2s;
-  }
-  .pop.on {
-    transform: none;
-  }
-  .pop > div {
-    border-radius: 18px !important;
-    padding: 8px !important;
-  }
-  .popscrim {
-    background: var(--a-29-28-26-0p25);
-  }
-  .mi {
-    height: 48px;
-    font-size: 15px;
-  }
-  .ponly {
-    display: block;
+}
+
+/* Jump to latest: shown when the person has scrolled up from the newest message. */
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 99px;
+  background: var(--c-ffffff);
+  color: var(--c-1d1c1a);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow:
+    0 1px 2px var(--a-29-28-26-0p05),
+    0 8px 20px -10px var(--a-29-28-26-0p25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(8px * var(--move))) scale(calc(1 - 0.06 * var(--move)));
+  transition:
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-exit) var(--ease-ios),
+    visibility 0s linear var(--dur-exit);
+}
+.jump.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-settle) var(--spring),
+    visibility 0s;
+}
+.jump.on:active {
+  transform: translate(-50%, 0) scale(calc(1 - 0.03 * var(--move)));
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+@media (hover: hover) {
+  .jump:hover {
+    background: var(--c-f4f2ee);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
+/* One theme change: every colour swaps in the same frame, under one short cross-fade (lib/theme.ts). */
+.theme-swap,
+.theme-swap *:not(.segthumb),
+.theme-swap *::before,
+.theme-swap *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-pop);
+  animation-timing-function: var(--ease-out);
 }
 
 /* Loader: the Sourced mark reading a document. Three lines of text; the cream highlighter glides down them
@@ -1453,7 +1856,7 @@ a:hover {
   }
 }
 .launch {
-  animation: fade 0.35s var(--ease) both;
+  animation: fade var(--dur-panel) var(--ease-out) both;
 }
 
 /* iOS zooms into a field under 16 px, so the composer is 16 px on phones (the prototype's 15 px elsewhere). */
@@ -1564,9 +1967,19 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   font-size: 13px;
   line-height: 18px;
 }
+/* The question types in: a cover in the bubble's colour shrinks off it in 25 steps (transform only). */
 .pc-qt {
+  position: relative;
   display: inline-block;
-  clip-path: inset(0 0 0 0);
+  animation: pc-qfade 8s var(--ease-out) infinite;
+}
+.pc-qt::after {
+  content: "";
+  position: absolute;
+  inset: 0 -1px;
+  background: var(--c-f4f2ee);
+  transform: scaleX(0);
+  transform-origin: right;
   animation: pc-type 8s steps(25, end) infinite;
 }
 .pc-a {
@@ -1577,14 +1990,26 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  animation: pc-show 8s var(--ease) infinite;
+  animation: pc-show 8s var(--ease-out) infinite;
 }
+/* The quote is highlighted left to right: a highlight behind the words, scaled from 0 to full width. */
 .pc-m {
+  position: relative;
+  isolation: isolate;
   color: inherit;
   border-radius: 3px;
   padding: 0 2px;
-  background: linear-gradient(var(--c-f3e3b0), var(--c-f3e3b0)) no-repeat 0 0 / 100% 100%;
-  animation: pc-mark 8s var(--ease) infinite;
+  background: none;
+}
+.pc-m::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--c-f3e3b0);
+  transform-origin: left;
+  animation: pc-mark 8s var(--ease-out) infinite;
 }
 .pc-ok {
   margin: 0;
@@ -1595,19 +2020,24 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   line-height: 16px;
   font-weight: 500;
   color: var(--accent-text);
-  animation: pc-ok 8s var(--ease) infinite;
+  animation: pc-ok 8s var(--ease-out) infinite;
 }
 @keyframes pc-type {
   0%,
   4% {
-    clip-path: inset(0 100% 0 0);
+    transform: scaleX(1);
   }
   28%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes pc-qfade {
+  0%,
   92% {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
   100% {
-    clip-path: inset(0 0 0 0);
     opacity: 0;
   }
 }
@@ -1629,11 +2059,11 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 @keyframes pc-mark {
   0%,
   46% {
-    background-size: 0% 100%;
+    transform: scaleX(0);
   }
   58%,
   100% {
-    background-size: 100% 100%;
+    transform: none;
   }
 }
 @keyframes pc-ok {
@@ -1653,8 +2083,9 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pc-qt,
+  .pc-qt::after,
   .pc-a,
-  .pc-m,
+  .pc-m::before,
   .pc-ok {
     animation: none !important;
   }
@@ -1726,8 +2157,8 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
     flex: none;
     border: 0;
     background: none;
-    padding: 10px 2px;
-    margin: -10px 0;
+    padding: 12px 2px;
+    margin: -12px 0;
     font: inherit;
     font-weight: 500;
     color: var(--c-1d1c1a);
@@ -1829,7 +2260,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   border-radius: 7px;
   background: var(--seg-thumb);
   box-shadow: 0 1px 2px var(--a-29-28-26-0p08), 0 0 0 1px var(--c-efece6);
-  transition: transform 0.45s var(--spring);
+  transition: transform var(--dur-settle) var(--spring);
 }
 .segbtn {
   position: relative;
@@ -1844,9 +2275,13 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   font-size: 12px;
   font-weight: 500;
   color: var(--c-6e6a64);
-  transition: color 0.2s;
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.segbtn:hover,
+@media (hover: hover) {
+  .segbtn:hover {
+    color: var(--c-1d1c1a);
+  }
+}
 .segbtn[aria-checked="true"] {
   color: var(--c-1d1c1a);
 }
@@ -1856,12 +2291,69 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 }
 @media (max-width: 767px) {
   .segbtn {
-    height: 40px;
+    height: 44px;
     font-size: 14px;
   }
 }
+
+/*
+ * Reduced motion: nothing slides, scales or springs; fades stay, so things still appear and disappear
+ * gently. --move turns every distance and scale above into 0. Sheets and tab pages that would have slid
+ * off screen fade out in place instead, and loops that are all movement stand still.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .segthumb {
-    transition: none;
+  :root {
+    --move: 0;
+  }
+  .dot,
+  .shim,
+  .caret,
+  .glow {
+    animation: none !important;
+  }
+  .shim {
+    color: var(--c-6e6a64);
+    background: none;
+  }
+  /* Sizes that animate (the sidebar, the wide source column, progress bars) change at once. */
+  .side,
+  .panel,
+  .qbar,
+  .bar,
+  .segthumb,
+  .exp {
+    transition: none !important;
+  }
+  .sv:not(.open) {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
+  .sv,
+  .sv.open {
+    transition: visibility 0s;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 767px) {
+  .pop:not(.on),
+  .menu:not(.on),
+  .ov.sheet:not(.on) > [role="dialog"],
+  .t-chat .side,
+  .t-files .panel {
+    opacity: 0;
+  }
+  /* The tab pages cross-fade (their transitions are cleared above with the sidebar's width). */
+  .side,
+  .side.shut,
+  .panel {
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s !important;
+  }
+  .t-chat .side,
+  .t-files .panel {
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      visibility 0s linear var(--dur-exit) !important;
   }
 }

@@ -46,8 +46,10 @@ const STEP_META = [
 
 function checkStyle(done: boolean): React.CSSProperties {
   return sx(
-    "width: 16px; height: 16px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; transition: all .4s var(--spring); " +
-      (done ? "background: var(--c-17695a); color: var(--on); transform: scale(1)" : "background: transparent; color: transparent; border: 1px solid var(--c-d9d5cd); transform: scale(.9)"),
+    "width: 16px; height: 16px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-settle) var(--spring); " +
+      (done
+        ? "background: var(--c-17695a); color: var(--on); transform: none"
+        : "background: transparent; color: transparent; border: 1px solid var(--c-d9d5cd); transform: scale(calc(1 - 0.1 * var(--move)))"),
   );
 }
 
@@ -713,7 +715,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     </div>
                     <button
                       type="submit"
-                      className="btn"
+                      className="btn hit"
                       aria-label="Ask"
                       disabled={!canSend}
                       title={p.askWait > 0 ? `You can ask again in ${shortWait(p.askWait)}` : undefined}

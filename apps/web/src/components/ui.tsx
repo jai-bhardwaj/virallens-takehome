@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSheetDrag } from "@/lib/sheet";
 import { MONO, SERIF, sx } from "@/lib/sx";
 import { MenuIcon, type MenuIconName } from "./icons";
 
@@ -113,9 +114,9 @@ export function useLatest<T>(value: T) {
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * The prototype's .ov layer: a centred dialog, or (with `sheet`) a bottom sheet on phones.
- * It stays mounted so it can fade out; while closed it is inert. Focus moves in on open,
- * Tab stays inside, Escape closes, and focus returns to where it was.
+ * The prototype's .ov layer: a centred dialog, or (with `sheet`) a bottom sheet on phones that a
+ * finger can pull down to close. It stays mounted so it can animate out; while closed it is inert.
+ * Focus moves in on open, Tab stays inside, Escape closes, and focus returns to where it was.
  */
 export function Overlay({
   open,
@@ -136,7 +137,9 @@ export function Overlay({
   children: React.ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const dim = useRef<HTMLSpanElement>(null);
   const closeRef = useLatest(onClose);
+  useSheetDrag({ open: open && sheet, sheet: panel, dim, onDismiss: onClose });
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
@@ -177,9 +180,10 @@ export function Overlay({
       aria-hidden={!open}
       inert={!open}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget || e.target === dim.current) onClose();
       }}
     >
+      <span ref={dim} className="ovdim" aria-hidden />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={labelledBy} style={panelStyle}>
         {children}
       </div>
@@ -289,7 +293,8 @@ export interface PopItem {
   onSelect?: () => void;
 }
 
-export type PopPos = { left: number; top: number; up?: false } | { left: number; bottom: number; up: true };
+/** Where a popover sits; `fromRight` when its button is at its right edge, so it grows from that corner. */
+export type PopPos = ({ left: number; top: number; up?: false } | { left: number; bottom: number; up: true }) & { fromRight?: boolean };
 
 /** Where the prototype opens the file menu: beside the button, or below it when there's no room, above when near the bottom. */
 export function popPosition(rc: DOMRect): PopPos {
@@ -297,13 +302,14 @@ export function popPosition(rc: DOMRect): PopPos {
   const left = beside ? rc.right + 6 : Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
   const top = beside ? rc.top - 6 : rc.bottom + 6;
   const up = top + 230 > window.innerHeight;
-  return up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)) } : { left, top };
+  const fromRight = !beside;
+  return up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)), fromRight } : { left, top, fromRight };
 }
 
 /**
- * The prototype's .pop menu: a 236 px popover beside its button with no dim layer (a
- * transparent click-catcher closes it), arrow keys and Escape; a bottom sheet with a
- * grab handle and Cancel on phones.
+ * The prototype's .pop menu: a 236 px popover beside its button that scales and fades from the
+ * button's corner, with no dim layer (a transparent click-catcher closes it), arrow keys and
+ * Escape; on phones a bottom sheet over a dim, with a grab handle, Cancel and drag-to-dismiss.
  */
 export function PopMenu({
   open,
@@ -330,7 +336,10 @@ export function PopMenu({
   extraAt?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const dim = useRef<HTMLButtonElement>(null);
   const closeRef = useLatest(onClose);
+  useSheetDrag({ open, sheet, dim, onDismiss: onClose });
   useEffect(() => {
     if (!open) return;
     const el = ref.current;
@@ -374,8 +383,14 @@ export function PopMenu({
 
   return (
     <>
-      {open && <button type="button" className={`popscrim${over ? " over" : ""}`} aria-label="Close menu" tabIndex={-1} onClick={onClose} />}
-      <div className={`pop${over ? " over" : ""}${className ? ` ${className}` : ""}${open ? " on" : ""}${pos?.up ? " up" : ""}`} aria-hidden={!open} inert={!open} style={posStyle}>
+      <button ref={dim} type="button" className={`popscrim${over ? " over" : ""}${open ? " on" : ""}`} aria-label="Close menu" tabIndex={-1} onClick={onClose} />
+      <div
+        ref={sheet}
+        className={`pop${over ? " over" : ""}${className ? ` ${className}` : ""}${open ? " on" : ""}${pos?.up ? " up" : ""}${pos?.fromRight ? " from-r" : ""}`}
+        aria-hidden={!open}
+        inert={!open}
+        style={posStyle}
+      >
         <div
           ref={ref}
           role="menu"
@@ -385,9 +400,11 @@ export function PopMenu({
             "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08)",
           )}
         >
-          <span className="grab" aria-hidden />
-          <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
-            {title}
+          <div data-sheet-handle="">
+            <span className="grab" aria-hidden />
+            <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
+              {title}
+            </div>
           </div>
           {items.length <= extraAt && extra}
           {items.map((o, i) => (
