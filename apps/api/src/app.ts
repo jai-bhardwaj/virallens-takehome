@@ -350,7 +350,9 @@ export function createApp(deps: AppDeps) {
     if (err instanceof z.ZodError) {
       const issue = err.issues[0];
       const code = issue?.code === "too_big" && issue.path[0] === "question" ? "question_too_long" : "invalid_request";
-      res.status(400).json({ error: issue?.message ?? "Invalid request.", code });
+      // `field` names the request field the message is about, so a form can show it under that field.
+      const field = typeof issue?.path[0] === "string" ? issue.path[0] : undefined;
+      res.status(400).json({ error: issue?.message ?? "Invalid request.", code, ...(field ? { field } : {}) });
     } else if (err instanceof HttpError) {
       const { code, retryAfterSeconds } = err.opts;
       if (retryAfterSeconds) res.setHeader("Retry-After", String(retryAfterSeconds));
