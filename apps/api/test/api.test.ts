@@ -157,7 +157,8 @@ describe("versions", () => {
     const agent = await signUp(app, "a@example.com");
 
     const v1 = await agent.post("/api/documents").attach("file", await makeTablePdf({ price: "1,200" }), "Agreement.pdf");
-    const first = (await agent.post("/api/chat").send({ question: "premium monthly fee" })).body.messages[1];
+    const firstAsk = (await agent.post("/api/chat").send({ question: "premium monthly fee" })).body;
+    const first = firstAsk.messages[1];
     expect(first.content).toContain("INR 1,200");
 
     const v2 = await agent.post("/api/documents").attach("file", await makeTablePdf({ price: "1,500" }), "agreement.PDF");
@@ -166,7 +167,7 @@ describe("versions", () => {
     expect(v2.body.document.id).toBe(v1.body.document.id);
     expect(v2.body.document.currentVersion).toBe(2);
 
-    const second = (await agent.post("/api/chat").send({ question: "premium monthly fee" })).body.messages[1];
+    const second = (await agent.post("/api/chat").send({ question: "premium monthly fee", conversationId: firstAsk.conversationId })).body.messages[1];
     expect(second.content).toContain("INR 1,500");
     expect(JSON.stringify(model.calls.at(-1)!.sources)).not.toContain("1,200");
 

@@ -165,11 +165,13 @@ describe("the relevance check", () => {
     const agent = await signUp(app, "a@example.com");
     await agent.post("/api/documents").attach("file", txt(CONTRACT), "contract.txt");
     // "termination" matches "terminate" through the same stemming search uses.
-    expect((await agent.post("/api/chat").send({ question: "termination notice" })).body.messages[1].status).toBe("answered");
-    expect((await agent.post("/api/chat").send({ question: "And why?" })).body.messages[1].status).toBe("answered");
+    const first = (await agent.post("/api/chat").send({ question: "termination notice" })).body;
+    expect(first.messages[1].status).toBe("answered");
+    const { conversationId } = first;
+    expect((await agent.post("/api/chat").send({ question: "And why?", conversationId })).body.messages[1].status).toBe("answered");
     expect(model.calls).toHaveLength(2);
     // A short follow-up with words of its own is judged on those words.
-    expect((await agent.post("/api/chat").send({ question: "Who won the world cup?" })).body.messages[1].status).toBe("not_found");
+    expect((await agent.post("/api/chat").send({ question: "Who won the world cup?", conversationId })).body.messages[1].status).toBe("not_found");
     expect(model.calls).toHaveLength(2);
   });
 });

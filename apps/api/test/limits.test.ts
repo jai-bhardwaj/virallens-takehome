@@ -133,9 +133,11 @@ describe("versions kept per document", () => {
 
     const v1 = await alice.post("/api/documents").attach("file", txt("Fee code ALPHA."), "fees.txt");
     const docId = v1.body.document.id;
-    expect((await alice.post("/api/chat").send({ question: "fee code" })).body.messages[1].content).toContain("ALPHA");
+    const firstAsk = (await alice.post("/api/chat").send({ question: "fee code" })).body;
+    expect(firstAsk.messages[1].content).toContain("ALPHA");
+    const conversationId = firstAsk.conversationId;
     await alice.post("/api/documents").attach("file", txt("Fee code BRAVO."), "fees.txt");
-    expect((await alice.post("/api/chat").send({ question: "fee code" })).body.messages[1].content).toContain("BRAVO");
+    expect((await alice.post("/api/chat").send({ question: "fee code", conversationId })).body.messages[1].content).toContain("BRAVO");
     const v3 = await alice.post("/api/documents").attach("file", txt("Fee code CHARLIE."), "fees.txt");
     expect(v3.body.document.history.map((h: { version: number }) => h.version)).toEqual([3, 2]);
 
@@ -292,8 +294,8 @@ describe("daily question cap", () => {
     const { app } = makeApp(notFound(), undefined, { QUESTIONS_PER_DAY: "2" });
     const alice = await signUp(app, "alice@example.com");
     const bob = await signUp(app, "bob@example.com");
-    await alice.post("/api/chat").send({ question: "one" });
-    const second = await alice.post("/api/chat").send({ question: "two" });
+    const { conversationId } = (await alice.post("/api/chat").send({ question: "one" })).body;
+    const second = await alice.post("/api/chat").send({ question: "two", conversationId });
     expect(second.body.usage.questionsToday).toMatchObject({ used: 2, limit: 2 });
     await alice.delete("/api/chat/messages");
     const third = await alice.post("/api/chat").send({ question: "three" });

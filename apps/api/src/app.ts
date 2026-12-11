@@ -6,6 +6,10 @@ import {
   clearSessionCookie, createSession, destroySession, getDummyHash, hashPassword, insertUser, MAX_PASSWORD_CHARS,
   passwordProblem, requireUser, SESSION_COOKIE, sessionMiddleware, setSessionCookie, userRowSchema, verifyPassword,
 } from "./auth.js";
+import {
+  assertChatRoom, chatMessages, chatNotFound, chatRoutes, createChat, currentVersions, deleteChat, getChat, latestChat,
+  messageRowSchema, presentMessage, touchChat,
+} from "./chats.js";
 import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
 import { deleteDocument, HttpError, ingest, listDocuments } from "./documents.js";
@@ -22,9 +26,10 @@ import { ipKey, rateLimit, userKey } from "./lib/rateLimit.js";
 import { waitText } from "./lib/errors.js";
 import { csrfGuard, securityHeaders } from "./lib/security.js";
 import { queryAll, queryOne } from "./lib/sql.js";
+import { chatTitle } from "./lib/title.js";
 import { idParams, validate } from "./lib/validate.js";
 import type { AnswerModel, Turn } from "./model.js";
-import { answerQuestion, parseStoredSources, type RagResult } from "./rag.js";
+import { answerQuestion, type RagResult } from "./rag.js";
 import { countQuestion, getUsage } from "./usage.js";
 
 export interface AppDeps {
@@ -62,6 +67,8 @@ export function createApp(deps: AppDeps) {
     documentIds: z.array(z.string().uuid()).max(1000).optional(),
     /** Ask only this folder's documents (narrowed further by documentIds when both are sent). */
     folderId: z.string().uuid("That isn't a valid folder id.").nullable().optional(),
+    /** The saved chat to add this question to; left out, the question starts a new chat. */
+    conversationId: z.string().uuid("That isn't a valid chat id.").optional(),
   }).strict();
   const app = express();
   app.disable("x-powered-by");
@@ -193,6 +200,8 @@ export function createApp(deps: AppDeps) {
 
   // Folders, document moves and folder suggestions.
   api.use(folderRoutes({ db, config }));
+  // Saved chats: list, start, rename, delete, read.
+  api.use(chatRoutes({ db, config }));
 
   api.get("/documents", requireUser, (req, res) => {
     validate(req);
@@ -235,55 +244,22 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true, usage: getUsage(db, meOf(req), config) });
   });
 
-  const currentVersions = (userId: string) =>
-    new Map(
-      queryAll(
-        db,
-        z.object({ id: z.string(), current_version: z.number() }),
-        "SELECT id, current_version FROM documents WHERE user_id = ?",
-        userId,
-      ).map((r) => [r.id, r.current_version]),
-    );
-
-  const messageRowSchema = z.object({
-    id: z.string(),
-    role: z.enum(["user", "assistant"]),
-    content: z.string(),
-    status: z.string().nullable(),
-    sources: z.string(),
-    created_at: z.string(),
-  });
   const turnSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string() });
 
-  const presentMessage = (row: z.infer<typeof messageRowSchema>, versions: Map<string, number>) => ({
-    id: row.id,
-    role: row.role,
-    content: row.content,
-    status: row.status,
-    createdAt: row.created_at,
-    // Flag sources whose document has been replaced since this answer was written.
-    sources: parseStoredSources(row.sources).map((s) => ({
-      ...s,
-      currentVersion: versions.get(s.documentId) ?? null,
-      outdated: (versions.get(s.documentId) ?? s.version) !== s.version,
-    })),
-  });
-
+  // Before saved chats there was one thread per user. These two routes stay for older web
+  // builds: they read, and clear, the user's most recently used chat.
   api.get("/chat/messages", requireUser, (req, res) => {
     validate(req);
-    const rows = queryAll(
-      db,
-      messageRowSchema,
-      "SELECT id, role, content, status, sources, created_at FROM messages WHERE user_id = ? ORDER BY created_at, rowid",
-      req.user!.id,
-    );
-    const versions = currentVersions(req.user!.id);
-    res.json({ messages: rows.map((r) => presentMessage(r, versions)) });
+    const latest = latestChat(db, req.user!.id);
+    res.json({ messages: latest ? chatMessages(db, req.user!.id, latest.id) : [] });
   });
 
   api.delete("/chat/messages", requireUser, (req, res) => {
     validate(req);
-    db.prepare("DELETE FROM messages WHERE user_id = ?").run(req.user!.id);
+    // Only the latest chat: an older web build's "New chat" calls this, and it must not wipe
+    // every saved chat the newer web shows. The newer web deletes chats with DELETE /chats/:id.
+    const latest = latestChat(db, req.user!.id);
+    if (latest) deleteChat(db, req.user!.id, latest.id);
     res.json({ ok: true });
   });
 
@@ -293,25 +269,35 @@ export function createApp(deps: AppDeps) {
     const { body } = validate(req, { body: chatBody });
     // A folder becomes its document ids here, for this user only, before any credit is held.
     const documentIds = body.folderId ? resolveFolderScope(db, userId, body.folderId, body.documentIds) : body.documentIds;
+    // The chat is checked (another user's id is a 404) or there must be room for a new one,
+    // before any credit is held. A new chat is only made once the question is counted below.
+    const existing = body.conversationId ? getChat(db, userId, body.conversationId) : undefined;
+    if (body.conversationId && !existing) throw chatNotFound();
+    if (!existing) assertChatRoom(db, userId, limits);
     // Credits are held before anything else is spent on the question, and only when
     // a model is configured. Whatever the model doesn't use is given back below.
     const hold = deps.model ? reserve(db, me, config.credits, config.credits.reservePerQuestion) : undefined;
     let charged = 0;
     let result: RagResult | undefined;
     let userMsgId = "";
+    let conversationId = "";
     const insert = db.prepare(
-      "INSERT INTO messages (id, user_id, role, content, status, sources, doc_ids, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO messages (id, user_id, conversation_id, role, content, status, sources, doc_ids, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
     try {
       countQuestion(db, userId, limits.questionsPerDay);
+      conversationId = existing?.id ?? createChat(db, userId, limits, chatTitle(body.question)).id;
+      // Earlier turns of this chat only: a new chat starts without context.
       const history: Turn[] = queryAll(
         db,
         turnSchema,
-        "SELECT role, content FROM messages WHERE user_id = ? AND (status IS NULL OR status IN ('answered','partial')) ORDER BY created_at DESC, rowid DESC LIMIT 6",
+        "SELECT role, content FROM messages WHERE user_id = ? AND conversation_id = ? AND (status IS NULL OR status IN ('answered','partial')) ORDER BY created_at DESC, rowid DESC LIMIT 6",
         userId,
+        conversationId,
       ).reverse();
       userMsgId = newId();
-      insert.run(userMsgId, userId, "user", body.question, null, "[]", JSON.stringify(documentIds ?? []), now());
+      insert.run(userMsgId, userId, conversationId, "user", body.question, null, "[]", JSON.stringify(documentIds ?? []), now());
+      touchChat(db, userId, conversationId, chatTitle(body.question));
 
       try {
         result = await answerQuestion({ ...deps, relevance: config.relevance, options: config.rag }, userId, body.question, history, documentIds);
@@ -325,17 +311,28 @@ export function createApp(deps: AppDeps) {
       if (hold) charged = settle(db, hold, config.credits, result?.usage);
     }
     const answer = result!;
+    // The chat may have been deleted while the model was answering; its question went with it,
+    // so the answer isn't saved either.
+    if (!getChat(db, userId, conversationId)) throw chatNotFound();
     const assistantId = newId();
-    insert.run(assistantId, userId, "assistant", answer.content, answer.status, JSON.stringify(answer.sources), "[]", now());
-    const versions = currentVersions(userId);
+    insert.run(assistantId, userId, conversationId, "assistant", answer.content, answer.status, JSON.stringify(answer.sources), "[]", now());
+    touchChat(db, userId, conversationId);
+    const versions = currentVersions(db, userId);
     const rows = queryAll(
       db,
       messageRowSchema,
-      "SELECT id, role, content, status, sources, created_at FROM messages WHERE id IN (?, ?) ORDER BY rowid",
+      "SELECT id, role, content, status, sources, created_at FROM messages WHERE user_id = ? AND id IN (?, ?) ORDER BY rowid",
+      userId,
       userMsgId,
       assistantId,
     );
-    res.json({ messages: rows.map((r) => presentMessage(r, versions)), creditsCharged: charged, usage: getUsage(db, me, config) });
+    res.json({
+      messages: rows.map((r) => presentMessage(r, versions)),
+      conversationId,
+      chat: getChat(db, userId, conversationId),
+      creditsCharged: charged,
+      usage: getUsage(db, me, config),
+    });
   });
 
   app.use("/api", api);

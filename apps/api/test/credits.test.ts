@@ -77,8 +77,10 @@ describe("credits", () => {
   it("stops questions when credits run out, says when they reset, and doesn't count the refused question", async () => {
     const { alice, bob } = await setup({ CREDITS_PER_PERIOD: "12", CREDITS_RESERVED_PER_QUESTION: "4", CREDITS_RESERVED_PER_SUMMARY: "2" });
     // 12 - 1 (overview) = 11; each question holds 4 and keeps 3.
+    let conversationId: string | undefined;
     for (const left of [8, 5, 2]) {
-      const res = await alice.post("/api/chat").send({ question: "notice to terminate" });
+      const res = await alice.post("/api/chat").send({ question: "notice to terminate", conversationId });
+      conversationId = res.body.conversationId;
       expect(res.status).toBe(200);
       expect(res.body.usage.credits.left).toBe(left);
     }

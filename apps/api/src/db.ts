@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { newId } from "./lib/ids.js";
+import { chatTitle, NEW_CHAT_TITLE } from "./lib/title.js";
 
 export type DB = DatabaseSync;
 
@@ -94,6 +96,18 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_user ON messages(user_id, created_at);
 
+-- Saved chats. Each message belongs to one (messages.conversation_id, added in
+-- migrateConversations so older database files get it too). Deleting a conversation
+-- deletes its messages; deleting the user deletes both.
+CREATE TABLE IF NOT EXISTS conversations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS conversations_user ON conversations(user_id, updated_at);
+
 -- Finds "this user already uploaded this exact file" without reading every version.
 CREATE INDEX IF NOT EXISTS document_versions_hash ON document_versions(user_id, sha256);
 
@@ -180,6 +194,49 @@ function migrateFolders(db: DB) {
   if (!chunkColumns.some((c) => c.name === "context")) db.exec("ALTER TABLE chunks ADD COLUMN context TEXT");
 }
 
+/**
+ * messages.conversation_id, added with saved chats. Runs after SCHEMA so the conversations
+ * table exists, and on every open, so a database copy made by an older build (the hosted
+ * demo's Blob copy) is brought up to date when it is loaded.
+ *
+ * Backfill: before saved chats each user had one running thread. Those messages become one
+ * conversation per user, titled from the user's first question, so no history is lost.
+ */
+function migrateConversations(db: DB) {
+  const columns = db.prepare("PRAGMA table_info(messages)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "conversation_id")) {
+    db.exec("ALTER TABLE messages ADD COLUMN conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, created_at)");
+  const users = db
+    .prepare(
+      "SELECT DISTINCT m.user_id AS user_id FROM messages m JOIN users u ON u.id = m.user_id WHERE m.conversation_id IS NULL",
+    )
+    .all() as { user_id: string }[];
+  if (users.length === 0) return;
+  tx(db, () => {
+    for (const { user_id: userId } of users) {
+      const span = db
+        .prepare("SELECT min(created_at) AS first, max(created_at) AS last FROM messages WHERE user_id = ? AND conversation_id IS NULL")
+        .get(userId) as { first: string; last: string };
+      const question = db
+        .prepare(
+          "SELECT content FROM messages WHERE user_id = ? AND conversation_id IS NULL AND role = 'user' ORDER BY created_at, rowid LIMIT 1",
+        )
+        .get(userId) as { content: string } | undefined;
+      const id = newId();
+      db.prepare("INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").run(
+        id,
+        userId,
+        question ? chatTitle(question.content) : NEW_CHAT_TITLE,
+        span.first,
+        span.last,
+      );
+      db.prepare("UPDATE messages SET conversation_id = ? WHERE user_id = ? AND conversation_id IS NULL").run(id, userId);
+    }
+  });
+}
+
 export function openDb(dataDir: string | ":memory:"): DB {
   let file = ":memory:";
   if (dataDir !== ":memory:") {
@@ -195,6 +252,7 @@ export function openDb(dataDir: string | ":memory:"): DB {
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'").get()) migrateSessions(db);
   db.exec(SCHEMA);
   migrateFolders(db);
+  migrateConversations(db);
   return db;
 }
 

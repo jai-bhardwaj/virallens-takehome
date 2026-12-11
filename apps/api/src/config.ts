@@ -122,6 +122,10 @@ export interface Limits {
   maxFoldersPerUser: number;
   /** Folder creates, renames, deletes and document moves per minute. */
   folderChangesPerMinute: number;
+  /** Saved chats one account can keep. */
+  maxChatsPerUser: number;
+  /** Chat creates, renames and deletes per minute. */
+  chatChangesPerMinute: number;
 }
 
 export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
@@ -148,6 +152,8 @@ export function loadLimits(env: NodeJS.ProcessEnv = process.env): Limits {
     embeddingTimeoutSeconds: num(env.EMBEDDING_TIMEOUT_SECONDS, 30),
     maxFoldersPerUser: num(env.MAX_FOLDERS_PER_USER, 20),
     folderChangesPerMinute: num(env.FOLDER_CHANGES_PER_MINUTE, 120),
+    maxChatsPerUser: num(env.MAX_CHATS_PER_USER, 500),
+    chatChangesPerMinute: num(env.CHAT_CHANGES_PER_MINUTE, 120),
   };
 }
 
