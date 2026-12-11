@@ -428,10 +428,15 @@ describe("uploading the new types through the API", () => {
     expect((await agent.get("/api/documents")).body.documents).toHaveLength(0);
   });
 
-  it("tells the web client every supported type", async () => {
+  it("tells the web client every supported type, and names them when there's nothing to search", async () => {
     const { app } = makeApp();
     const agent = await signUp(app, "a@example.com");
     expect((await agent.get("/api/auth/me")).body.features.fileTypes).toEqual(SUPPORTED_EXTENSIONS);
+    const answer = (await agent.post("/api/chat").send({ question: "What is the notice period?" })).body.messages[1];
+    expect(answer.status).toBe("no_documents");
+    expect(answer.content).toBe(
+      "You haven't uploaded any documents yet. Upload a PDF, Word, Excel, PowerPoint, HTML, text, Markdown or CSV file and ask again.",
+    );
   });
 
   it("keeps one user's spreadsheet away from another user", async () => {

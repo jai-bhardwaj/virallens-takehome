@@ -426,7 +426,7 @@ export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, Ret
 }
 
 export const MESSAGES = {
-  noDocuments: "You haven't uploaded any documents yet. Upload a PDF, Word, text or CSV file and ask again.",
+  noDocuments: "You haven't uploaded any documents yet. Upload a PDF, Word, Excel, PowerPoint, HTML, text, Markdown or CSV file and ask again.",
   notFound: "I couldn't find this in your documents, so I won't guess.",
   unverified:
     "I couldn't verify an answer to this against your documents, so I'm not showing one. The closest passages are below if you want to check them yourself.",

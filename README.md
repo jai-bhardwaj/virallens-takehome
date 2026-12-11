@@ -19,7 +19,7 @@ That's the one command. `npm install` also installs the two apps; `npm start` bu
 
 - **Development:** `npm run dev` (hot reload for both apps).
 - **UI states:** `/states` draws every screen state with the real components and made-up data, without signing in or calling the API (`/states?s=answer`, `?s=file-menu`, …). It is a 404 on the production deployment. `docs/ui-parity.md` checks each state against the approved prototype.
-- **Tests:** `npm test` (137 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/CSV parsing, the Claude request shape, a 100-document user, folders, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), the checks in [Threat model](#threat-model), and each step in [Answer quality](#answer-quality)).
+- **Tests:** `npm test` (233 tests: auth, privacy between users on every route, citations and quote checks, versions, delete, PDF/Word/Excel/PowerPoint/HTML/CSV parsing and the refusal message for each unreadable file, the Claude request shape, a 100-document user, folders, every limit in [Limits and abuse protection](#limits-and-abuse-protection), the off-topic gate and relevance check in [Staying inside the documents](#staying-inside-the-documents), [Credits](#credits), the checks in [Threat model](#threat-model), and each step in [Answer quality](#answer-quality)).
 - **Eval:** `npm run eval` asks 35 questions over `samples/` and prints retrieval and answer metrics; see [Answer quality](#answer-quality).
 - **Sample files:** `samples/` has a three-page contract with tables (`northwind-msa.pdf`), a second revision of it under the same name (`samples/v2/northwind-msa.pdf`) and a vendor note with planted AI instructions (`vendor-onboarding-notes.txt`). Regenerate with `npm --prefix apps/api run samples`. The app's first screen has a "Try with sample documents" button that loads the same files; the contract's ⋯ menu then offers "Use the sample revision" to show versioning.
 - **Without an API key** the app still runs: search works and you get the best-matching passages, clearly labelled as passages rather than answers.
@@ -61,12 +61,15 @@ file ─► check type by bytes, not name               question ─► keyword 
              keep their columns                                     only this user's, only current versions
         DOCX: tables kept as "a | b | c" rows        ─► nothing matched? "not in your documents" (no model call)
         CSV: rows as "a | b | c"                     ─► Claude, with passages labelled S1..S8 as untrusted data,
-     ─► flag text that reads like AI instructions       structured JSON out: status, answer, quotes
-     ─► chunk: ~1,200 chars, never splits a line,    ─► VERIFY: each cited quote must appear in that passage
-        never crosses a page, repeats the table         ─► drop unverifiable citations, renumber [1] [2]…
-        header when a chunk starts mid-table             ─► no verified quote left? show no answer, show
-     ─► same file name? new version, old text           the closest passages instead
-        deleted in the same transaction              ─► store answer + sources (doc, version, page, quote)
+        XLSX: a page per sheet, rows as above           structured JSON out: status, answer, quotes
+        PPTX: a page per slide + speaker notes       ─► VERIFY: each cited quote must appear in that passage
+        HTML: text only, scripts dropped                ─► drop unverifiable citations, renumber [1] [2]…
+     ─► flag text that reads like AI instructions        ─► no verified quote left? show no answer, show
+     ─► chunk: ~1,200 chars, never splits a line,       the closest passages instead
+        never crosses a page, repeats the table      ─► store answer + sources (doc, version, page, quote)
+        header when a chunk starts mid-table
+     ─► same file name? new version, old text
+        deleted in the same transaction
      ─► index (FTS5) + optional embeddings
      ─► background: Claude writes a short
         "what's in it" overview
@@ -99,7 +102,7 @@ The answer-quality steps added on top of this (reranking, whole-document mode, t
 
 ## What I chose not to build, and why
 
-- **OCR for scanned PDFs.** Detected and reported, not solved. OCR quality on tables is its own project, and a bad OCR layer would produce confidently wrong citations.
+- **OCR for scanned PDFs and images.** Detected and refused with a clear message, not solved. OCR quality on tables is its own project, and a bad OCR layer would produce confidently wrong citations.
 - **Sharing, teams, roles.** The brief's users talk about privacy, not collaboration. Every query is per user; adding sharing later means adding an access check in one place (the user-id scoping).
 - **Email verification, password reset, OAuth, two-factor sign-in.** Needed before a public launch, but they don't change how the product answers questions. Password rules, hashing, session expiry and rotation, CSRF protection and rate limits are in (see [Threat model](#threat-model)).
 - **An admin web UI for credits.** Credits are granted from the command line (`npm --prefix apps/api run credits`) or by env; see [Credits](#credits).
@@ -152,8 +155,9 @@ Every limit is set in `apps/api/src/config.ts` and can be changed with the envir
 | Documents per user | 100 | `MAX_DOCUMENTS_PER_USER` | Keeps one account's search and storage bounded. New versions of existing documents still go through at the cap. |
 | Storage per user | 200 MB | `MAX_STORAGE_MB_PER_USER` | Counts the current file of each document, so replacing a file frees the old one's space. |
 | File size | 25 MB (hosted: 4 MB) | `MAX_UPLOAD_MB` | Bounds memory and parsing time per request. The hosted demo stays under Vercel's 4.5 MB request body limit. |
-| PDF pages | 1,000 | `MAX_PDF_PAGES` | Bounds parsing time for one file. |
-| File type | PDF, DOCX, TXT, MD, CSV | none | Checked by content: a PDF must carry the `%PDF-` marker, a .docx must be a zip that holds `word/document.xml`, text files must be UTF-8 text with no NUL bytes and not a known binary format. A .pdf that isn't a PDF is refused before any parser sees it. |
+| PDF pages | 1,000 | `MAX_PDF_PAGES` | Bounds parsing time for one file. The same cap applies to slides in a deck. |
+| Spreadsheet size | 20,000 rows, 100 columns, 200 sheets | none | Bounds indexing cost: a bigger workbook is a data export, not a document. Rows past the cap are dropped with a warning on the document. Each zip part may unpack to at most 64 MB (256 MB a file), so a small upload can't inflate without bound. |
+| File type | PDF, DOCX, XLSX, PPTX, HTML/HTM, TXT, MD, CSV | none | Checked by content: a PDF must carry the `%PDF-` marker, a .docx/.xlsx/.pptx must be a zip that holds `word/document.xml`, `xl/workbook.xml` or `ppt/presentation.xml`, text and HTML files must be UTF-8 text (or HTML with a declared charset) with no NUL bytes and not a known binary format. A file whose bytes don't match its name is refused before any parser sees it, with what it looks like ("isn't a PDF (it looks like plain text)"). Password-protected PDFs and Office files, old .doc/.xls/.ppt files and damaged files each get their own message. A file with no readable text (a scanned PDF, an empty sheet, deck or page) is refused with one message that says OCR isn't supported. |
 | Versions kept per document | 5 | `MAX_VERSIONS_PER_DOCUMENT` | Older version rows are deleted with their summary, any leftover passages, and every chat answer that quoted them. |
 | Sign-ups per IP | 10 per hour | `SIGNUP_PER_IP_PER_HOUR` | Slows scripted account creation. |
 | Sign-in attempts per IP | 20 per minute | `LOGIN_PER_IP_PER_MINUTE` | Slows password guessing from one address. |
@@ -359,7 +363,7 @@ The hosted demo keeps one SQLite file in a private Vercel Blob (`apps/api/src/ve
 ```
 apps/api            Express API (TypeScript)
   src/app.ts          routes: auth, documents, chat
-  src/extract/        PDF (layout-aware), DOCX, TXT/MD, CSV
+  src/extract/        PDF (layout-aware), DOCX, XLSX, PPTX, HTML, TXT/MD, CSV
   src/chunk.ts        page-bounded, table-aware chunking
   src/search.ts       FTS5 keyword search, vector search, rank fusion
   src/model.ts        Claude prompt, schema and call (answers, support check, follow-up rewrite)
