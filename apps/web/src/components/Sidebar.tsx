@@ -1231,7 +1231,7 @@ export function Sidebar(p: SidebarProps) {
                       disabled={atLimit}
                       title={atLimit ? `You have ${p.folderLimit} folders, the most an account can have. Delete one to make another.` : undefined}
                       onClick={() => setCreating(true)}
-                      style={{ ...sx(FOLDER_ROW), color: "var(--c-6e6a64)", fontSize: 13, opacity: atLimit ? 0.5 : 1 }}
+                      style={{ ...sx(FOLDER_ROW), color: atLimit ? "var(--c-b8b2a8)" : "var(--c-6e6a64)", fontSize: 13 }}
                     >
                       <span aria-hidden style={sx("width: 8px; display: inline-flex; justify-content: center; flex: none")}>
                         <PlusIcon size={11} width={2} />

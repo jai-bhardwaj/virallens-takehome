@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const css = readFileSync(new URL("../../web/src/app/globals.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../../web/src/components/AppView.tsx", import.meta.url), "utf8");
+const side = readFileSync(new URL("../../web/src/components/Sidebar.tsx", import.meta.url), "utf8");
 
 describe("motion inside the Files panel and the chat", () => {
   it("replays the panel's top-to-bottom entrance on every desktop open", () => {
@@ -19,6 +20,10 @@ describe("motion inside the Files panel and the chat", () => {
 
   it("fades the panel's parts out fast when it closes", () => {
     expect(css).toMatch(/\.side\.shut \.stg,\s*\.side\.shut \.stgl > \* \{[^}]*opacity: 0;[^}]*var\(--dur-pop-out\)/);
+  });
+
+  it("lets the New folder row fade too (an inline opacity would hold it on screen)", () => {
+    expect(side).not.toMatch(/fontSize: 13, opacity: atLimit/);
   });
 
   it("moves far enough to see", () => {
