@@ -222,7 +222,7 @@ demo of fake files.
   (glows on the first one), source chips "1 northwind-msa.pdf · page 1". [`answer-first`]
 - [x] Sources open in the source viewer (section 2b); the citation pill and the chip of the open source turn
   accent. [`answer`]
-- [x] Not found: grey dot and "I couldn't find this in your documents, so I won't guess." [`not-found`]
+- [x] Not found: grey dot and "Your documents don't cover this, so I won't guess.", followed by what to ask or upload instead [`not-found`]
 - [x] Declined (off-topic): same style with the server's message. [`declined`]
 - [x] "Now asking vendor-onboarding-notes.txt" divider when the scope changes mid-chat. [`divider`]
 - [x] Older version: amber "From version 1. This document is now version 2." with Ask again. [`outdated`]

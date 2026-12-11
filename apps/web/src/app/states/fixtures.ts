@@ -138,7 +138,7 @@ export const a1Outdated: Message = {
   sources: [source({ version: 1, quotes: ["giving thirty (30) days written notice"], excerpt: msaExcerpt.replace("sixty (60)", "thirty (30)"), outdated: true })],
 };
 export const q2: Message = { id: "q2", role: "user", content: "What is the CEO's favourite colour?", status: null, createdAt: at, sources: [] };
-export const a2: Message = { id: "a2", role: "assistant", content: "I couldn't find this in your documents, so I won't guess.", status: "not_found", createdAt: at, sources: [] };
+export const a2: Message = { id: "a2", role: "assistant", content: "Your documents don't cover this, so I won't guess. Ask about something your files state, like a figure, a date or a clause, or upload the file that has the answer.", status: "not_found", createdAt: at, sources: [] };
 export const q3: Message = { id: "q3", role: "user", content: "Write me a poem about contracts.", status: null, createdAt: at, sources: [] };
 export const a3: Message = {
   id: "a3",
