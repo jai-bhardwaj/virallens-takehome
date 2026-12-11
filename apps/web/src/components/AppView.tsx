@@ -214,6 +214,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   // Following the newest message: true while the person is at the bottom of the thread.
   const following = useRef(true);
   const [showJump, setShowJump] = useState(false);
+  // Phones: the thread has scrolled under the header (a hairline shows).
+  const [threadLined, setThreadLined] = useState(false);
 
   const openMenu = (m: Menu) => {
     setMenu(m);
@@ -264,6 +266,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
       if (["ArrowUp", "PageUp", "Home"].includes(e.key)) input();
     };
     const onScroll = () => {
+      setThreadLined(el.scrollTop > 0);
       const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
       if (gap < 24) {
         following.current = true;
@@ -502,7 +505,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         <div style={sx("min-width: 0; flex: 1")}>
           <div className="ell accthead-mail">{p.user.email}</div>
           {usage && (
-            <div className="ell accthead-use">
+            <div className="accthead-use">
               {usage.documents.used} of {usage.documents.limit} documents · {usage.questionsToday.used} question{usage.questionsToday.used === 1 ? "" : "s"} today
             </div>
           )}
@@ -530,7 +533,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   );
 
   return (
-    <div style={sx("min-height: 640px; height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-f4f2ee)")}>
+    <div className="approot" style={sx("min-height: 640px; height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-f4f2ee)")}>
       <div className={`screen app ${tab === "files" ? "t-files" : "t-chat"}`} style={sx("height: 100%; display: flex; flex-direction: column")} inert={modalOpen}>
         <div className="cols" style={sx("flex: 1; min-height: 0; display: flex")}>
           <Sidebar
@@ -583,7 +586,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
           {/* The floating panel: inset from the window on a tinted page (full-bleed on phones, see .panel). */}
           <main id="tab-chat" className="panel" style={sx("flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-top)")}>
             {isPhone ? (
-              <PhoneHeader title={chatTitle}>
+              <PhoneHeader title={chatTitle} lined={threadLined}>
                 <button
                   ref={historyBtn}
                   type="button"
@@ -775,7 +778,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             <div className="cmp" style={sx("flex: none; padding-left: 12px; padding-right: 12px")}>
               <div style={sx("max-width: 680px; margin: 0 auto")}>
                 {!empty && !allSteps && (
-                  <div className="rise" style={sx("margin-bottom: 10px; display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--c-6e6a64)")}>
+                  <div className="rise t13" style={sx("margin-bottom: 10px; display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--c-6e6a64)")}>
                     {steps.map((sp) => (
                       <span key={sp.title} style={sx("display: inline-flex; align-items: center; gap: 6px")}>
                         <span style={checkStyle(sp.done)}>
@@ -789,7 +792,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                 {notice && (
                   <div
                     role="status"
-                    className="rise"
+                    className="rise t13"
                     style={sx(
                       notice.tone === "amber"
                         ? "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.5; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 12px"
@@ -866,7 +869,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       </button>
                       <button
                         type="button"
-                        className="btn tap chip solid"
+                        className="btn tap chip solid t13"
                         onClick={() => setScopeMenu((m) => (m === "composer" ? null : "composer"))}
                         aria-haspopup="menu"
                         aria-expanded={scopeMenu === "composer"}

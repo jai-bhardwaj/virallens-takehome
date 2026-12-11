@@ -66,7 +66,9 @@ export function SourceViewer({
               <span className="grab" aria-hidden />
             </div>
             <div style={sx("height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px")}>
-              <h2 style={sx("margin: 0; font-size: 14px; font-weight: 600")}>Source {shown?.n ?? ""}</h2>
+              <h2 className="t15" style={sx("margin: 0; font-size: 14px; font-weight: 600")}>
+                Source {shown?.n ?? ""}
+              </h2>
               <button ref={closeBtn} type="button" className="btn tap ib" onClick={onClose} aria-label="Close source" title="Close (Esc)" style={sx("margin-left: auto")}>
                 <CloseIcon />
               </button>
@@ -76,7 +78,7 @@ export function SourceViewer({
             {shown && (
               <div className="fade" key={shownKey}>
                 <SourceDetail s={shown} />
-                <p style={sx("margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: var(--c-6e6a64)")}>
+                <p className="t13" style={sx("margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: var(--c-6e6a64)")}>
                   {shown.kind === "cited"
                     ? "Highlighted words are the exact text the answer quoted. They were checked against this version of the file."
                     : "This is the passage that came closest to your question. Nothing in it was quoted as an answer."}

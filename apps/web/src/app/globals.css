@@ -1229,7 +1229,7 @@ textarea,
   background: var(--c-ece9e3);
 }
 .pop.acct {
-  width: 252px;
+  width: 264px;
 }
 .ib {
   width: 32px;
@@ -1785,6 +1785,12 @@ textarea,
   gap: 4px;
   padding: 0 calc(6px + var(--safe-right)) 0 calc(16px + var(--safe-left));
 }
+.phead {
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.phead.lined {
+  box-shadow: inset 0 -1px 0 var(--c-e7e4de);
+}
 .phead.hasback {
   padding-left: calc(4px + var(--safe-left));
 }
@@ -1891,6 +1897,7 @@ textarea,
 .accthead-use {
   margin-top: 2px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--c-6e6a64);
 }
 
@@ -1986,6 +1993,9 @@ textarea,
   display: inline-flex;
   margin-right: -2px;
   color: var(--c-b8b2a8);
+}
+.prow-chev.ghost {
+  visibility: hidden;
 }
 .prename {
   padding: 4px 8px 8px;
@@ -2298,6 +2308,16 @@ textarea,
   .pflex {
     display: inline-flex;
   }
+  /* The type scale: body 15 px, and every smaller label 13 px (inline sizes are the desktop ones). */
+  .approot {
+    font-size: 15px !important;
+  }
+  .t13 {
+    font-size: 13px !important;
+  }
+  .t15 {
+    font-size: 15px !important;
+  }
   .pinline {
     display: inline;
   }
@@ -2325,6 +2345,21 @@ textarea,
   .fnone {
     margin: 8px;
     font-size: 15px;
+  }
+  .batchp {
+    margin: 4px 16px 8px !important;
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+  .fmore {
+    width: calc(100% - 16px);
+    height: 44px !important;
+    margin: 8px 8px 0 !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+  }
+  .selbar {
+    margin: 8px 12px 12px;
   }
   .psec .hdbtn {
     height: 44px;

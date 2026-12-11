@@ -36,6 +36,7 @@ export function PhoneHeader({
   large = false,
   back,
   onBack,
+  lined = false,
   children,
 }: {
   title: string;
@@ -44,11 +45,13 @@ export function PhoneHeader({
   /** The back button's label ("Back to Files"); no back button without it. */
   back?: string;
   onBack?: () => void;
+  /** Content has scrolled under the header: a hairline separates the two, as on iOS. */
+  lined?: boolean;
   /** Buttons at the right, before nothing else: the avatar goes last. */
   children?: React.ReactNode;
 }) {
   return (
-    <header className={`phead${back ? " hasback" : ""}`}>
+    <header className={`phead${back ? " hasback" : ""}${lined ? " lined" : ""}`}>
       {back && (
         <button type="button" className="btn phback" onClick={onBack} aria-label={back} title={back}>
           <BackIcon />

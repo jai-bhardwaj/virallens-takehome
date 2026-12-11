@@ -312,7 +312,7 @@ export function BatchPanel({ batch, onFile, onDismiss }: { batch: BatchView; onF
       : ""
     : `4 at a time · each file is read, indexed and checked${batch.failed ? ` · ${batch.failed} failed` : ""}`;
   return (
-    <div className="rise" role="status" aria-live="polite" style={sx("margin: 2px 10px 8px; padding: 10px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 12px")}>
+    <div className="rise batchp" role="status" aria-live="polite" style={sx("margin: 2px 10px 8px; padding: 10px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 12px")}>
       <div style={sx("display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px")}>
         <span style={sx("font-weight: 500")}>{title}</span>
         <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{count}</span>
@@ -396,7 +396,8 @@ export function FileRow(p: FileRowProps) {
     <div className={`row${p.leaving ? " leaving" : ""}`} style={sx("overflow: hidden")}>
       <div
         className={`rise rowcard${p.selected && !p.selectMode ? " docsel" : ""}${selectable ? " selrow" : ""}${selectable && p.checked ? " on" : ""}`}
-        draggable={ready && !p.selectMode && !!p.onDragStart}
+        // Not on phones: a touch drag would fight the long press that selects, and there is nowhere to drop.
+        draggable={ready && !p.selectMode && !p.isPhone && !!p.onDragStart}
         title={ready && !p.isPhone && !p.selectMode && p.onDragStart ? "Drag onto a folder to move it" : undefined}
         onDragStart={p.onDragStart}
         onDragEnd={p.onDragEnd}
@@ -850,8 +851,11 @@ export function Sidebar(p: SidebarProps) {
   const viewKey = isPhone ? (scopeFolder?.id ?? "root") : "desktop";
   const [seenView, setSeenView] = useState(viewKey);
   const [viewDir, setViewDir] = useState<"" | "fwd" | "back">("");
+  // The list has scrolled under the header (a hairline shows).
+  const [lined, setLined] = useState(false);
   if (viewKey !== seenView) {
     setSeenView(viewKey);
+    setLined(false);
     // Switching between the desktop and phone layouts is not a move between folders.
     setViewDir(seenView === "desktop" || viewKey === "desktop" ? "" : viewKey === "root" ? "back" : "fwd");
   }
@@ -859,6 +863,8 @@ export function Sidebar(p: SidebarProps) {
   const listEmpty = total === 0 && !term;
   const showFab = isPhone && !selecting && !listEmpty && !!p.onAddMenu;
   const docsCount = (k: number) => `${k} document${k === 1 ? "" : "s"}`;
+  // Rows still on their way in (not failed ones), counted apart from the documents.
+  const uploading = filteredUploads.filter((u) => u.stage !== "error" && u.stage !== "done").length;
 
   const searchBox = fileCount > 8 && (
     <div className="psearch">
@@ -1013,11 +1019,10 @@ export function Sidebar(p: SidebarProps) {
         <span className="prow-ic">{all ? <StackIcon /> : <FolderGlyph color={FOLDER_HEX[f.color ?? "stone"]} />}</span>
         <span className="ell prow-name">{f.name}</span>
         <span className="prow-count">{count}</span>
-        {!all && (
-          <span className="prow-chev" aria-hidden>
-            <ChevronRightIcon />
-          </span>
-        )}
+        {/* All documents keeps the chevron's room, so every count lines up. */}
+        <span className={`prow-chev${all ? " ghost" : ""}`} aria-hidden>
+          <ChevronRightIcon />
+        </span>
       </button>
     );
   };
@@ -1025,7 +1030,7 @@ export function Sidebar(p: SidebarProps) {
   const phoneBody = (
     <>
       {scopeFolder ? (
-        <PhoneHeader title={scopeFolder.name} back="Back to Files" onBack={() => p.onScope({ kind: "all" })}>
+        <PhoneHeader title={scopeFolder.name} back="Back to Files" onBack={() => p.onScope({ kind: "all" })} lined={lined}>
           <button
             type="button"
             className="btn ib tap"
@@ -1039,12 +1044,12 @@ export function Sidebar(p: SidebarProps) {
           <AvatarButton email={p.email} open={p.accountOpen} onOpen={p.onAccountMenu} />
         </PhoneHeader>
       ) : (
-        <PhoneHeader title="Files" large>
+        <PhoneHeader title="Files" large lined={lined}>
           <AvatarButton email={p.email} open={p.accountOpen} onOpen={p.onAccountMenu} />
         </PhoneHeader>
       )}
       <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
-        <div key={viewKey} className={`pscroll${viewDir ? ` stepin${viewDir === "back" ? " back" : ""}` : ""}${showFab ? " hasfab" : ""}`}>
+        <div key={viewKey} onScroll={(e) => setLined(e.currentTarget.scrollTop > 0)} className={`pscroll${viewDir ? ` stepin${viewDir === "back" ? " back" : ""}` : ""}${showFab ? " hasfab" : ""}`}>
           {scopeFolder && p.renamingFolder === scopeFolder.id && (
             <div className="prename">
               <FolderNameField
@@ -1104,7 +1109,10 @@ export function Sidebar(p: SidebarProps) {
                 selectHeader(docsCount(total))
               ) : (
                 <div ref={filesHead} className="psec">
-                  <h2 id="ph-files">{term ? `${total} match${total === 1 ? "" : "es"}` : docsCount(total)}</h2>
+                  <h2 id="ph-files">
+                    {term ? `${total} match${total === 1 ? "" : "es"}` : docsCount(filteredDocs.length)}
+                    {uploading > 0 && ` · ${uploading} uploading`}
+                  </h2>
                   {selectButton}
                 </div>
               )}

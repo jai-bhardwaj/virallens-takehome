@@ -9,6 +9,8 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { Overlay } from "./ui";
 
 const n = (x: number) => x.toLocaleString("en-US");
+/** "50 MB", not "50.0 MB", for a limit. */
+const bytes = (x: number) => formatBytes(x).replace(/\.0 MB$/, " MB");
 
 /** One limit: its name, "used of limit", and a bar that fills as it is used (amber near the limit, red at it). */
 function Bar({ label, value, fraction }: { label: string; value: string; fraction: number }) {
@@ -28,7 +30,7 @@ function Bar({ label, value, fraction }: { label: string; value: string; fractio
 
 /** "used of limit" for every limit the account has, from the same Usage the app reads after each write. */
 export function UsageBars({ usage }: { usage: Usage }) {
-  const { documents: docs, storageBytes: bytes, questionsToday: q, credits } = usage;
+  const { documents: docs, storageBytes: storage, questionsToday: q, credits } = usage;
   const unlimited = credits.unlimited || credits.left === null;
   const spent = unlimited ? 0 : Math.max(0, credits.allowance - (credits.left ?? 0));
   const at = new Date(q.resetsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -37,7 +39,7 @@ export function UsageBars({ usage }: { usage: Usage }) {
     <>
       <div className="setcard ubars">
         <Bar label="Documents" value={`${n(docs.used)} of ${n(docs.limit)}`} fraction={docs.used / Math.max(1, docs.limit)} />
-        <Bar label="Storage" value={`${formatBytes(bytes.used)} of ${formatBytes(bytes.limit)}`} fraction={bytes.used / Math.max(1, bytes.limit)} />
+        <Bar label="Storage" value={`${bytes(storage.used)} of ${bytes(storage.limit)}`} fraction={storage.used / Math.max(1, storage.limit)} />
         <Bar label="Questions today" value={`${n(q.used)} of ${n(q.limit)}`} fraction={q.used / Math.max(1, q.limit)} />
         {unlimited ? (
           <div className="ubar-top">

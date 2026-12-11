@@ -42,7 +42,7 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
   return (
     <button
       type="button"
-      className="btn chip"
+      className="btn chip t13"
       onClick={onClick}
       aria-pressed={open}
       aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
@@ -71,13 +71,13 @@ export function SourceDetail({ s }: { s: Source }) {
         "border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 10px 28px -22px var(--a-29-28-26-0p2)",
       )}
     >
-      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64); min-width: 0")}>
+      <div className="t13" style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64); min-width: 0")}>
         <span style={{ ...sx("background: var(--c-17695a); color: var(--on); border-radius: 5px; padding: 1px 6px; flex: none"), font: `500 10.5px ${MONO}` }}>{s.n}</span>
         <span className="ell" title={s.documentName} style={sx("font-weight: 500; color: var(--c-1d1c1a)")}>
           {s.documentName}
         </span>
       </div>
-      <div style={sx("margin-top: 4px; font-size: 12px; color: var(--c-6e6a64)")}>
+      <div className="t13" style={sx("margin-top: 4px; font-size: 12px; color: var(--c-6e6a64)")}>
         {w ? `${w} · ` : ""}version {s.version}
       </div>
       {cited ? (
@@ -95,11 +95,12 @@ export function SourceDetail({ s }: { s: Source }) {
         </div>
       )}
       {s.outdated && s.currentVersion && (
-        <p style={sx("margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 8px; padding: 6px 10px")}>
+        <p className="t13" style={sx("margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 8px; padding: 6px 10px")}>
           This quote is from version {s.version}. The file is now version {s.currentVersion}, so ask again for a current answer.
         </p>
       )}
       <p
+        className="t15"
         style={{
           ...sx("margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: var(--c-4a4743); white-space: pre-wrap; border-left: 2px solid var(--c-17695a); padding-left: 12px"),
           borderLeftColor: cited ? "var(--c-17695a)" : "var(--c-d9d5cd)",
@@ -136,7 +137,7 @@ function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open:
       {many && (
         <button
           type="button"
-          className="btn chip dashed"
+          className="btn chip dashed t13"
           aria-expanded={all}
           onClick={() => setAll(!all)}
           style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--c-1d1c1a)")}
@@ -161,7 +162,7 @@ export function UserBubble({ text, pending }: { text: string; pending?: boolean 
 /** "Now asking the Legal folder": shown in the thread when the scope changes. */
 export function ScopeDivider({ text, dot }: { text: string; dot: React.CSSProperties }) {
   return (
-    <div className="fade" style={sx("display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--c-6e6a64)")}>
+    <div className="fade t13" style={sx("display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--c-6e6a64)")}>
       <span style={sx("flex: 1; height: 1px; background: var(--c-e7e4de)")} />
       <span style={dot} />
       {text}
@@ -175,7 +176,7 @@ export function Thinking({ text }: { text: string }) {
   return (
     <div className="msgin" role="status" aria-live="polite" style={sx("display: flex; align-items: center; gap: 10px")}>
       <LogoLoader size={16} />
-      <span className="shim" style={sx("font-size: 13.5px")}>
+      <span className="shim t13" style={sx("font-size: 13.5px")}>
         {text}
       </span>
     </div>
@@ -226,7 +227,9 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
         {related.length > 0 && (
           <div style={sx("margin: 12px 0 0 17px")}>
             <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
-              <span style={sx("font-size: 12px; color: var(--c-6e6a64); margin-right: 4px")}>Closest passages</span>
+              <span className="t13" style={sx("font-size: 12px; color: var(--c-6e6a64); margin-right: 4px")}>
+                Closest passages
+              </span>
               {related.map((s) => (
                 <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
               ))}
@@ -243,13 +246,14 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   return (
     <div className={enter}>
       {scope && (
-        <div style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-6e6a64)")}>
+        <div className="t13" style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-6e6a64)")}>
           <span style={scopeDot(scope)} />
           Answered from {scope.phrase} · {scope.count}
         </div>
       )}
       {outdated && (
         <div
+          className="t13"
           style={sx(
             "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 8px 7px 12px",
           )}
@@ -272,7 +276,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
         <div className={enter} style={sx("margin-top: 14px")}>
           <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
             <span
-              className={glow ? "glow" : undefined}
+              className={glow ? "glow t13" : "t13"}
               style={sx(
                 partial
                   ? "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--c-8a5a0b); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-f1dfb8); background: var(--c-fbf3e2); border-radius: 99px"
