@@ -134,3 +134,14 @@ export function MenuIcon({ name }: { name: MenuIconName }) {
       );
   }
 }
+
+/** Show password (an open eye) and hide password (the eye struck through). */
+export function EyeIcon({ off }: { off?: boolean }) {
+  return (
+    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+      {off && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}

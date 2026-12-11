@@ -497,6 +497,67 @@ a:hover {
   white-space: nowrap;
 }
 
+/* Sign in and sign up. Desktop keeps the prototype's two columns; phones get one column with the form
+   first (see the phone block below). Fields: 42 px on desktop, 48 px with 16 px text on phones. */
+.authcol {
+  align-items: center;
+  padding: calc(48px + var(--safe-top)) 24px calc(48px + var(--safe-bottom));
+}
+.authh {
+  margin: 48px 0 0;
+  font-size: 40px;
+}
+.authform {
+  margin-top: 32px;
+}
+.authin {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  height: 42px;
+  border: 1px solid #e7e4de;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0 14px;
+  font: inherit;
+  color: #1d1c1a;
+  outline: none;
+}
+.authin:focus {
+  border-color: #17695a;
+  box-shadow: 0 0 0 3px rgba(23, 105, 90, 0.14);
+}
+.authin[aria-invalid="true"] {
+  border-color: #c9806f;
+}
+.authin[aria-invalid="true"]:focus {
+  border-color: #a1402e;
+  box-shadow: 0 0 0 3px rgba(161, 64, 46, 0.12);
+}
+.authin.pw {
+  padding-right: 46px;
+}
+.pwtog {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  border-radius: 0 10px 10px 0;
+  color: #6e6a64;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pwtog:hover {
+  color: #1d1c1a;
+}
+.authbtn {
+  height: 42px;
+}
+
 /* Placeholders while the app loads: the same boxes as the loaded screen, with a moving sheen. */
 .skel {
   position: relative;
@@ -666,6 +727,35 @@ a:hover {
   }
   .ponly {
     display: block;
+  }
+  .authcol {
+    align-items: flex-start;
+    padding: calc(20px + var(--safe-top)) calc(24px + var(--safe-right)) calc(32px + var(--safe-bottom)) calc(24px + var(--safe-left));
+  }
+  .authh {
+    margin-top: 28px;
+    font-size: 32px;
+  }
+  .authform {
+    margin-top: 24px;
+  }
+  .authin {
+    height: 48px;
+    font-size: 16px;
+  }
+  .authbtn {
+    height: 48px;
+    font-size: 15px;
+  }
+  .pwtog {
+    height: 48px;
+  }
+  .authswitch {
+    margin-top: 10px !important;
+  }
+  .authlink {
+    display: inline-block;
+    padding: 12px 0;
   }
 }
 

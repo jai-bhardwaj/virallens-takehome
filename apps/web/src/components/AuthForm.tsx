@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { afterExit, useReducedMotion } from "@/lib/motion";
 import { SERIF, sx } from "@/lib/sx";
-import { CheckIcon } from "./icons";
+import { CheckIcon, EyeIcon } from "./icons";
 import { deadlineIn, Dots, shortWait, useSecondsLeft, Wordmark } from "./ui";
 
 const LOOP_MS = 9500;
@@ -103,12 +103,45 @@ export function AuthDemo({ at }: { at?: number }) {
 }
 
 const LABEL = "font-size: 13px; font-weight: 500; color: #4A4743";
-const INPUT = "display: block; margin-top: 6px; width: 100%; height: 42px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font: inherit; outline: none";
+const FIELD_NOTE = "display: block; margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: #6E6A64";
+const FIELD_ERROR = "display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #A1402E";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 10;
 
-/** Sign up and sign in: the form on the left, the live answer demo on the right (hidden on phones). */
-export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; demoAt?: number; preview?: { busy?: boolean; error?: string } }) {
+type Field = "email" | "password";
+type FieldErrors = Partial<Record<Field, string>>;
+
+/** The form's own checks, so a phone shows a clear line under the field instead of the browser's bubble. */
+export function checkAuthFields(mode: "login" | "signup", email: string, password: string): FieldErrors {
+  const out: FieldErrors = {};
+  const e = email.trim();
+  if (!e) out.email = "Enter your email address.";
+  else if (!EMAIL_RE.test(e)) out.email = "Enter an email address like name@company.com.";
+  if (!password) out.password = mode === "signup" ? "Choose a password." : "Enter your password.";
+  else if (mode === "signup" && [...password].length < MIN_PASSWORD) out.password = `Use at least ${MIN_PASSWORD} characters.`;
+  return out;
+}
+
+export interface AuthPreview {
+  busy?: boolean;
+  /** A form-level error, as the server sends it. */
+  error?: string;
+  fields?: FieldErrors;
+  email?: string;
+}
+
+/**
+ * Sign up and sign in. Desktop: the form on the left, the live answer demo on the right. Phones
+ * (under 768 px): one column, form first, with the demo replaced by a one-line value statement.
+ */
+export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; demoAt?: number; preview?: AuthPreview }) {
   const router = useRouter();
+  const ids = useId();
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(preview?.error ?? null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>(preview?.fields ?? {});
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(preview?.busy ?? false);
   const [leaving, setLeaving] = useState(false);
   // Set when the server locks sign-in (too many failed attempts) or rate-limits it.
@@ -116,90 +149,177 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const waitLeft = useSecondsLeft(waitUntil);
   const isSignup = mode === "signup";
 
+  const focusField = (f: Field) => (f === "email" ? emailRef : passwordRef).current?.focus();
+  const clearField = (f: Field) => {
+    if (fieldErrors[f]) setFieldErrors((errs) => ({ ...errs, [f]: undefined }));
+  };
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || preview) return;
     // Read the fields from the form itself, not from React state: browser autofill
     // and password managers can fill a field without firing the change event.
     const form = new FormData(e.currentTarget);
-    const email = String(form.get("email") ?? "");
+    const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
-    setBusy(true);
+    const problems = checkAuthFields(mode, email, password);
+    setFieldErrors(problems);
     setError(null);
+    const first = (["email", "password"] as const).find((f) => problems[f]);
+    if (first) {
+      focusField(first);
+      return;
+    }
+    setBusy(true);
     try {
       await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
       setLeaving(true);
       await afterExit(450);
       router.replace("/");
     } catch (err) {
-      setError((err as Error).message);
+      const field = err instanceof ApiError && err.status === 400 && (err.field === "email" || err.field === "password") ? err.field : null;
+      if (field) {
+        setFieldErrors({ [field]: (err as Error).message });
+        focusField(field);
+      } else {
+        setError((err as Error).message);
+      }
       setWaitUntil(err instanceof ApiError && err.status === 429 && err.retryAfter ? deadlineIn(err.retryAfter) : null);
       setBusy(false);
     }
   }
 
   const label = waitLeft > 0 ? `Try again in ${shortWait(waitLeft)}` : busy ? (isSignup ? "Creating account" : "Signing in") : isSignup ? "Create account" : "Sign in";
+  const emailErrId = `${ids}-email-error`;
+  const passwordId = `${ids}-password`;
+  const passwordNoteId = `${ids}-password-note`;
+  const passwordErrId = `${ids}-password-error`;
+  const passwordDescribedBy = [fieldErrors.password ? passwordErrId : null, isSignup ? passwordNoteId : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <main style={sx("min-height: 100dvh; color: #1D1C1A; font-size: 14px; background: #FAF9F6")}>
       <div className={leaving ? "leave" : "screen"} style={sx("min-height: 100dvh; display: flex; flex-wrap: wrap")}>
-        <section style={sx("flex: 1 1 460px; display: flex; align-items: center; justify-content: center; padding: calc(48px + var(--safe-top)) 24px calc(48px + var(--safe-bottom))")}>
+        <section className="authcol" style={sx("flex: 1 1 460px; display: flex; justify-content: center")}>
           <div style={sx("width: 100%; max-width: 360px")}>
-            <div className="rise d1">
+            <div className="rise d1 wide">
               <Wordmark size={26} />
             </div>
-            <h1 className="rise d2" style={{ ...sx("margin: 48px 0 0; font-weight: 400; font-size: 40px; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: SERIF }}>
+            <div className="rise d1 ponly">
+              <Wordmark size={24} />
+            </div>
+            <h1 className="rise d2 authh" style={{ ...sx("font-weight: 400; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: SERIF }}>
               {isSignup ? "Create your account" : "Welcome back"}
             </h1>
-            <p className="rise d3" style={sx("margin: 10px 0 0; color: #6E6A64; line-height: 1.55")}>
+            <p className="rise d3 wide" style={sx("margin: 10px 0 0; color: #6E6A64; line-height: 1.55")}>
               Ask questions about your own documents. Every answer shows the exact passage it came from.
             </p>
-            <form className="rise d4" onSubmit={submit} style={sx("margin-top: 32px; display: flex; flex-direction: column; gap: 14px")}>
-              <label style={sx("display: block")}>
-                <span style={sx(LABEL)}>Email</span>
-                <input type="email" name="email" required autoComplete="email" autoFocus={!preview} placeholder="you@company.com" style={sx(INPUT)} />
-              </label>
-              <label style={sx("display: block")}>
-                <span style={sx(LABEL)}>Password</span>
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  minLength={isSignup ? 10 : undefined}
-                  maxLength={isSignup ? 128 : 256}
-                  autoComplete={isSignup ? "new-password" : "current-password"}
-                  aria-describedby={isSignup ? "password-hint" : undefined}
-                  placeholder={isSignup ? "At least 10 characters" : "Your password"}
-                  style={sx(INPUT)}
-                 
-                />
+            <p className="rise d3 ponly" style={sx("margin: 8px 0 0; color: #6E6A64; line-height: 1.5")}>
+              Every answer cites the exact passage.
+            </p>
+            <form className="rise d4 authform" noValidate onSubmit={submit} aria-busy={busy} style={sx("display: flex; flex-direction: column; gap: 14px")}>
+              <div>
+                <label style={sx("display: block")}>
+                  <span style={sx(LABEL)}>Email</span>
+                  <input
+                    ref={emailRef}
+                    className="authin"
+                    type="email"
+                    name="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="go"
+                    required
+                    maxLength={254}
+                    defaultValue={preview?.email}
+                    autoFocus={!preview}
+                    placeholder="you@company.com"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={fieldErrors.email ? emailErrId : undefined}
+                    onChange={() => clearField("email")}
+                  />
+                </label>
+                {fieldErrors.email && (
+                  <span id={emailErrId} style={sx(FIELD_ERROR)}>
+                    {fieldErrors.email}
+                  </span>
+                )}
+              </div>
+              <div>
+                {/* The show/hide button sits over the field's right end, outside the label. */}
+                <div style={sx("position: relative")}>
+                  <label style={sx("display: block")}>
+                    <span style={sx(LABEL)}>Password</span>
+                    <input
+                      ref={passwordRef}
+                      id={passwordId}
+                      className="authin pw"
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      required
+                      minLength={isSignup ? MIN_PASSWORD : undefined}
+                      maxLength={isSignup ? 128 : 256}
+                      autoComplete={isSignup ? "new-password" : "current-password"}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="go"
+                      placeholder={isSignup ? "At least 10 characters" : "Your password"}
+                      aria-invalid={fieldErrors.password ? true : undefined}
+                      aria-describedby={passwordDescribedBy}
+                      onChange={() => clearField("password")}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="pwtog"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-controls={passwordId}
+                  >
+                    <EyeIcon off={showPassword} />
+                  </button>
+                </div>
+                {fieldErrors.password && (
+                  <span id={passwordErrId} style={sx(FIELD_ERROR)}>
+                    {fieldErrors.password}
+                  </span>
+                )}
                 {isSignup && (
-                  <span id="password-hint" style={sx("display: block; margin-top: 6px; font-size: 12px; color: #6E6A64")}>
+                  <span id={passwordNoteId} style={sx(FIELD_NOTE)}>
                     At least 10 characters, and not a common password.
                   </span>
                 )}
-              </label>
-              {error && (
-                <p role="alert" className="rise" style={sx("margin: 0; font-size: 13px; line-height: 1.5; color: #A1402E; background: #FBEDEA; border: 1px solid #F2D3CC; border-radius: 10px; padding: 8px 12px")}>
-                  {error}
-                </p>
-              )}
-              <button
-                type="submit"
-                className="btn tap"
-                disabled={busy || waitLeft > 0}
-                style={sx(
-                  `height: 42px; border: 0; border-radius: 10px; background: #1D1C1A; color: #FAF9F6; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px; opacity: ${waitLeft > 0 ? 0.6 : 1}`,
-                )}
-              >
-                {busy && <Dots color="#FAF9F6" />}
-                {label}
-              </button>
+              </div>
+              <div>
+                {/* Kept in the page, empty, so screen readers announce an error when one appears. */}
+                <div role="alert">
+                  {error && (
+                    <p className="rise" style={sx("margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #A1402E; background: #FBEDEA; border: 1px solid #F2D3CC; border-radius: 10px; padding: 8px 12px")}>
+                      {error}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="btn tap authbtn"
+                  disabled={busy || waitLeft > 0}
+                  style={sx(
+                    `width: 100%; border: 0; border-radius: 10px; background: #1D1C1A; color: #FAF9F6; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px; opacity: ${waitLeft > 0 ? 0.6 : 1}`,
+                  )}
+                >
+                  {busy && <Dots color="#FAF9F6" />}
+                  {label}
+                </button>
+              </div>
             </form>
-            <p className="rise d5" style={sx("margin: 22px 0 0; font-size: 13px; color: #6E6A64")}>
+            <p className="rise d5 authswitch" style={sx("margin: 22px 0 0; font-size: 13px; color: #6E6A64")}>
               {isSignup ? "Already have an account?" : "New here?"}{" "}
               <Link
                 href={isSignup ? "/login" : "/signup"}
+                className="authlink"
                 style={sx("font-weight: 500; color: #1D1C1A; text-decoration: underline; text-decoration-color: #D9D5CD; text-underline-offset: 4px")}
               >
                 {isSignup ? "Sign in" : "Create an account"}
