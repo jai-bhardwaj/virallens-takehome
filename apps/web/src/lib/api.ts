@@ -6,6 +6,8 @@ export class ApiError extends Error {
     public retryAfter?: number,
     /** The server's error code, e.g. "rate_limited", "document_limit", "login_locked". */
     public code?: string,
+    /** The request field a 400 is about ("email", "password"), when the server names one. */
+    public field?: string,
   ) {
     super(message);
   }
@@ -36,8 +38,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const { error, code } = body as { error?: string; code?: string };
-    throw new ApiError(res.status, error ?? `Request failed (${res.status}).`, retryAfterSeconds(res.headers.get("Retry-After")), code);
+    const { error, code, field } = body as { error?: string; code?: string; field?: string };
+    throw new ApiError(res.status, error ?? `Request failed (${res.status}).`, retryAfterSeconds(res.headers.get("Retry-After")), code, field);
   }
   return body as T;
 }
