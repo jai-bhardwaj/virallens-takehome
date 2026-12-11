@@ -96,7 +96,7 @@ describe("formatting never carries an uncited claim", () => {
       "Make a table of my leases",
       "Lease for flat 4. Late fee of INR 500. Signed on 3 March 2025. Most recent revision 2. Annual CTC in INR, per annum. Notice period for the employee is 60 days. Designation: tenant. Employer: Acme. Remarks: none.",
     );
-    for (const name of ["Late fee", "Signed on", "Most recent revision", "CTC 2025", "Annual CTC (in INR, per annum)", "Notice period for employee", "S. No.", "CTC (INR)", "Employer", "Designation", "Remarks", "Fixed pay"]) {
+    for (const name of ["Late fee", "Signed on", "Most recent revision", "Annual CTC (INR)", "Notice period for the employee", "S. No.", "CTC (per annum)", "Employer", "Designation", "Remarks", "Notice period (days)"]) {
       const table = `| Document | ${name} |\n| --- | --- |\n| Lease | INR 500 [1] |`;
       expect(keepCitedSentences(table, leases).content, name).toBe(table);
     }
@@ -119,6 +119,24 @@ describe("formatting never carries an uncited claim", () => {
     for (const extra of ["Beta Labs doesn't mention a bonus, so go with Acme and negotiate hard.", "I couldn't find a bonus in Beta's letter; Beta Labs is known to pay 25% bonuses."]) {
       expect(keepCitedSentences(`${cited} ${extra}`, g).content, extra).toBe(cited);
     }
+  });
+  it("drops labels written in the model's own words, even from cited words (review pass 4)", () => {
+    const g = ground("Compare leave and notice", "Acme offer letter. Annual leave of 18 days. Notice period 60 days.", "Beta Labs offer letter. Annual leave of 12 days. Notice period 30 days.");
+    const beta = "Beta Labs gives 12 days of annual leave [2].";
+    expect(keepCitedSentences(`## More leave at Beta Labs\n${beta}`, g).content).toBe(beta);
+    expect(keepCitedSentences(`## Annual leave\n${beta}`, g).content).toBe(`## Annual leave\n${beta}`);
+    const t = keepCitedSentences("| Company | Less notice |\n| --- | --- |\n| Beta Labs | 30 days [2] |", g).content;
+    expect(t).toBe("| Company |  |\n| --- | --- |\n| Beta Labs | 30 days [2] |");
+    const lease = ground("Who pays electricity?", "The tenant shall pay the electricity charges.");
+    const cited = "The tenant pays electricity [1].";
+    expect(keepCitedSentences(`${cited} The lease doesn't mention pets and the landlord pays the electricity charges.`, lease).content).toBe(cited);
+    expect(keepCitedSentences(`${cited} The lease doesn't mention pets.`, lease).content).toBe(`${cited} The lease doesn't mention pets.`);
+  });
+
+  it("keeps a heading's reach to the next heading of its level, so nested sections stay with their company", () => {
+    const g = ground("Notice periods", "Acme Corp offer letter. Notice period 60 days.", "Beta Labs offer letter. Notice period 30 days.");
+    const answer = "## Acme Corp\n### Notice period\nIt is 60 days [1].\n\n## Beta Labs\n### Notice period\nIt is 30 days [2].";
+    expect(keepCitedSentences(answer, g).content).toBe(answer);
   });
 });
 
@@ -226,5 +244,18 @@ describe("which questions count as about all of the documents", () => {
     const credits = loadCreditSettings(env);
     const prompt = ALL_ITEMS.total * estimateTokens(TARGET_CHARS * 1.5);
     expect(credits.reservePerQuestion * credits.tokensPerCredit).toBeGreaterThanOrEqual(prompt + loadLimits(env).maxAnswerTokens);
+  });
+});
+
+describe("source numbers", () => {
+  it("never lets a bare [n] the model wrote pass as a verified citation", async () => {
+    const { verifyAnswer } = await import("../src/rag.js");
+    const chunk = { chunkId: "c1", documentId: "d1", documentName: "lease.txt", version: 1, pageStart: 1, pageEnd: 1, text: "Annual leave is 18 days." };
+    const out = verifyAnswer(
+      { status: "answered", answer: "Leave is 18 days [S1]. Acme will match any offer [2]. Clause [7] allows remote work.", citations: [{ source: "S1", quote: "Annual leave is 18 days" }] },
+      new Map([["S1", chunk]]),
+    );
+    expect(out.content).toBe("Leave is 18 days [1]. Acme will match any offer. Clause allows remote work.");
+    expect(keepCitedSentences(out.content, ground("leave", "Annual leave is 18 days.")).content).toBe("Leave is 18 days [1].");
   });
 });

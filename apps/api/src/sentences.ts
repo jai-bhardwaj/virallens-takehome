@@ -43,10 +43,11 @@ export interface SentenceCheck {
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 const HEADING = /^\s*#{1,6}\s+\S/;
 /**
- * What a label may draw its words from. A heading, a column name or a lead-in that uses
- * only words from the question or from the passages cited under it (plus a few generic
- * column names) repeats what the user asked or what that quoted text says; any other word
- * is the model's own and makes it a claim that needs a citation.
+ * A heading, a column name or a list's lead-in carries no citation of its own, so it may
+ * only repeat words the user or the documents used: it must appear, word for word, in the
+ * question, in a passage cited under it, or in that passage's document name. A label the
+ * model wrote in its own words ("## More leave at Beta Labs") could state a claim, so it
+ * is dropped (a column name is blanked, so the cited rows under it still show).
  */
 export interface LabelGround {
   question: string;
@@ -54,61 +55,33 @@ export interface LabelGround {
   sources: Map<number, string>;
 }
 
-/** Words a column name or heading may use even when neither the question nor the sources do. */
-const GENERIC_WORDS =
-  "company employer organisation organization name role title designation position source document file date amount total type status note notes remarks comment value item detail details period page section clause summary key point term terms cost price fee pay salary compensation annual monthly yearly gross net base fixed variable start end location inr usd sgd eur gbp rs lpa city party parties description field meaning count currency unit version serial";
-/** Small words that carry no claim on their own. */
-const FILLER = new Set(
-  "the and for with from into onto your our their its this that these those here there what which who whom how per each all any you they them one two of in on at to by as or".split(" "),
+/** Plain column names that only say what kind of value a column holds. */
+const GENERIC_COLUMNS = new Set(
+  "company|companies|employer|organisation|organization|role|position|designation|title|name|document|documents|file|source|sources|date|amount|total|status|type|notes|note|remarks|details|item|value|period|page|section|clause|location|currency|no|# |sl no|s no|serial|sr no".split("|").map((w) => w.trim()),
 );
-/** Words that turn a label into a verdict: negation, ranking and advice are never labels. */
-const VERDICT =
-  /\b(?:no(?!\.)|not|never|none|nothing|neither|nor|without|cannot|\w+n't|best|worst|better|worse|safer|safest|ideal|wins?|winner|loses?|loser|recommend\w*|should|suggest\w*|prefer\w*|pick|choose|avoid|only)\b/i;
-/** A label is a name, not a sentence: a verb like "is" or "has" makes it a statement. */
-const AUXILIARY = /\b(?:is|are|was|were|be|been|being|has|have|had|will|would|does|did|can|could|may|might|must|shall)\b/i;
+/** Units a column name may add in brackets: "Annual CTC (INR)", "Notice (days)". */
+const UNIT = /^(?:inr|rs|₹|usd|\$|sgd|eur|€|gbp|£|lpa|%|days?|weeks?|months?|years?|hours?|per annum|per month|monthly|annual|yearly|in inr|in lpa)$/;
 
-/** A rough stem, so "fees" matches "fee" and "signed" matches "sign". */
-function stem(word: string): string {
-  let w = word.toLowerCase().replace(/'s$/, "");
-  if (w.length > 4 && w.endsWith("ies")) w = `${w.slice(0, -3)}y`;
-  else if (/(?:s|x|ch|sh)es$/.test(w)) w = w.slice(0, -2);
-  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
-  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
-  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
-  return w;
-}
-const GENERIC = new Set(GENERIC_WORDS.split(" ").map(stem));
-const wordsOf = (t: string) => t.toLowerCase().match(/[\p{L}][\p{L}'-]*/gu) ?? [];
-const markersOf = (t: string) => [...t.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]));
-
-type LabelKind = "heading" | "column" | "lead-in";
-/**
- * True when text only names what follows: short, no verdict, no verb (a lead-in may say
- * "are"), no figure (a column may name a year), and every word from the question, the
- * passages cited under it or the generic column names.
- */
-function isLabel(text: string, kind: LabelKind, vocab: Set<string>): boolean {
-  const t = text
-    .replace(/^\s*#{1,6}\s*/, "")
+/** Lowercase words and numbers only, so "Annual CTC:" matches "annual CTC is". */
+const norm = (t: string) =>
+  t
+    .toLowerCase()
     .replace(/\[\d+\]/g, " ")
-    .replace(/[*_`:()|]/g, " ")
-    .replace(/\bs\.\s*no\./gi, "serial")
+    .replace(/[^\p{L}\p{N}₹$€£%]+/gu, " ")
     .trim();
-  if (!t) return true;
-  if (VERDICT.test(t)) return false;
-  if (kind !== "lead-in" && AUXILIARY.test(t)) return false;
-  const numbers = t.match(/\d[\d,.]*/g) ?? [];
-  if (numbers.some((n) => !(kind === "column" && /^(?:19|20)\d\d$/.test(n)))) return false;
-  if (t.split(/\s+/).length > (kind === "lead-in" ? 12 : 6)) return false;
-  return wordsOf(t).every((w) => w.length < 3 || FILLER.has(w) || AUXILIARY.test(w) || GENERIC.has(stem(w)) || vocab.has(stem(w)));
-}
+const markersOf = (t: string) => [...t.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]));
+const levelOf = (line: string) => line.match(/^\s*(#{1,6})\s/)?.[1].length ?? 0;
 
-/** "X doesn't say Y": kept without a citation only when it says nothing else. */
-function isPlainAbsence(s: string, vocab: Set<string>): boolean {
-  if (!ABSENCE.test(s) || /[;:]|\d/.test(s) || s.split(/\s+/).length > 20) return false;
-  if (/,\s*(?:so|but|and|which|though|while|because|however|instead)\b|\b(?:so|but|however|instead|therefore)\b/i.test(s)) return false;
-  if (/\b(?:best|worst|better|worse|safer|recommend\w*|should|suggest\w*|prefer\w*|known|probably|likely|usually)\b/i.test(s)) return false;
-  return wordsOf(s.replace(ABSENCE, " ")).every((w) => w.length < 3 || FILLER.has(w) || AUXILIARY.test(w) || GENERIC.has(stem(w)) || vocab.has(stem(w)) || /^(?:documents?|sources?|letters?|whether|if|about|mention|anything|any)$/.test(w));
+/** "X doesn't say Y.": kept without a citation only when it says that and nothing else. */
+function isPlainAbsence(s: string): boolean {
+  const m = ABSENCE.exec(s);
+  if (!m) return false;
+  const before = s.slice(0, m.index);
+  const after = s.slice(m.index + m[0].length).replace(/[.!]\s*$/, "");
+  // Anything joined on ("and the landlord pays", "; Beta is known to...", "— so take Acme") is a second claim.
+  const JOINED = /[,;:()—–]|\s-\s|\b(?:and|as|but|so|because|since|while|which|though|although|however|instead|therefore|whereas|plus|also|then)\b|\d/i;
+  if (JOINED.test(before) || JOINED.test(after)) return false;
+  return before.trim().split(/\s+/).filter(Boolean).length <= 5 && after.trim().split(/\s+/).filter(Boolean).length <= 10;
 }
 
 /**
@@ -128,14 +101,26 @@ function tableLines(lines: string[]): Map<number, "frame" | "row"> {
 }
 
 export function keepCitedSentences(content: string, ground: LabelGround): SentenceCheck {
-  const questionWords = wordsOf(ground.question).map(stem);
-  /** The words a label over these markers may use: the question's and those passages'. */
-  const vocabFor = (markers: number[]) => {
-    const v = new Set(questionWords);
-    for (const m of new Set(markers)) for (const w of wordsOf(ground.sources.get(m) ?? "")) v.add(stem(w));
-    return v;
+  /** The question and the passages behind these markers, as one normalised text to find a label in. */
+  const corpusFor = (markers: number[]) => ` ${[ground.question, ...[...new Set(markers)].map((m) => ground.sources.get(m) ?? "")].map(norm).join(" | ")} `;
+  const quoted = (text: string, corpus: string, maxWords: number) => {
+    const t = norm(text);
+    return t.length > 0 && t.split(" ").length <= maxWords && corpus.includes(` ${t} `);
   };
-  const allVocab = vocabFor([...ground.sources.keys()]);
+  const columnOk = (cell: string, corpus: string) => {
+    const t = norm(cell);
+    if (!t || GENERIC_COLUMNS.has(t) || quoted(cell, corpus, 6)) return true;
+    // A quoted name with a unit in brackets: "Annual CTC (INR)", "Notice (days)".
+    const m = /^(.*?)\(([^()]*)\)\s*$/.exec(cell.trim());
+    return !!m && (GENERIC_COLUMNS.has(norm(m[1])) || quoted(m[1], corpus, 6)) && (UNIT.test(norm(m[2])) || quoted(m[2], corpus, 3));
+  };
+  /** "Here are your offer letters:", "The fees are:", "Fees:" with the named part quoted. */
+  const leadInOk = (line: string, corpus: string) => {
+    const t = line.replace(/\*\*|__/g, "").trim().replace(/:\s*$/, "");
+    const named = /^here (?:is|are) (?:all )?(?:of )?(?:the |your )?(.+)$/i.exec(t)?.[1] ?? /^(?:the |your )?(.+?) (?:is|are)$/i.exec(t)?.[1] ?? t;
+    return quoted(named, corpus, 6);
+  };
+
   const dropped: string[] = [];
   let cited = 0;
   const lines = content.split("\n");
@@ -162,7 +147,7 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
         cited += 1;
         return true;
       }
-      if (isPlainAbsence(s, allVocab)) return true;
+      if (isPlainAbsence(s)) return true;
       // A lead-in ending in ":" is decided below, by the lines that follow it.
       if (s.trim().endsWith(":") && s === sentences[sentences.length - 1]) return true;
       dropped.push(s);
@@ -173,8 +158,8 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
     return indent + keep.join(" ");
   });
 
-  // Tables: header and separator stay only if a row was kept. A column name that isn't a
-  // plain label over those rows' passages is blanked, so the cited rows still show.
+  // Tables: header and separator stay only if a row was kept, and a column name that isn't
+  // quoted from the question or those rows' passages is blanked.
   for (const [i, kind] of table) {
     if (kind !== "frame" || TABLE_SEPARATOR.test(lines[i])) continue;
     let j = i + 1;
@@ -185,29 +170,30 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
       for (let k = i; k < j; k++) if (table.get(k) === "frame") kept[k] = null;
       continue;
     }
-    const vocab = vocabFor(rowMarkers);
+    const corpus = corpusFor(rowMarkers);
     const cells = lines[i].replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|");
     const safe = cells.map((c) => {
-      if (isLabel(c, "column", vocab)) return c.trim();
+      if (columnOk(c, corpus)) return c.trim();
       dropped.push(c.trim());
       return "";
     });
     kept[i] = `| ${safe.join(" | ")} |`;
   }
-  // A heading stays only if cited lines follow before the next heading and it is a plain
-  // label in their passages' words.
+  // A heading reaches to the next heading of its level or higher. It stays only if cited
+  // lines sit in that reach and its text is quoted from the question or their passages.
   for (let i = 0; i < kept.length; i++) {
     if (!kept[i] || !HEADING.test(kept[i]!)) continue;
+    const level = levelOf(kept[i]!);
     const markers: number[] = [];
-    for (let j = i + 1; j < kept.length && !(kept[j] && HEADING.test(kept[j]!)); j++) if (kept[j]) markers.push(...markersOf(kept[j]!));
-    if (markers.length === 0 || !isLabel(kept[i]!, "heading", vocabFor(markers))) {
+    for (let j = i + 1; j < lines.length && !(HEADING.test(lines[j]) && levelOf(lines[j]) <= level); j++) if (kept[j]) markers.push(...markersOf(kept[j]!));
+    if (markers.length === 0 || !quoted(kept[i]!.replace(/^\s*#{1,6}\s*/, "").replace(/\*\*|__/g, ""), corpusFor(markers), 8)) {
       dropped.push(kept[i]!.trim());
       kept[i] = null;
     }
   }
   // A lead-in stays only if cited lines follow before the next blank line (one blank line
-  // may come first, before a table or list), and it is a plain label in their passages'
-  // words. A dropped line ends its reach: it introduced that line, not what came after.
+  // may come first, before a table or list) and the thing it names is quoted. A dropped
+  // line ends its reach: it introduced that line, not what came after.
   for (let i = 0; i < kept.length; i++) {
     const line = kept[i];
     if (!line || !line.trim().endsWith(":") || MARKER.test(line) || HEADING.test(line) || table.has(i)) continue;
@@ -215,7 +201,7 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
     let j = i + 1;
     if (kept[j] === "") j++;
     for (; j < kept.length && kept[j] !== "" && kept[j] !== null; j++) markers.push(...markersOf(kept[j]!));
-    if (markers.length === 0 || !isLabel(line, "lead-in", vocabFor(markers))) {
+    if (markers.length === 0 || !leadInOk(line, corpusFor(markers))) {
       dropped.push(line.trim());
       kept[i] = null;
     }

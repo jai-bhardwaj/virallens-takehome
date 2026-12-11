@@ -387,7 +387,10 @@ export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, Ret
   }
 
   const order: string[] = [];
+  // Only the [S#] labels the prompt asked for become source numbers. A bare "[2]" the model
+  // wrote itself would look like a verified citation, so it is removed first.
   const content = modelAnswer.answer
+    .replace(/\s*\[\s*\d+\s*\]/g, "")
     .replace(/\[(S\d+(?:\s*,\s*S\d+)*)\]/gi, (_m, inner: string) => {
       const kept = inner
         .split(",")
@@ -505,9 +508,9 @@ async function answerFromDocuments(
   // toward the previous topic.
   const rewrittenFirst = modelRewrote || followUp.cue || ownTerms < 2;
   // A follow-up with a subject of its own ("What is Acme's probation period?") is about
-  // that subject, even after a question about every document; only a bare follow-up
-  // ("and the bonus?") carries the earlier "all documents" over.
-  const allItems = asksAboutAllItems(question) || (!!rewritten && ownTerms < 2 && asksAboutAllItems(rewritten));
+  // that subject, even after a question about every document; a bare or connected
+  // follow-up ("and their joining dates?", "add notice period") carries "all documents" over.
+  const allItems = asksAboutAllItems(question) || (!!rewritten && (ownTerms < 2 || followUp.cue) && asksAboutAllItems(rewritten));
   const limits = allItems ? ALL_ITEMS : undefined;
   const first = await retrieveScored(deps, userId, question, documentIds, limits);
   let chunks = first.chunks;
