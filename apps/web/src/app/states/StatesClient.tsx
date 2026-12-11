@@ -1,0 +1,267 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AppView, type AppViewInitial, type AppViewProps, type ThreadItem } from "@/components/AppView";
+import { AuthForm } from "@/components/AuthForm";
+import { AppSkeleton } from "@/components/Loading";
+import type { AnswerScope } from "@/components/MessageView";
+import type { BatchView, FolderSuggestionView, UploadItem } from "@/components/Sidebar";
+import { ToastView } from "@/components/Toasts";
+import { ConfirmDialog } from "@/components/ui";
+import { scopeInfo } from "@/lib/scope";
+import { sx } from "@/lib/sx";
+import type { DocumentInfo, Message, Scope, Usage } from "@/lib/types";
+import * as F from "./fixtures";
+
+const noop = () => {};
+
+const LEGAL: AnswerScope = { phrase: "the Legal folder", count: "1 doc", kind: "folder", color: "#6F86A6" };
+const ALL3: AnswerScope = { phrase: "all documents", count: "3 docs", kind: "all" };
+
+interface Fixture {
+  docs?: DocumentInfo[];
+  scope?: Scope;
+  uploads?: UploadItem[];
+  suggestions?: Map<string, FolderSuggestionView>;
+  batch?: BatchView | null;
+  thread?: (Message | { divider: string; scope: Scope })[];
+  freshId?: string;
+  answerScopes?: Record<string, AnswerScope>;
+  asking?: boolean;
+  stage?: number;
+  question?: string;
+  error?: string;
+  usage?: Usage;
+  steps?: [boolean, boolean, boolean];
+  initial?: AppViewInitial;
+  confirm?: { title: string; body: string; confirmLabel: string; danger?: boolean };
+  toast?: { text: string; actions?: { label: string; primary?: boolean }[] };
+  answers?: boolean;
+  glowId?: string;
+}
+
+const three = [F.msa, F.vendor, F.handbook];
+const POP = { left: 284, top: 236 };
+
+/** Every state the prototype shows, drawn by the real components with made-up data. */
+export const STATES: Record<string, { title: string; note?: string; fixture?: Fixture; render?: () => React.ReactNode }> = {
+  signup: { title: "Sign up", note: "The answer demo loops on the right; with reduced motion it is a still frame.", render: () => <AuthForm mode="signup" preview={{}} /> },
+  "signup-busy": { title: "Sign up, submitting", render: () => <AuthForm mode="signup" preview={{ busy: true }} demoAt={6000} /> },
+  login: { title: "Sign in", render: () => <AuthForm mode="login" preview={{}} /> },
+  "login-error": { title: "Sign in, wrong password", render: () => <AuthForm mode="login" preview={{ error: "That email and password don't match." }} demoAt={6000} /> },
+  "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
+  loading: { title: "Launch: skeleton", render: () => <AppSkeleton /> },
+  "loading-error": { title: "Launch: could not reach the server", render: () => <AppSkeleton error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
+  "empty-new": { title: "Empty: no documents yet", fixture: { docs: [], usage: F.usage({ docs: 0, questions: 0, creditsLeft: 2000 }), steps: [false, false, false] } },
+  "empty-docs": {
+    title: "Empty: documents, starter questions",
+    fixture: { docs: [F.msaV1, F.vendor], suggestions: new Map([["d-msa", { name: "Legal", reason: 'the file name says "msa"', folderId: null, color: null }], ...F.suggestions]), steps: [true, false, false] },
+  },
+  shell: { title: "App shell: sidebar, folders, files, meters", fixture: { docs: three, suggestions: F.suggestions, steps: [true, false, false] } },
+  "side-collapsed": { title: "Sidebar collapsed", fixture: { docs: three, suggestions: F.suggestions, initial: { sideOpen: false } } },
+  "folder-scope": { title: "Viewing a folder: Files in Legal", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: undefined } } },
+  "file-scope": { title: "Chatting with one file (row selected)", fixture: { docs: three, suggestions: F.suggestions, scope: { kind: "doc", id: "d-vendor" } } },
+  "new-folder": { title: "New folder field", fixture: { docs: three, suggestions: F.suggestions, initial: { creatingFolder: true } } },
+  "file-menu": {
+    title: "File menu (desktop popover; a bottom sheet under 768 px)",
+    fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-msa", pos: POP } } },
+  },
+  "file-menu-unfiled": { title: "File menu, file not in a folder", fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-vendor", pos: { left: 284, top: 290 } } } } },
+  "folder-menu": { title: "Folder menu (rename, delete)", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: { folderId: "f-legal", pos: { left: 250, top: 180 } } } } },
+  "account-menu": { title: "Account menu", fixture: { docs: three, initial: { accountMenu: { up: true, left: 200, bottom: 56 } } } },
+  "move-sheet": { title: "Move to a folder (a bottom sheet on phones)", fixture: { docs: three, suggestions: F.suggestions, initial: { moveFor: "d-msa" } } },
+  "delete-dialog": {
+    title: "Delete confirm",
+    fixture: {
+      docs: three,
+      confirm: { title: "Delete northwind-msa.pdf?", body: "Its text, every version, its search index and any answers that quoted it are deleted for good.", confirmLabel: "Delete document", danger: true },
+    },
+  },
+  overview: { title: "Document overview", fixture: { docs: three, initial: { overviewFor: "d-msa" } } },
+  "upload-single": {
+    title: "Uploading one file",
+    fixture: { docs: [F.msaV1], uploads: [{ id: "u1", name: "vendor-onboarding-notes.txt", stage: "sending", progress: 0.45, message: "Uploading" }] },
+  },
+  "upload-reading": {
+    title: "Reading and indexing",
+    fixture: { docs: [F.msaV1], uploads: [{ id: "u1", name: "vendor-onboarding-notes.txt", stage: "reading", progress: 1, message: "Reading and indexing" }] },
+  },
+  "upload-version": {
+    title: "Uploading a new version (the file's own row)",
+    fixture: { docs: [F.msaV1, F.vendor], uploads: [{ id: "u1", name: "northwind-msa.pdf", stage: "sending", progress: 0.62, message: "Uploading", targetId: "d-msa" }] },
+  },
+  "upload-failed": { title: "Failed upload with reason and Remove", fixture: { docs: [F.msaV1], uploads: [F.failedUploads[0]] } },
+  "batch-running": {
+    title: "Batch: Uploading 60 files, 12 of 60",
+    fixture: {
+      docs: F.bulkDocs.slice(0, 11),
+      suggestions: F.bulkSuggestions,
+      uploads: [...F.runningUploads, F.failedUploads[0]],
+      batch: { total: 60, done: 11, failed: 1, skipped: 0, limit: 100, finished: false, pendingSuggestions: 11 },
+      usage: F.usage({ docs: 11 }),
+    },
+  },
+  "batch-done": {
+    title: "Batch finished: 58 of 60 ready · 2 failed",
+    fixture: {
+      docs: F.bulkDocs,
+      suggestions: F.bulkSuggestions,
+      uploads: F.failedUploads,
+      batch: { total: 60, done: 58, failed: 2, skipped: 0, limit: 100, finished: true, pendingSuggestions: 58 },
+      usage: F.usage({ docs: 58 }),
+    },
+  },
+  "batch-skipped": {
+    title: "Batch finished at the document limit",
+    fixture: {
+      docs: F.bulkDocs,
+      batch: { total: 42, done: 42, failed: 0, skipped: 18, limit: 100, finished: true, pendingSuggestions: 0 },
+      usage: F.usage({ docs: 100 }),
+    },
+  },
+  "many-files": { title: "Many files: search box, Show more, scope menu search", fixture: { docs: F.bulkDocs, usage: F.usage({ docs: 58 }), initial: { scopeMenu: "composer" } } },
+  "scope-menu-top": { title: "Header scope menu: This chat answers from", fixture: { docs: three, initial: { scopeMenu: "top" } } },
+  "scope-menu-composer": { title: "Composer scope menu: Ask within", fixture: { docs: three, initial: { scopeMenu: "composer" } } },
+  thinking: { title: "Answer stages before text appears", fixture: { docs: three, thread: [{ ...F.q1, id: "pending" }], asking: true, stage: 2, steps: [true, false, false] } },
+  streaming: {
+    title: "Answer streaming in with a caret (reload to replay)",
+    fixture: { docs: three, thread: [F.q1, F.a1], freshId: "a1", answerScopes: { a1: ALL3 }, steps: [true, true, false] },
+  },
+  answer: {
+    title: "Sourced answer with the source open",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { openSources: { a1: 1 } } },
+  },
+  "answer-first": {
+    title: "First verified answer (seal glows) and the steps strip",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: ALL3 }, steps: [true, true, false], glowId: "a1" },
+  },
+  "not-found": { title: "Not found", fixture: { docs: three, thread: [F.q2, F.a2], steps: [true, true, true] } },
+  declined: { title: "Declined (off-topic)", fixture: { docs: three, thread: [F.q3, F.a3], steps: [true, true, true] } },
+  unverified: { title: "Unverified: closest passages only", fixture: { docs: three, thread: [F.q2, F.a5Unverified], steps: [true, true, true] } },
+  outdated: {
+    title: "Answer from an older version, with Ask again",
+    fixture: { docs: three, thread: [F.q1, F.a1Outdated], answerScopes: { a1old: LEGAL }, steps: [true, true, true] },
+  },
+  divider: {
+    title: "Scope change divider: Now asking …",
+    fixture: {
+      docs: three,
+      scope: { kind: "doc", id: "d-vendor" },
+      thread: [F.q1, F.a1, { divider: "x", scope: { kind: "doc", id: "d-vendor" } }, F.q4, F.a4],
+      answerScopes: { a1: ALL3, a4: { phrase: "vendor-onboarding-notes.txt", count: "1 file", kind: "doc" } },
+      steps: [true, true, true],
+    },
+  },
+  "composer-typed": { title: "Composer with a question (send active)", fixture: { docs: three, question: "What uptime is promised?", steps: [true, false, false] } },
+  "notice-daily-cap": { title: "Daily question cap reached", fixture: { docs: three, usage: F.usage({ questions: 50 }), thread: [F.q1, F.a1], steps: [true, true, true] } },
+  "notice-credits": { title: "Out of AI credits", fixture: { docs: three, usage: F.usage({ creditsLeft: 10 }), thread: [F.q1, F.a1], steps: [true, true, true] } },
+  "notice-error": { title: "Ask failed (rate limit)", fixture: { docs: three, thread: [F.q1, F.a1], error: "Too many questions at once. Wait a moment and ask again.", steps: [true, true, true] } },
+  "demo-mode": { title: "Demo mode (no AI key on the server)", fixture: { docs: three, answers: false } },
+  toast: {
+    title: "Toast with actions",
+    fixture: { docs: three, toast: { text: "vendor-onboarding-notes.txt is ready.", actions: [{ label: "Chat with this file", primary: true }, { label: "Keep All documents" }] } },
+  },
+  "toast-undo": { title: "Toast after filing a batch", fixture: { docs: F.bulkDocs, usage: F.usage({ docs: 58 }), toast: { text: "Filed 58 files into 3 folders.", actions: [{ label: "Undo", primary: true }] } } },
+  "phone-drawer": { title: "Phone drawer (open below 768 px wide)", note: "Narrow the window under 768 px to see the drawer and scrim.", fixture: { docs: three, suggestions: F.suggestions, initial: { drawer: true } } },
+};
+
+function build(fx: Fixture): AppViewProps {
+  const docs = fx.docs ?? [];
+  const scope = fx.scope ?? { kind: "all" };
+  const thread: ThreadItem[] = (fx.thread ?? []).map((t, i) =>
+    "divider" in t
+      ? { kind: "divider", id: `d${i}`, text: `Now asking ${scopeInfo(t.scope, docs, F.folders).phrase}`, dot: scopeInfo(t.scope, docs, F.folders).dot }
+      : { kind: "message", message: t },
+  );
+  return {
+    user: F.user,
+    features: { ...F.features, answers: fx.answers ?? true },
+    usage: fx.usage ?? F.usage({ docs: docs.length }),
+    documents: docs,
+    folders: F.folders,
+    folderLimit: 20,
+    scope,
+    uploads: fx.uploads ?? [],
+    suggestions: fx.suggestions ?? new Map(),
+    leaving: new Set(),
+    batch: fx.batch ?? null,
+    thread,
+    freshId: fx.freshId ?? null,
+    answerScopes: fx.answerScopes ?? {},
+    glowId: fx.glowId ?? null,
+    asking: fx.asking ?? false,
+    stage: fx.stage ?? 0,
+    question: fx.question ?? "",
+    error: fx.error ?? null,
+    askWait: 0,
+    steps: fx.steps ?? [docs.length > 0, false, false],
+    confirmOpen: !!fx.confirm,
+    confirmDialog: fx.confirm ? <ConfirmDialog open request={fx.confirm} onCancel={noop} onConfirm={noop} /> : undefined,
+    toastView: fx.toast ? <ToastView open onDismiss={noop} toast={{ text: fx.toast.text, tone: "neutral", actions: (fx.toast.actions ?? []).map((a) => ({ ...a, onClick: noop })) }} /> : undefined,
+    initial: fx.initial,
+    onScope: noop,
+    onChooseScopeAll: noop,
+    onNewChat: noop,
+    onPickFile: noop,
+    onPickFolder: noop,
+    onQuestion: noop,
+    onAsk: noop,
+    onLoadSamples: noop,
+    onSampleRevision: noop,
+    onMove: noop,
+    onCreateFolder: noop,
+    onRenameFolder: noop,
+    onDeleteFolder: noop,
+    onAccept: noop,
+    onFileAll: noop,
+    onDismissBatch: noop,
+    onRemoveUpload: noop,
+    onPickVersion: noop,
+    onDelete: noop,
+    onDropFiles: noop,
+    onSignOut: noop,
+    onDeleteAccount: noop,
+    onSourceOpened: noop,
+    onRevealed: noop,
+  };
+}
+
+
+export function StatesClient() {
+  const name = useSearchParams().get("s");
+  const state = name ? STATES[name] : undefined;
+  if (!state) {
+    return (
+      <main style={sx("max-width: 720px; margin: 0 auto; padding: 48px 24px; font-size: 14px; line-height: 1.6")}>
+        <h1 style={{ ...sx("margin: 0; font-weight: 400; font-size: 36px; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>UI states</h1>
+        <p style={sx("margin: 8px 0 24px; color: #6E6A64")}>
+          Each link renders the real components with made-up data, for checking against the prototype. Nothing calls the API. Phone layouts apply below 768 px wide.
+          {name && ` There is no state called "${name}".`}
+        </p>
+        <ol style={sx("margin: 0; padding-left: 22px")}>
+          {Object.entries(STATES).map(([key, s]) => (
+            <li key={key} style={sx("margin: 3px 0")}>
+              <Link href={`/states?s=${key}`}>{s.title}</Link> <code style={sx("color: #6E6A64; font-size: 12px")}>?s={key}</code>
+              {s.note && <span style={sx("color: #6E6A64")}> · {s.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </main>
+    );
+  }
+  // Keyed by name so switching states starts each one fresh.
+  return (
+    <div key={name}>
+      {state.render ? state.render() : <AppView {...build(state.fixture ?? {})} />}
+      <Link
+        href="/states"
+        style={sx(
+          "position: fixed; right: 10px; bottom: 10px; z-index: 80; font-size: 11px; color: #6E6A64; background: #fff; border: 1px solid #E7E4DE; border-radius: 99px; padding: 3px 10px; text-decoration: none; opacity: .85",
+        )}
+      >
+        All states
+      </Link>
+    </div>
+  );
+}
