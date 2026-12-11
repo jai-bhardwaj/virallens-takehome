@@ -41,6 +41,10 @@ describe("chat bubbles match the measured reference", () => {
     }
   });
 
+  it("gives an answer with a table the whole column, so its columns stay in view", () => {
+    expect(rule(".arow:has(.md-table)")).toMatch(/max-width: 100%/);
+  });
+
   it("spaces messages 24 px apart", () => {
     expect(app).toMatch(/className=\{opening \? "tbody topen" : "tbody"\} style=\{sx\("[^"]*gap: 24px/);
   });

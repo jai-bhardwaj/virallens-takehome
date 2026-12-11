@@ -3417,6 +3417,10 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   max-width: 87%;
   min-width: 0;
 }
+/* An answer with a table uses the whole column, so the table keeps its columns in view. */
+.arow:has(.md-table) {
+  max-width: 100%;
+}
 .abub {
   background: var(--bub-ai);
   border-radius: 26px;
