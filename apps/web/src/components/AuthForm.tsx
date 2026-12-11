@@ -110,6 +110,8 @@ const MIN_PASSWORD = 10;
 
 type Field = "email" | "password";
 type FieldErrors = Partial<Record<Field, string>>;
+/** The phone layout asks for the email first, then the password. */
+type Step = "email" | "password";
 
 /** The form's own checks, so a phone shows a clear line under the field instead of the browser's bubble. */
 export function checkAuthFields(mode: "login" | "signup", email: string, password: string): FieldErrors {
@@ -128,17 +130,47 @@ export interface AuthPreview {
   error?: string;
   fields?: FieldErrors;
   email?: string;
+  /** Phone layout only: which of the two steps to show (the email step if left out). */
+  step?: Step;
 }
 
 /**
- * Sign up and sign in. Desktop: the form on the left, the live answer demo on the right. Phones
- * (under 768 px): one column, form first, with the demo replaced by a one-line value statement.
+ * The phone layout's proof card: a question types in, the answer's quote appears and is
+ * highlighted, then the green "Sourced" check. Pure CSS on an 8 s loop (.pc-* in globals.css);
+ * with reduced motion the animations are off and the base styles are the final frame.
+ */
+function ProofCard() {
+  return (
+    <div className="pcard rise d2" role="img" aria-label="Example: the question What's the notice period gets an answer quoting the contract, marked Sourced.">
+      <div className="pc-qrow">
+        <span className="pc-q">
+          <span className="pc-qt">{"What's the notice period?"}</span>
+        </span>
+      </div>
+      <p className="pc-a">
+        …by giving <mark className="pc-m">sixty (60) days written notice</mark>
+      </p>
+      <p className="pc-ok">
+        <CheckIcon />
+        Sourced · northwind-msa.pdf, page 1
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Sign up and sign in. Desktop (768 px and up): the form on the left, the live answer demo on the
+ * right. Phones: their own one-screen layout (.pauth), a small proof card above a two-step form,
+ * the email first and then the password. Both layouts are in the page and CSS shows one, so the
+ * server render is right for either; they share the request and its errors.
  */
 export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; demoAt?: number; preview?: AuthPreview }) {
   const router = useRouter();
   const ids = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const pEmailRef = useRef<HTMLInputElement>(null);
+  const pPasswordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(preview?.error ?? null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>(preview?.fields ?? {});
   const [showPassword, setShowPassword] = useState(false);
@@ -148,11 +180,45 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
   const waitLeft = useSecondsLeft(waitUntil);
   const isSignup = mode === "signup";
+  // Phone layout: the step on show, the email the first step accepted, and the field to focus
+  // once a step change has rendered (the field isn't in the page until then).
+  const [step, setStep] = useState<Step>(preview?.step ?? "email");
+  const [phoneEmail, setPhoneEmail] = useState(preview?.email ?? "");
+  const focusAfterStep = useRef<Field | null>(null);
+
+  useEffect(() => {
+    const f = focusAfterStep.current;
+    if (!f) return;
+    focusAfterStep.current = null;
+    (f === "email" ? pEmailRef : pPasswordRef).current?.focus();
+  }, [step]);
 
   const focusField = (f: Field) => (f === "email" ? emailRef : passwordRef).current?.focus();
   const clearField = (f: Field) => {
     if (fieldErrors[f]) setFieldErrors((errs) => ({ ...errs, [f]: undefined }));
   };
+
+  /** The request both layouts make once their own checks pass. onFieldError gets the field a 400 names. */
+  async function send(email: string, password: string, onFieldError: (f: Field) => void) {
+    setBusy(true);
+    try {
+      await signOutSettled();
+      await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
+      setLeaving(true);
+      await afterExit(450);
+      router.replace("/");
+    } catch (err) {
+      const field = err instanceof ApiError && err.status === 400 && (err.field === "email" || err.field === "password") ? err.field : null;
+      if (field) {
+        setFieldErrors({ [field]: (err as Error).message });
+        onFieldError(field);
+      } else {
+        setError((err as Error).message);
+      }
+      setWaitUntil(err instanceof ApiError && err.status === 429 && err.retryAfter ? deadlineIn(err.retryAfter) : null);
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -170,24 +236,53 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
       focusField(first);
       return;
     }
-    setBusy(true);
-    try {
-      await signOutSettled();
-      await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
-      setLeaving(true);
-      await afterExit(450);
-      router.replace("/");
-    } catch (err) {
-      const field = err instanceof ApiError && err.status === 400 && (err.field === "email" || err.field === "password") ? err.field : null;
-      if (field) {
-        setFieldErrors({ [field]: (err as Error).message });
-        focusField(field);
-      } else {
-        setError((err as Error).message);
+    await send(email, password, focusField);
+  }
+
+  /** Go to the other phone step and focus its field once it has rendered. */
+  function goToStep(next: Step) {
+    focusAfterStep.current = next;
+    setStep(next);
+  }
+
+  /** Phone: the email step checks only the email and moves on; the password step sends. */
+  async function phoneSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || preview) return;
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    setError(null);
+    if (step === "email") {
+      const emailProblem = checkAuthFields(mode, email, "").email;
+      setFieldErrors(emailProblem ? { email: emailProblem } : {});
+      if (emailProblem) {
+        pEmailRef.current?.focus();
+        return;
       }
-      setWaitUntil(err instanceof ApiError && err.status === 429 && err.retryAfter ? deadlineIn(err.retryAfter) : null);
-      setBusy(false);
+      setPhoneEmail(email);
+      goToStep("password");
+      return;
     }
+    const password = String(form.get("password") ?? "");
+    const problems = checkAuthFields(mode, email, password);
+    setFieldErrors(problems);
+    if (problems.email) {
+      goToStep("email");
+      return;
+    }
+    if (problems.password) {
+      pPasswordRef.current?.focus();
+      return;
+    }
+    // An email the server turns down is shown under the email field, on the first step.
+    await send(email, password, (f) => (f === "email" ? goToStep("email") : pPasswordRef.current?.focus()));
+  }
+
+  /** Phone: "Change" goes back to the email step with the email still filled in. */
+  function changeEmail() {
+    setFieldErrors({});
+    setError(null);
+    goToStep("email");
   }
 
   const label = waitLeft > 0 ? `Try again in ${shortWait(waitLeft)}` : busy ? (isSignup ? "Creating account" : "Signing in") : isSignup ? "Create account" : "Sign in";
@@ -197,25 +292,145 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const passwordErrId = `${ids}-password-error`;
   const passwordDescribedBy = [fieldErrors.password ? passwordErrId : null, isSignup ? passwordNoteId : null].filter(Boolean).join(" ") || undefined;
 
+  const screen = leaving ? "leave" : "screen";
+  const onPasswordStep = step === "password";
+  const pEmailErrId = `${ids}-p-email-error`;
+  const pPasswordId = `${ids}-p-password`;
+  const pPasswordNoteId = `${ids}-p-password-note`;
+  const pPasswordErrId = `${ids}-p-password-error`;
+  const pPasswordDescribedBy = [fieldErrors.password ? pPasswordErrId : null, isSignup ? pPasswordNoteId : null].filter(Boolean).join(" ") || undefined;
+  const pLabel = onPasswordStep ? label : "Continue";
+
   return (
     <main style={sx("min-height: 100dvh; color: #1D1C1A; font-size: 14px; background: #FAF9F6")}>
-      <div className={leaving ? "leave" : "screen"} style={sx("min-height: 100dvh; display: flex; flex-wrap: wrap")}>
+      {/* Phones (under 768 px). Hidden on desktop by CSS; see .pauth in globals.css. */}
+      <div className={`pauth ${screen}`} data-noscroll="">
+        <div className="pa-top rise d1">
+          <Wordmark size={24} />
+        </div>
+        <div className="pa-main">
+          <ProofCard />
+          <h1 className="pa-h rise d3">{onPasswordStep ? (isSignup ? "Create a password" : "Enter your password") : isSignup ? "Create your account" : "Welcome back"}</h1>
+          {onPasswordStep ? (
+            <p className="pa-chip rise d3">
+              <span className="pa-chipmail">{phoneEmail}</span>
+              <button type="button" className="pa-change" onClick={changeEmail} disabled={busy} aria-label={`Change email (${phoneEmail})`}>
+                Change
+              </button>
+            </p>
+          ) : (
+            <p className="pa-sub rise d3">{isSignup ? "Ask your documents. Every answer shows its source." : "Sign in to ask your documents."}</p>
+          )}
+          <form className="pa-form rise d4" noValidate onSubmit={phoneSubmit} aria-busy={busy}>
+            {onPasswordStep ? (
+              <div>
+                {/* The accepted email, kept in the form for the request and for password managers. */}
+                <input className="srOnly" type="email" name="email" autoComplete="username" value={phoneEmail} readOnly tabIndex={-1} aria-hidden />
+                <div style={sx("position: relative")}>
+                  <label style={sx("display: block")}>
+                    <span className="pa-lab">Password</span>
+                    <input
+                      ref={pPasswordRef}
+                      id={pPasswordId}
+                      className="authin pw pa-in"
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      required
+                      minLength={isSignup ? MIN_PASSWORD : undefined}
+                      maxLength={isSignup ? 128 : 256}
+                      autoComplete={isSignup ? "new-password" : "current-password"}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="go"
+                      placeholder={isSignup ? "At least 10 characters" : "Your password"}
+                      aria-invalid={fieldErrors.password ? true : undefined}
+                      aria-describedby={pPasswordDescribedBy}
+                      onChange={() => clearField("password")}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="pwtog pa-tog"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-controls={pPasswordId}
+                  >
+                    <EyeIcon off={showPassword} />
+                  </button>
+                </div>
+                {fieldErrors.password && (
+                  <span id={pPasswordErrId} className="pa-err">
+                    {fieldErrors.password}
+                  </span>
+                )}
+                {isSignup && (
+                  <span id={pPasswordNoteId} className="pa-note">
+                    At least 10 characters, and not a common password.
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div>
+                <label style={sx("display: block")}>
+                  <span className="pa-lab">Email</span>
+                  <input
+                    ref={pEmailRef}
+                    className="authin pa-in"
+                    type="email"
+                    name="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="next"
+                    required
+                    maxLength={254}
+                    defaultValue={phoneEmail}
+                    placeholder="you@company.com"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={fieldErrors.email ? pEmailErrId : undefined}
+                    onChange={() => clearField("email")}
+                  />
+                </label>
+                {fieldErrors.email && (
+                  <span id={pEmailErrId} className="pa-err">
+                    {fieldErrors.email}
+                  </span>
+                )}
+              </div>
+            )}
+            {/* Kept in the page, empty, so screen readers announce an error when one appears. */}
+            <div role="alert">{error && <p className="pa-banner rise">{error}</p>}</div>
+            <button type="submit" className="btn pa-btn" disabled={busy || (onPasswordStep && waitLeft > 0)} style={{ opacity: onPasswordStep && waitLeft > 0 ? 0.6 : 1 }}>
+              {busy && <Dots color="#FAF9F6" />}
+              {pLabel}
+            </button>
+          </form>
+          {!onPasswordStep && (
+            <p className="pa-switch rise d5">
+              {isSignup ? "Already have an account?" : "New here?"}{" "}
+              <Link href={isSignup ? "/login" : "/signup"} className="pa-link">
+                {isSignup ? "Sign in" : "Create an account"}
+              </Link>
+            </p>
+          )}
+        </div>
+        <p className="pa-foot">Private to your account. Every quote is checked against your file.</p>
+      </div>
+      {/* Desktop (768 px and up). */}
+      <div className={`dauth ${screen}`} style={sx("min-height: 100dvh; display: flex; flex-wrap: wrap")}>
         <section className="authcol" style={sx("flex: 1 1 460px; display: flex; justify-content: center")}>
           <div style={sx("width: 100%; max-width: 360px")}>
             <div className="rise d1 wide">
               <Wordmark size={26} />
-            </div>
-            <div className="rise d1 ponly">
-              <Wordmark size={24} />
             </div>
             <h1 className="rise d2 authh" style={{ ...sx("font-weight: 400; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: SERIF }}>
               {isSignup ? "Create your account" : "Welcome back"}
             </h1>
             <p className="rise d3 wide" style={sx("margin: 10px 0 0; color: #6E6A64; line-height: 1.55")}>
               Ask questions about your own documents. Every answer shows the exact passage it came from.
-            </p>
-            <p className="rise d3 ponly" style={sx("margin: 8px 0 0; color: #6E6A64; line-height: 1.5")}>
-              Every answer cites the exact passage.
             </p>
             <form className="rise d4 authform" noValidate onSubmit={submit} aria-busy={busy} style={sx("display: flex; flex-direction: column; gap: 14px")}>
               <div>
