@@ -186,7 +186,7 @@ export function HistoryMenu({
           role="dialog"
           aria-label="Chat history"
           style={sx(
-            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08); display: flex; flex-direction: column",
+            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: var(--elev-2); display: flex; flex-direction: column",
           )}
         >
           <span className="grab" aria-hidden data-sheet-handle="" />

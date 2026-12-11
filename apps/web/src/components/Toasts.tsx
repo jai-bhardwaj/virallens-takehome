@@ -28,7 +28,7 @@ export function ToastView({ toast, open, onDismiss }: { toast: ToastState | null
     <div className={`toast${open ? " on" : ""}`} aria-hidden={!open} role={toast?.tone === "error" ? "alert" : "status"}>
       <div
         style={sx(
-          "background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: 0 12px 30px -12px var(--a-0-0-0-0p35); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap",
+          "background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: var(--elev-2); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap",
         )}
       >
         {toast?.tone === "error" && <span aria-hidden style={sx("width: 7px; height: 7px; flex: none; border-radius: 9px; background: var(--c-f0a08f)")} />}

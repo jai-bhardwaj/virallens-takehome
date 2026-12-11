@@ -540,9 +540,7 @@ textarea,
   background: var(--c-faf9f6);
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 10px 28px -18px var(--a-29-28-26-0p14);
+  box-shadow: var(--elev-1);
   overflow: hidden;
   transition: margin-left var(--dur-side) var(--ease-ios);
 }
@@ -700,9 +698,7 @@ textarea,
   font-size: 12px;
   line-height: 1.5;
   color: var(--c-4a4743);
-  box-shadow:
-    0 12px 32px -12px var(--a-29-28-26-0p28),
-    0 2px 6px -2px var(--a-29-28-26-0p08);
+  box-shadow: var(--elev-2);
   animation: fade var(--dur-pop) var(--ease-out) both;
   pointer-events: none;
 }
@@ -792,9 +788,7 @@ textarea,
   border: 1px solid var(--c-e7e4de);
   border-radius: 14px;
   padding: 10px;
-  box-shadow:
-    0 14px 34px -16px var(--a-29-28-26-0p35),
-    0 2px 6px -2px var(--a-29-28-26-0p08);
+  box-shadow: var(--elev-2);
 }
 .selact {
   height: 36px;
@@ -1449,9 +1443,7 @@ textarea,
   background: var(--c-faf9f6);
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 10px 28px -18px var(--a-29-28-26-0p14);
+  box-shadow: var(--elev-1);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1511,9 +1503,7 @@ textarea,
   .svpanel {
     width: auto;
     margin: 10px;
-    box-shadow:
-      0 1px 2px var(--a-29-28-26-0p05),
-      0 24px 60px -24px var(--a-29-28-26-0p32);
+    box-shadow: var(--elev-3);
   }
   /* Kept in the page so it can fade out with the viewer, not vanish before it. */
   .svscrim {
@@ -1718,7 +1708,7 @@ textarea,
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -12px 40px -16px var(--a-29-28-26-0p3);
+    box-shadow: var(--elev-up);
   }
   .svbody {
     flex: 1 1 auto;
@@ -1791,7 +1781,7 @@ textarea,
     border-radius: 22px 22px 0 0 !important;
     padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
     box-shadow:
-      0 -12px 40px -16px var(--a-29-28-26-0p3),
+      var(--elev-up),
       0 120px 0 0 var(--c-ffffff) !important;
   }
 
@@ -2213,9 +2203,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p14),
-    0 12px 28px -10px var(--a-29-28-26-0p35);
+  box-shadow: var(--elev-2);
   animation: fabin var(--dur-settle) var(--spring) backwards;
 }
 .fab svg {
@@ -2658,9 +2646,7 @@ textarea,
   color: var(--c-1d1c1a);
   font-size: 12.5px;
   font-weight: 500;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p05),
-    0 8px 20px -10px var(--a-29-28-26-0p25);
+  box-shadow: var(--elev-2);
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, calc(8px * var(--move))) scale(calc(1 - 0.06 * var(--move)));
@@ -2899,9 +2885,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
   padding: 12px 14px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 14px 30px -20px var(--a-29-28-26-0p22);
+  box-shadow: var(--elev-2);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3329,7 +3313,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   border-radius: 14px;
   background: var(--c-ffffff);
   border: 1px solid var(--c-e7e4de);
-  box-shadow: 0 16px 40px -16px var(--a-29-28-26-0p25);
+  box-shadow: var(--elev-2);
   max-height: min(340px, 50vh);
   overflow-y: auto;
   overscroll-behavior: contain;

@@ -858,7 +858,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     if (canSend) ask(p.question);
                   }}
                   style={sx(
-                    "position: relative; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 16px 40px -24px var(--a-29-28-26-0p18)",
+                    "position: relative; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: var(--elev-2)",
                   )}
                 >
                   <SlashMenu open={slashOpen} commands={slashList} active={slashIndex} onHover={setSlashActive} onPick={pickSlash} />

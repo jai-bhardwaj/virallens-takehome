@@ -69,7 +69,7 @@ export function SourceDetail({ s }: { s: Source }) {
   return (
     <div
       style={sx(
-        "border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 10px 28px -22px var(--a-29-28-26-0p2)",
+        "border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 14px; padding: 14px 16px; box-shadow: var(--elev-1)",
       )}
     >
       <div className="t13" style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64); min-width: 0")}>
