@@ -103,6 +103,8 @@ function LoaderShowcase() {
 const phone = (s: string, label: string) => ({ s, w: 390, h: 844, label: `${label} · 390 × 844` });
 const small = (s: string, label: string) => ({ s, w: 360, h: 740, label: `${label} · 360 × 740` });
 const sized = (s: string, w: number, h: number, label: string) => ({ s, w, h, label: `${label} · ${w} × ${h}` });
+/** The phone sign-in screens at the smallest and largest phones they must fit without scrolling, and with a keyboard open (560 px or less tall). */
+const authSizes = (s: string, label: string) => [sized(s, 360, 640, label), sized(s, 390, 844, label), sized(s, 430, 932, label), sized(s, 360, 480, `${label}, keyboard open`)];
 /** Where the History button sits in a 1440 px window, for fixtures that open the dropdown. */
 const HIST_POS = { right: 61, top: 59 };
 const CHAT = { chats: F.chats, activeChatId: "c1" };
@@ -114,6 +116,22 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   "signup-busy": { title: "Sign up, submitting", render: () => <AuthForm mode="signup" preview={{ busy: true }} demoAt={6000} /> },
   login: { title: "Sign in", render: () => <AuthForm mode="login" preview={{}} /> },
   "login-error": { title: "Sign in, wrong password", render: () => <AuthForm mode="login" preview={{ error: "Wrong email or password." }} demoAt={6000} /> },
+  "login-password": {
+    title: "Sign in, password step (phone layout; narrow the window under 768 px)",
+    render: () => <AuthForm mode="login" preview={{ email: "sam@company.com", step: "password" }} demoAt={6000} />,
+  },
+  "login-password-error": {
+    title: "Sign in, password step, wrong password (phone layout)",
+    render: () => <AuthForm mode="login" preview={{ email: "sam@company.com", step: "password", error: "Wrong email or password." }} demoAt={6000} />,
+  },
+  "signup-password": {
+    title: "Sign up, password step (phone layout)",
+    render: () => <AuthForm mode="signup" preview={{ email: "sam@company.com", step: "password" }} demoAt={6000} />,
+  },
+  "signup-email-error": {
+    title: "Sign up, email step with an email error (phone layout)",
+    render: () => <AuthForm mode="signup" preview={{ email: "sam@company", fields: { email: "Enter an email address like name@company.com." } }} demoAt={6000} />,
+  },
   "auth-errors": {
     title: "Sign up, inline field errors",
     render: () => (
@@ -121,19 +139,39 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     ),
   },
   "login-phone": {
-    title: "Phone: sign in (form first, above the fold)",
+    title: "Phone: sign in, email step (proof card, headline, Continue)",
     note: "Drawn in phone-sized frames.",
     render: () => <PhoneFrames frames={[phone("login", "Sign in"), small("login", "Sign in")]} />,
   },
   "signup-phone": {
-    title: "Phone: sign up (form first, above the fold)",
+    title: "Phone: sign up, email step",
     note: "Drawn in phone-sized frames.",
     render: () => <PhoneFrames frames={[phone("signup", "Sign up"), small("signup", "Sign up")]} />,
   },
   "auth-phone-error": {
-    title: "Phone: errors under the fields, and a server error",
+    title: "Phone: an error under the email field, and a server error on the password step",
     note: "Drawn in phone-sized frames.",
-    render: () => <PhoneFrames frames={[phone("auth-errors", "Sign up, field errors"), small("login-error", "Sign in, wrong password")]} />,
+    render: () => <PhoneFrames frames={[phone("signup-email-error", "Sign up, email error"), small("login-password-error", "Sign in, wrong password")]} />,
+  },
+  "phone-login-email": {
+    title: "Phone sign-in, step 1 (email) at 360 × 640, 390 × 844, 430 × 932 and with the keyboard open",
+    note: "Drawn in phone-sized frames; none should scroll.",
+    render: () => <PhoneFrames frames={authSizes("login", "Sign in, email")} />,
+  },
+  "phone-login-password": {
+    title: "Phone sign-in, step 2 (password) at each phone size and with the keyboard open",
+    note: "Drawn in phone-sized frames; none should scroll.",
+    render: () => <PhoneFrames frames={authSizes("login-password", "Sign in, password")} />,
+  },
+  "phone-signup-password": {
+    title: "Phone sign-up, step 2 (create a password) at each phone size",
+    note: "Drawn in phone-sized frames; none should scroll.",
+    render: () => <PhoneFrames frames={authSizes("signup-password", "Sign up, password")} />,
+  },
+  "phone-signup-email-error": {
+    title: "Phone sign-up with an email error at each phone size",
+    note: "Drawn in phone-sized frames; none should scroll.",
+    render: () => <PhoneFrames frames={authSizes("signup-email-error", "Sign up, email error")} />,
   },
   "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
   launch: { title: "Launch: the loader and \"Opening your documents\"", render: () => <LaunchScreen /> },
