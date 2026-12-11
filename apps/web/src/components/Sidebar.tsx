@@ -553,7 +553,7 @@ export function Sidebar(p: SidebarProps) {
       className={`side enter${p.open ? "" : " shut"}${p.drawer ? " drawer" : ""}`}
       aria-label="Documents and folders"
       inert={isPhone ? !p.drawer : !p.open}
-      style={sx("background: #F4F2EE; border-right: 1px solid #E7E4DE; height: 100%")}
+      style={sx("background: #F4F2EE; height: 100%")}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();

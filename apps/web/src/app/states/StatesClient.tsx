@@ -42,6 +42,31 @@ interface Fixture {
 }
 
 const three = [F.msa, F.vendor, F.handbook];
+
+/**
+ * Phone states: other states drawn in phone-sized frames (390×844 and 360×740), so the phone layout
+ * shows at any window width. Each frame is its own viewport, so the real phone CSS applies.
+ */
+function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; label: string }[] }) {
+  return (
+    <main style={sx("min-height: 100dvh; background: #ECE9E3; padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start")}>
+      {frames.map((f) => (
+        <figure key={f.label} style={sx("margin: 0")}>
+          <iframe
+            title={f.label}
+            src={`/states?s=${f.s}&frame=1`}
+            width={f.w}
+            height={f.h}
+            style={sx("display: block; border: 1px solid #D9D5CD; border-radius: 28px; background: #FAF9F6; box-shadow: 0 18px 40px -24px rgba(29,28,26,.3)")}
+          />
+          <figcaption style={sx("margin-top: 10px; text-align: center; font-size: 12px; color: #6E6A64")}>{f.label}</figcaption>
+        </figure>
+      ))}
+    </main>
+  );
+}
+const phone = (s: string, label: string) => ({ s, w: 390, h: 844, label: `${label} · 390 × 844` });
+const small = (s: string, label: string) => ({ s, w: 360, h: 740, label: `${label} · 360 × 740` });
 const POP = { left: 284, top: 236 };
 
 /** Every state the prototype shows, drawn by the real components with made-up data. */
@@ -163,6 +188,10 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     fixture: { docs: three, toast: { text: "vendor-onboarding-notes.txt is ready.", actions: [{ label: "Chat with this file", primary: true }, { label: "Keep All documents" }] } },
   },
   "toast-undo": { title: "Toast after filing a batch", fixture: { docs: F.bulkDocs, usage: F.usage({ docs: 58 }), toast: { text: "Filed 58 files into 3 folders.", actions: [{ label: "Undo", primary: true }] } } },
+  "shell-phone": {
+    title: "Phone: main panel full width and height (no inset, radius or shadow)",
+    render: () => <PhoneFrames frames={[phone("shell", "Empty chat"), small("answer", "Answer with the source open")]} />,
+  },
   "phone-drawer": { title: "Phone drawer (open below 768 px wide)", note: "Narrow the window under 768 px to see the drawer and scrim.", fixture: { docs: three, suggestions: F.suggestions, initial: { drawer: true } } },
 };
 
@@ -229,7 +258,10 @@ function build(fx: Fixture): AppViewProps {
 
 
 export function StatesClient() {
-  const name = useSearchParams().get("s");
+  const params = useSearchParams();
+  const name = params.get("s");
+  // Inside a phone frame the "All states" link is left out.
+  const framed = params.get("frame") === "1";
   const state = name ? STATES[name] : undefined;
   if (!state) {
     return (
@@ -254,14 +286,16 @@ export function StatesClient() {
   return (
     <div key={name}>
       {state.render ? state.render() : <AppView {...build(state.fixture ?? {})} />}
-      <Link
-        href="/states"
-        style={sx(
-          "position: fixed; right: 10px; bottom: 10px; z-index: 80; font-size: 11px; color: #6E6A64; background: #fff; border: 1px solid #E7E4DE; border-radius: 99px; padding: 3px 10px; text-decoration: none; opacity: .85",
-        )}
-      >
-        All states
-      </Link>
+      {!framed && (
+        <Link
+          href="/states"
+          style={sx(
+            "position: fixed; right: 10px; bottom: 10px; z-index: 80; font-size: 11px; color: #6E6A64; background: #fff; border: 1px solid #E7E4DE; border-radius: 99px; padding: 3px 10px; text-decoration: none; opacity: .85",
+          )}
+        >
+          All states
+        </Link>
+      )}
     </div>
   );
 }

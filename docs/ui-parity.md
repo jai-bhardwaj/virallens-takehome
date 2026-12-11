@@ -1,6 +1,7 @@
 # UI parity with the approved prototype
 
-The source of truth is the approved clickable prototype, `Prototype.dc.html` (outside this repo). This page checks the
+The source of truth is the approved clickable prototype, `Prototype.dc.html` (a copy is kept at
+`apps/web/public/prototype/Prototype.dc.html`). This page checks the
 real app against it screen by screen. A box is ticked only when the real markup, inline styles, CSS, icons
 and copy were compared with the prototype's and match, apart from the differences written under it.
 
@@ -35,6 +36,12 @@ Differences:
 
 ## 2. App shell
 
+- [x] Floating main panel: the page is the sidebar tint #F4F2EE, the sidebar sits flush on it with no right
+  border, and the main area (header, thread, composer) is a #FAF9F6 panel inset 10 px from the top, right and
+  bottom, with a 1 px #E7E4DE border, 16 px radius and a very soft shadow; the thread scrolls inside it. With
+  the sidebar collapsed the panel keeps a 10 px left inset (its edge follows the sidebar's width transition).
+  On phones the panel is full width and height with no inset, radius or shadow. [`shell`, `side-collapsed`,
+  `shell-phone`]
 - [x] 272 px sidebar on #F4F2EE: mark + wordmark (22 px) + collapse button, New chat, Upload a document,
   Upload a folder. [`shell`]
 - [x] Folders list: All documents (outline square) and each folder with its colour dot (Legal #6F86A6,
@@ -194,7 +201,7 @@ Differences:
 
 ## 10. Loading and launch
 
-- [x] The launch skeleton has the loaded screen's layout: 272 px sidebar with the real wordmark and grey bars
+- [x] The launch skeleton has the loaded screen's layout (tinted page, floating panel): 272 px sidebar with the real wordmark and grey bars
   for actions, folders and files, the header chip, the empty-state heading and step cards, and the composer.
   [`loading`]
 - [x] A failed launch shows the reason and "Try again" in the same frame. [`loading-error`]

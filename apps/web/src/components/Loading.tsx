@@ -9,9 +9,9 @@ import { Skeleton, Wordmark } from "./ui";
  */
 export function AppSkeleton({ error, onRetry }: { error?: string | null; onRetry?: () => void }) {
   return (
-    <div style={sx("min-height: 640px; height: 100dvh; color: #1D1C1A; font-size: 14px; background: #FAF9F6")} aria-busy={!error}>
+    <div style={sx("min-height: 640px; height: 100dvh; color: #1D1C1A; font-size: 14px; background: #F4F2EE")} aria-busy={!error}>
       <div style={sx("height: 100%; display: flex")}>
-        <aside className="side wide" aria-hidden style={sx("background: #F4F2EE; border-right: 1px solid #E7E4DE; height: 100%")}>
+        <aside className="side wide" aria-hidden style={sx("background: #F4F2EE; height: 100%")}>
           <div style={sx("width: 272px; height: 100%; display: flex; flex-direction: column")}>
             <div style={sx("height: 52px; flex: none; display: flex; align-items: center; padding: 0 10px 0 16px")}>
               <Wordmark size={24} />
@@ -55,7 +55,7 @@ export function AppSkeleton({ error, onRetry }: { error?: string | null; onRetry
             </div>
           </div>
         </aside>
-        <main style={sx("flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; padding-top: var(--safe-top)")}>
+        <main className="panel" style={sx("flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-top)")}>
           <div style={sx("height: 52px; flex: none; display: flex; align-items: center; padding: 0 22px")}>
             <Skeleton style={sx("width: 170px; height: 14px")} />
           </div>
