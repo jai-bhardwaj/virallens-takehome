@@ -21,6 +21,13 @@ export const TOP_K = 8;
 export const MAX_PER_DOCUMENT = 3;
 /** Ranked candidates taken from each search before the caps apply, so there are other documents to pick from. */
 export const CANDIDATES = 50;
+/**
+ * A question about all or every item ("a table of all my offer letters") needs one passage
+ * from many documents, not the eight best passages. These limits apply to such questions.
+ */
+export const ALL_ITEMS = { total: 60, perDocument: 2, candidates: 400 };
+const ALL_ITEMS_QUESTION = /\b(?:all|every|each|list|table|tabular|compare|comparison|across)\b/i;
+export const asksAboutAllItems = (question: string) => ALL_ITEMS_QUESTION.test(question);
 const MIN_VECTOR_SCORE = 0.35;
 
 const retrievedChunkSchema = z.object({
@@ -178,13 +185,14 @@ async function retrieveScored(
   userId: string,
   query: string,
   documentIds?: string[],
+  limits: { total: number; perDocument: number; candidates: number } = { total: TOP_K, perDocument: MAX_PER_DOCUMENT, candidates: CANDIDATES },
 ): Promise<{ chunks: RetrievedChunk[]; vectorScores: Map<string, number> }> {
-  const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds, CANDIDATES)];
+  const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds, limits.candidates)];
   const vectorScores = new Map<string, number>();
   if (deps.embedder) {
     try {
       const [q] = await deps.embedder.embed([query], "query");
-      const hits = vectorSearch(deps.db, userId, q, documentIds, CANDIDATES).filter((h) => h.score >= MIN_VECTOR_SCORE);
+      const hits = vectorSearch(deps.db, userId, q, documentIds, limits.candidates).filter((h) => h.score >= MIN_VECTOR_SCORE);
       for (const h of hits) vectorScores.set(h.chunkId, h.score);
       lists.push(hits);
     } catch (err) {
@@ -206,7 +214,7 @@ async function retrieveScored(
   );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
   const fused = ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
-  return { chunks: selectPassages(await rerankCandidates(deps, query, fused)), vectorScores };
+  return { chunks: selectPassages(await rerankCandidates(deps, query, fused), [], limits.total, limits.perDocument), vectorScores };
 }
 
 /**
@@ -466,13 +474,17 @@ async function answerFromDocuments(
   // standalone ones only fill free slots, so a short standalone question isn't pulled
   // toward the previous topic.
   const rewrittenFirst = modelRewrote || followUp.cue || ownTerms < 2;
-  const first = await retrieveScored(deps, userId, question, documentIds);
+  const allItems = asksAboutAllItems(question);
+  const limits = allItems ? ALL_ITEMS : undefined;
+  const first = await retrieveScored(deps, userId, question, documentIds, limits);
   let chunks = first.chunks;
   const vectorScores = first.vectorScores;
   if (rewritten) {
-    const extra = await retrieveScored(deps, userId, rewritten, documentIds);
+    const extra = await retrieveScored(deps, userId, rewritten, documentIds, limits);
     for (const [id, score] of extra.vectorScores) if (!vectorScores.has(id)) vectorScores.set(id, score);
-    chunks = rewrittenFirst ? selectPassages(chunks, extra.chunks) : selectPassages(extra.chunks, chunks);
+    const total = limits?.total ?? TOP_K;
+    const perDocument = limits?.perDocument ?? MAX_PER_DOCUMENT;
+    chunks = rewrittenFirst ? selectPassages(chunks, extra.chunks, total, perDocument) : selectPassages(extra.chunks, chunks, total, perDocument);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
@@ -507,10 +519,12 @@ async function answerFromDocuments(
     return source;
   });
 
+  const coverage = { inScope: documentsInScope(deps.db, userId, documentIds), inSources: new Set(sent.map((c) => c.documentId)).size };
+
   let modelAnswer: ModelAnswer;
   let usage: TokenUsage | undefined;
   try {
-    const reply = await deps.model.answer({ question, history, sources });
+    const reply = await deps.model.answer({ question, history, sources, coverage });
     usage = reply.usage;
     modelAnswer = parseModelAnswer(reply);
   } catch (err) {
@@ -569,5 +583,21 @@ async function answerFromDocuments(
       usage = addUsage(usage, (err as { usage?: TokenUsage }).usage);
     }
   }
+  // A question about every item that hit the passage cap says so plainly, so a table of
+  // 40 rows is never read as all 60. (Below the cap, a missing document didn't match.)
+  if (allItems && !whole && sent.length >= ALL_ITEMS.total && coverage.inSources < coverage.inScope) {
+    content += `\n\nThis answer is based on ${coverage.inSources} of the ${coverage.inScope} documents in scope. To cover the rest, ask about one folder or fewer files at a time.`;
+  }
   return { status: modelAnswer.status, content, sources: verified.sources, usage };
+}
+
+/** How many of the user's documents a question is about: the scoped ones, or all of them. */
+function documentsInScope(db: DB, userId: string, documentIds?: string[]): number {
+  if (documentIds && documentIds.length > 0) {
+    const row = db
+      .prepare(`SELECT count(*) AS n FROM documents WHERE user_id = ? AND id IN (${documentIds.map(() => "?").join(",")})`)
+      .get(userId, ...documentIds) as { n: number };
+    return row.n;
+  }
+  return (db.prepare("SELECT count(*) AS n FROM documents WHERE user_id = ?").get(userId) as { n: number }).n;
 }

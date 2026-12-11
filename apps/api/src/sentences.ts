@@ -40,12 +40,46 @@ export interface SentenceCheck {
  * documents leave out, and a list's lead-in line ("The fees are:") when an item under it
  * is kept. Everything else is dropped.
  */
+const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const HEADING = /^\s*#{1,6}\s+\S/;
+
+/**
+ * Marks the Markdown table rows of an answer: for each table (a run of lines with "|"
+ * that has a separator row), its header and separator rows are "frame" and the rows
+ * under them are "row". Other lines are left out of the map.
+ */
+function tableLines(lines: string[]): Map<number, "frame" | "row"> {
+  const out = new Map<number, "frame" | "row">();
+  for (let i = 1; i < lines.length; i++) {
+    if (!TABLE_SEPARATOR.test(lines[i]) || !lines[i - 1].includes("|")) continue;
+    out.set(i - 1, "frame");
+    out.set(i, "frame");
+    for (let j = i + 1; j < lines.length && lines[j].includes("|") && lines[j].trim(); j++) out.set(j, "row");
+  }
+  return out;
+}
+
 export function keepCitedSentences(content: string): SentenceCheck {
   const dropped: string[] = [];
   let cited = 0;
   const lines = content.split("\n");
-  const kept: (string | null)[] = lines.map((line) => {
+  const table = tableLines(lines);
+  const kept: (string | null)[] = lines.map((line, i) => {
     if (!line.trim()) return "";
+    // A table row is one claim: kept whole when it cites, dropped whole when it doesn't.
+    // Header and separator rows claim nothing and are decided below, by the rows under them.
+    const kind = table.get(i);
+    if (kind === "frame") return line;
+    if (kind === "row") {
+      if (MARKER.test(line)) {
+        cited += 1;
+        return line;
+      }
+      dropped.push(line.trim());
+      return null;
+    }
+    // A heading claims nothing; it is decided below, by the lines under it.
+    if (HEADING.test(line)) return line;
     const sentences = splitSentences(line.trim());
     const keep = sentences.filter((s) => {
       if (MARKER.test(s)) {
@@ -62,12 +96,36 @@ export function keepCitedSentences(content: string): SentenceCheck {
     const indent = line.match(/^\s*/)![0];
     return indent + keep.join(" ");
   });
+  // A table's header and separator stay only if one of its rows was kept.
+  for (const [i, kind] of table) {
+    if (kind !== "frame" || kept[i] === null) continue;
+    let j = i + 1;
+    while (table.get(j) === "frame") j++;
+    let anyRow = false;
+    for (; table.get(j) === "row"; j++) if (kept[j] !== null) anyRow = true;
+    if (!anyRow) {
+      for (let k = i; k < j; k++) if (table.get(k) === "frame") kept[k] = null;
+    }
+  }
+  // A heading stays only if a kept, cited line follows before the next heading.
+  for (let i = 0; i < kept.length; i++) {
+    if (!kept[i] || !HEADING.test(kept[i]!)) continue;
+    let supported = false;
+    for (let j = i + 1; j < kept.length && !(kept[j] && HEADING.test(kept[j]!)); j++) if (kept[j] && MARKER.test(kept[j]!)) supported = true;
+    if (!supported) {
+      dropped.push(kept[i]!.trim());
+      kept[i] = null;
+    }
+  }
   // A lead-in line stays only if a kept, cited line follows before the next blank line.
   for (let i = 0; i < kept.length; i++) {
     const line = kept[i];
     if (!line || !line.trim().endsWith(":") || MARKER.test(line)) continue;
     let supported = false;
-    for (let j = i + 1; j < kept.length && kept[j] !== ""; j++) if (kept[j] && MARKER.test(kept[j]!)) supported = true;
+    // The block it introduces may start after one blank line (a table or list under "Here are your offers:").
+    let j = i + 1;
+    while (j < kept.length && (kept[j] === "" || kept[j] === null) && j <= i + 2) j++;
+    for (; j < kept.length && kept[j] !== ""; j++) if (kept[j] && MARKER.test(kept[j]!)) supported = true;
     if (!supported) {
       dropped.push(line.trim());
       kept[i] = null;
