@@ -1,17 +1,40 @@
 import path from "node:path";
 import { extractDocx } from "./docx.js";
+import { extractHtml } from "./html.js";
 import { DEFAULT_MAX_PAGES, extractPdf } from "./pdf.js";
-import { ExtractionError, type Extraction } from "./types.js";
+import { extractPptx } from "./pptx.js";
+import { ExtractionError, noReadableText, requireText, type Extraction } from "./types.js";
+import { DEFAULT_MAX_ROWS, extractXlsx } from "./xlsx.js";
 
-export { ExtractionError } from "./types.js";
-export type { Extraction, ExtractedPage } from "./types.js";
+export { ExtractionError, NO_READABLE_TEXT } from "./types.js";
+export type { Extraction, ExtractedPage, ExtractionErrorCode } from "./types.js";
 
-export const SUPPORTED_EXTENSIONS = [".pdf", ".docx", ".txt", ".md", ".csv"];
+export const SUPPORTED_EXTENSIONS = [".pdf", ".docx", ".xlsx", ".pptx", ".html", ".htm", ".txt", ".md", ".csv"];
 
-/** Signatures of common binary formats, so a binary file renamed to .txt is caught by its bytes. */
+const UNSUPPORTED = "Unsupported file type. Upload a PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), HTML, text, Markdown or CSV file.";
+
+/** Older binary Office formats, which people often have: say what to save them as. */
+const LEGACY: Record<string, string> = {
+  ".doc": "Older Word files (.doc) aren't supported. Save it as .docx and upload it again.",
+  ".xls": "Older Excel files (.xls) aren't supported. Save it as .xlsx and upload it again.",
+  ".ppt": "Older PowerPoint files (.ppt) aren't supported. Save it as .pptx and upload it again.",
+};
+
+/** The zip-based Office formats: the part that proves the type, and how to name it to a person. */
+const OFFICE: Record<string, { part: string; kind: string; app: string; legacy: string }> = {
+  ".docx": { part: "word/document.xml", kind: "a Word document", app: "Word", legacy: ".doc" },
+  ".xlsx": { part: "xl/workbook.xml", kind: "an Excel workbook", app: "Excel", legacy: ".xls" },
+  ".pptx": { part: "ppt/presentation.xml", kind: "a PowerPoint deck", app: "PowerPoint", legacy: ".ppt" },
+};
+
+const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+const ZIP = [0x50, 0x4b, 0x03, 0x04]; // PK\x03\x04
+/** OLE compound file: old .doc/.xls/.ppt, and password-protected .docx/.xlsx/.pptx. */
+const COMPOUND = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const ENCRYPTED_PACKAGE = Buffer.from("EncryptedPackage", "utf16le");
+
+/** Signatures of other binary formats, so a binary file renamed to .txt is caught by its bytes. */
 const BINARY_SIGNATURES: [string, number[]][] = [
-  ["a PDF", [0x25, 0x50, 0x44, 0x46, 0x2d]], // %PDF-
-  ["a zip or Office file", [0x50, 0x4b, 0x03, 0x04]], // PK\x03\x04
   ["a PNG image", [0x89, 0x50, 0x4e, 0x47]],
   ["a JPEG image", [0xff, 0xd8, 0xff]],
   ["a GIF image", [0x47, 0x49, 0x46, 0x38]],
@@ -20,37 +43,58 @@ const BINARY_SIGNATURES: [string, number[]][] = [
 ];
 
 const startsWithBytes = (data: Buffer, sig: number[]) => sig.every((b, i) => data[i] === b);
+const isPdf = (data: Buffer) => data.subarray(0, 1024).indexOf("%PDF-", 0, "latin1") !== -1;
+const isEncryptedOffice = (data: Buffer) => startsWithBytes(data, COMPOUND) && data.indexOf(ENCRYPTED_PACKAGE) !== -1;
+
+/** What a file's bytes look like, in words for a message ("an Excel workbook, .xlsx"), when we can tell. */
+function describeContent(data: Buffer): string | undefined {
+  // Only at the very start: a text file may well mention "%PDF-" further in.
+  if (startsWithBytes(data, PDF)) return "a PDF";
+  if (startsWithBytes(data, ZIP)) {
+    // Zip entry names are stored uncompressed, so the part that marks each type is in plain bytes.
+    for (const [ext, o] of Object.entries(OFFICE)) if (data.indexOf(o.part, 0, "latin1") !== -1) return `${o.kind}, ${ext}`;
+    return "a zip file";
+  }
+  if (startsWithBytes(data, COMPOUND)) return isEncryptedOffice(data) ? "a password-protected Office file" : "an older Office file (like .doc or .xls)";
+  const binary = BINARY_SIGNATURES.find(([, sig]) => startsWithBytes(data, sig));
+  if (binary) return binary[0];
+  if (data.indexOf(0) === -1 && !new TextDecoder().decode(data.subarray(0, 4096), { stream: true }).includes("\uFFFD")) return "plain text";
+  return undefined;
+}
 
 /**
  * Checks that a file's bytes match its extension before any parser sees it:
- * a PDF must carry the %PDF- marker near the start, a .docx must be a zip that
- * holds word/document.xml, and text files must be text (no NUL bytes, not a
- * known binary format). The name alone is never trusted.
+ * a PDF must carry the %PDF- marker near the start, a .docx/.xlsx/.pptx must be a zip that
+ * holds its type's main part, and text and HTML files must be text (no NUL bytes, not a known
+ * binary format). The name alone is never trusted. Each refusal says what the file looks like.
  */
 export function checkFileType(filename: string, data: Buffer): void {
   const ext = path.extname(filename).toLowerCase();
-  if (!SUPPORTED_EXTENSIONS.includes(ext)) {
-    throw new ExtractionError(`Unsupported file type. Upload ${SUPPORTED_EXTENSIONS.join(", ")}.`, "file_type");
-  }
-  if (data.length === 0) throw new ExtractionError("This file is empty.");
-  switch (ext) {
-    case ".pdf":
-      // The spec allows a little junk before the header, so look in the first 1 KB.
-      if (data.subarray(0, 1024).indexOf("%PDF-", 0, "latin1") === -1) {
-        throw new ExtractionError("This file is named .pdf but isn't a PDF.", "file_type");
-      }
-      return;
-    case ".docx":
-      // Zip entry names are stored uncompressed, so a real .docx contains this path in plain bytes.
-      if (!startsWithBytes(data, [0x50, 0x4b, 0x03, 0x04]) || data.indexOf("word/document.xml", 0, "latin1") === -1) {
-        throw new ExtractionError("This file is named .docx but isn't a Word document.", "file_type");
-      }
-      return;
-    default: {
-      const binary = BINARY_SIGNATURES.find(([, sig]) => startsWithBytes(data, sig));
-      if (binary) throw new ExtractionError(`This file is named ${ext} but looks like ${binary[0]}.`, "file_type");
-      if (data.indexOf(0) !== -1) throw new ExtractionError(`This file is named ${ext} but isn't plain text.`, "file_type");
+  if (LEGACY[ext]) throw new ExtractionError(LEGACY[ext], "file_type");
+  if (!SUPPORTED_EXTENSIONS.includes(ext)) throw new ExtractionError(UNSUPPORTED, "file_type");
+  if (data.length === 0) throw new ExtractionError("This file is empty.", "no_text");
+  const office = OFFICE[ext];
+  if (ext === ".pdf") {
+    // The spec allows a little junk before the header, so look in the first 1 KB.
+    if (!isPdf(data)) {
+      const looks = describeContent(data);
+      throw new ExtractionError(`This file is named .pdf but isn't a PDF${looks ? ` (it looks like ${looks})` : ""}.`, "file_type");
     }
+  } else if (office) {
+    if (startsWithBytes(data, COMPOUND)) {
+      if (isEncryptedOffice(data)) {
+        throw new ExtractionError(`This ${office.kind.split(" ").slice(1).join(" ")} is password-protected. Remove the password in ${office.app} and upload it again.`, "encrypted");
+      }
+      throw new ExtractionError(`This file is named ${ext} but is in an older Office format (like ${office.legacy}). Save it as ${ext} and upload it again.`, "file_type");
+    }
+    if (!startsWithBytes(data, ZIP) || data.indexOf(office.part, 0, "latin1") === -1) {
+      const looks = describeContent(data);
+      throw new ExtractionError(`This file is named ${ext} but isn't ${office.kind}${looks ? ` (it looks like ${looks})` : ""}.`, "file_type");
+    }
+  } else {
+    const looks = describeContent(data);
+    if (looks && looks !== "plain text") throw new ExtractionError(`This file is named ${ext} but looks like ${looks}.`, "file_type");
+    if (data.indexOf(0) !== -1) throw new ExtractionError(`This file is named ${ext} but isn't plain text.`, "file_type");
   }
 }
 
@@ -83,27 +127,43 @@ function parseCsvLine(line: string): string[] {
 }
 
 /** Extracts text by file type. The type is checked against the file's bytes, not just its name. */
-export async function extractText(filename: string, data: Buffer, opts: { maxPdfPages?: number } = {}): Promise<Extraction> {
+export async function extractText(
+  filename: string,
+  data: Buffer,
+  opts: { maxPdfPages?: number; maxSpreadsheetRows?: number } = {},
+): Promise<Extraction> {
   checkFileType(filename, data);
   const ext = path.extname(filename).toLowerCase();
+  const maxPages = opts.maxPdfPages ?? DEFAULT_MAX_PAGES;
   switch (ext) {
     case ".pdf":
-      return extractPdf(data, opts.maxPdfPages ?? DEFAULT_MAX_PAGES);
+      return requireText(await extractPdf(data, maxPages));
     case ".docx":
-      return extractDocx(data);
+      return requireText(await extractDocx(data));
+    case ".xlsx":
+      return extractXlsx(data, opts.maxSpreadsheetRows ?? DEFAULT_MAX_ROWS);
+    case ".pptx":
+      // A slide is a page: the same cap keeps one upload's indexing cost bounded.
+      return extractPptx(data, maxPages);
+    case ".html":
+    case ".htm":
+      return extractHtml(data, decodeText);
     case ".txt":
     case ".md": {
       const text = decodeText(data).trim();
-      if (!text) throw new ExtractionError("This file is empty.");
+      if (!text) throw noReadableText();
       return { pages: [{ page: 1, text }], warnings: [] };
     }
     case ".csv": {
-      const lines = decodeText(data).split("\n").filter((l) => l.trim());
-      if (lines.length === 0) throw new ExtractionError("This file is empty.");
-      const text = lines.map((l) => parseCsvLine(l).join(" | ")).join("\n");
-      return { pages: [{ page: 1, text }], warnings: [] };
+      // A row of empty cells (",,,") is no text, the same as an empty spreadsheet row.
+      const rows = decodeText(data)
+        .split("\n")
+        .map(parseCsvLine)
+        .filter((cells) => cells.some(Boolean));
+      if (rows.length === 0) throw noReadableText();
+      return { pages: [{ page: 1, text: rows.map((cells) => cells.join(" | ")).join("\n") }], warnings: [] };
     }
     default:
-      throw new ExtractionError(`Unsupported file type. Upload ${SUPPORTED_EXTENSIONS.join(", ")}.`);
+      throw new ExtractionError(UNSUPPORTED, "file_type");
   }
 }

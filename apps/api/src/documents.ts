@@ -5,6 +5,7 @@ import { type Limits, loadLimits, loadRagOptions } from "./config.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
 import { checkFileType, extractText } from "./extract/index.js";
+import { noReadableText } from "./extract/types.js";
 import { type CreditAccount, type Reservation, settle } from "./lib/credits.js";
 import { HttpError } from "./lib/errors.js";
 import { sanitizeFilename } from "./lib/filenames.js";
@@ -172,7 +173,9 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
 
   const extraction = await extractText(filename, file.buffer, { maxPdfPages: limits.maxPdfPages });
   const chunks = chunkPages(extraction.pages);
-  if (chunks.length === 0) throw new HttpError(422, "No text could be found in this file.");
+  if (chunks.length === 0) throw noReadableText();
+  // Pages, slides or sheets: the highest number, since a slide or sheet with no text has no page.
+  const pageCount = extraction.pages.reduce((n, p) => Math.max(n, p.page), 0);
 
   const warnings = [...extraction.warnings];
   const fullText = extraction.pages.map((p) => p.text).join("\n");
@@ -237,7 +240,7 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
         `INSERT INTO document_versions (id, document_id, user_id, version, filename, mime, size_bytes, sha256, page_count, char_count, chunk_count, warnings, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(newId(), documentId, userId, version, filename, file.mimetype || "application/octet-stream", file.size, hash,
-        extraction.pages.length, fullText.length, chunks.length, JSON.stringify(warnings), ts);
+        pageCount, fullText.length, chunks.length, JSON.stringify(warnings), ts);
 
       const insertChunk = db.prepare(
         "INSERT INTO chunks (id, user_id, document_id, version, ordinal, page_start, page_end, text, embedding, context) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

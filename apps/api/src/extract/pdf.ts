@@ -1,4 +1,4 @@
-import { ExtractionError, type Extraction, type ExtractedPage } from "./types.js";
+import { ExtractionError, noReadableText, type Extraction, type ExtractedPage } from "./types.js";
 
 // pdfjs is loaded lazily: it is large and only needed for PDFs.
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -56,6 +56,9 @@ export function itemsToLines(items: Item[]): string[] {
   });
 }
 
+const damaged = () =>
+  new ExtractionError("This file could not be read as a PDF. It may be damaged: open it, save or print it to a new PDF and upload that.", "unreadable");
+
 export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Promise<Extraction> {
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: false, verbosity: 0 });
@@ -64,8 +67,10 @@ export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Pr
     doc = await task.promise;
   } catch (err) {
     await task.destroy().catch(() => {});
-    if (err instanceof Error && err.name === "PasswordException") throw new ExtractionError("This PDF is password-protected. Remove the password and upload it again.");
-    throw new ExtractionError("This file could not be read as a PDF.");
+    if (err instanceof Error && err.name === "PasswordException") {
+      throw new ExtractionError("This PDF is password-protected. Remove the password and upload it again.", "encrypted");
+    }
+    throw damaged();
   }
 
   const warnings: string[] = [];
@@ -93,17 +98,16 @@ export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Pr
       pages.push({ page: n, text: itemsToLines(items).join("\n") });
       page.cleanup();
     }
+  } catch {
+    // A page whose content stream is broken: the file opened but can't be read through.
+    throw damaged();
   } finally {
     await task.destroy();
   }
 
   const chars = pages.reduce((sum, p) => sum + p.text.length, 0);
   const emptyPages = pages.filter((p) => p.text.trim().length < 20).length;
-  if (chars === 0) {
-    throw new ExtractionError(
-      "No text could be found in this PDF. It looks like a scanned image; this version doesn't run OCR.",
-    );
-  }
+  if (chars === 0) throw noReadableText();
   if (emptyPages > 0) {
     warnings.push(
       `${emptyPages} of ${pages.length} page(s) have little or no text (likely scanned images). Answers can't use those pages.`,

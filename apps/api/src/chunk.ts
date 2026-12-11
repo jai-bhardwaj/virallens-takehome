@@ -104,12 +104,14 @@ export function chunkPages(pages: ExtractedPage[], target = TARGET_CHARS): Chunk
 
 /**
  * A line that reads like a section heading: "3. Fees", "4.2 Service levels", "Section 5",
- * "# Leave", or a short ALL-CAPS line. Table rows and sentences ending in a full stop aren't.
+ * "# Leave", "Sheet: Pricing", "Slide 3", or a short ALL-CAPS line. Table rows and sentences ending in a full stop aren't.
  */
 export function isHeading(line: string): boolean {
   const t = line.trim();
   if (!t || t.length > 80 || isTableRow(t) || /[.;,]$/.test(t)) return false;
   if (/^#{1,6}\s+\S/.test(t)) return true;
+  // The lines the spreadsheet and slide extractors start each page with.
+  if (/^Sheet: \S/.test(t) || /^Slide \d+$/.test(t)) return true;
   if (/^\d+(?:\.\d+)*\.?\s+\p{Lu}/u.test(t) && t.split(/\s+/).length <= 10) return true;
   if (/^(?:section|article|clause|schedule|annex|appendix|part|chapter)\s+[\w.]+\b/i.test(t) && t.split(/\s+/).length <= 10) return true;
   return /\p{L}{3}/u.test(t) && t === t.toUpperCase() && /\p{Lu}/u.test(t) && t.split(/\s+/).length <= 8;

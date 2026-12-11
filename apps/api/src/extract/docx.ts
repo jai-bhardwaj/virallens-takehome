@@ -1,5 +1,5 @@
 import mammoth from "mammoth";
-import { ExtractionError, type Extraction } from "./types.js";
+import { ExtractionError, noReadableText, type Extraction } from "./types.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
 
@@ -34,10 +34,10 @@ export async function extractDocx(data: Buffer): Promise<Extraction> {
   try {
     html = (await mammoth.convertToHtml({ buffer: data })).value;
   } catch {
-    throw new ExtractionError("This file could not be read as a Word document (.docx).");
+    throw new ExtractionError("This file could not be read as a Word document (.docx). It may be damaged: open it, save a copy and upload that.", "unreadable");
   }
   const text = htmlToText(html);
-  if (!text) throw new ExtractionError("This Word document has no text.");
+  if (!text) throw noReadableText();
   // .docx has no fixed pages; we report it as one "page" and cite by section text.
   return { pages: [{ page: 1, text }], warnings: [] };
 }
