@@ -5,12 +5,22 @@ import { queryAll } from "./lib/sql.js";
 const STOPWORDS = new Set(
   ("a an and are as at be but by can could do does did for from has have how i if in into is it its me my of on or " +
     "our should so than that the their them then there these they this those to was we were what when where which " +
-    "who whom why will with would you your about tell please document documents doc file says say").split(" "),
+    "who whom why will with would you your about tell please document documents doc file says say " +
+    // Hindi question and function words ("is", "of", "how much", "when", "until", "to do").
+    "है हैं था थी थे का की के को में से पर और या भी तो ही ने एक यह वह ये वे इस उस क्या कौन कब कहाँ कहां कैसे " +
+    "कितना कितनी कितने क्यों तक लिए होगा होगी होंगे करना करें").split(" "),
 );
+
+/**
+ * A word: letters with their combining marks, or digits. Devanagari vowel signs and viramas
+ * are marks, so without them "किराया" (rent) would split into one-letter pieces that are dropped.
+ * FTS5 splits the quoted word the same way on its side, so it still matches as a phrase.
+ */
+const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 
 /** The distinct search terms of a question: words and numbers, minus stopwords, at most 32. */
 export function queryTerms(question: string): string[] {
-  const terms = (question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+  const terms = (question.toLowerCase().match(WORD) ?? []).filter(
     (t) => !STOPWORDS.has(t) && (t.length > 1 || /\d/.test(t)),
   );
   return [...new Set(terms)].slice(0, 32);
