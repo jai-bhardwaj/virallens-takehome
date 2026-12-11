@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "./auth.js";
 import type { Config, Limits } from "./config.js";
 import { type DB, now, tx } from "./db.js";
+import { MAX_BULK_DOCUMENTS, ownedDocumentIds } from "./documents.js";
 import { HttpError } from "./lib/errors.js";
 import { newId } from "./lib/ids.js";
 import { rateLimit, userKey } from "./lib/rateLimit.js";
@@ -187,6 +188,21 @@ export function moveDocument(db: DB, userId: string, documentId: string, folderI
   });
 }
 
+/**
+ * Puts several of the user's documents in one of the user's folders (or in Unfiled for null),
+ * in one transaction. Ids that aren't the user's are skipped without saying why, so another
+ * user's id reads the same as one that doesn't exist. Returns the ids moved.
+ */
+export function moveDocuments(db: DB, userId: string, documentIds: string[], folderId: string | null): string[] {
+  return tx(db, () => {
+    if (folderId !== null && !getFolder(db, userId, folderId)) throw notFound();
+    const ids = ownedDocumentIds(db, userId, documentIds);
+    const update = db.prepare("UPDATE documents SET folder_id = ? WHERE id = ? AND user_id = ?");
+    for (const id of ids) update.run(folderId, id, userId);
+    return ids;
+  });
+}
+
 /** Ids of the user's documents in the folder, or undefined when the user has no such folder. */
 export function folderDocumentIds(db: DB, userId: string, folderId: string): string[] | undefined {
   if (!getFolder(db, userId, folderId)) return undefined;
@@ -240,6 +256,15 @@ const updateBody = z
   .strict()
   .refine((b) => b.name !== undefined || b.color !== undefined, { message: "Send a new name or colour." });
 const moveBody = z.object({ folderId: z.string().uuid().nullable() }).strict();
+/**
+ * A bulk move or delete names 1 to 100 documents. Each id is a string; one that isn't the
+ * caller's (or isn't an id at all) is skipped, never reported, so the list can't probe for others'.
+ */
+export const documentIdList = z
+  .array(z.string().max(200))
+  .min(1, "Choose at least one document.")
+  .max(MAX_BULK_DOCUMENTS, `Choose up to ${MAX_BULK_DOCUMENTS} documents at a time.`);
+const moveManyBody = z.object({ documentIds: documentIdList, folderId: z.string().uuid().nullable() }).strict();
 /** The id is checked below, so a malformed one reads as "not found" rather than as a bad request. */
 const anyIdParams = z.object({ id: z.string().max(200) }).strict();
 const idParam = z.string().uuid();
@@ -302,6 +327,15 @@ export function folderRoutes({ db, config }: { db: DB; config: Config }) {
     const { params, body } = validate(req, { params: anyIdParams, body: moveBody });
     moveDocument(db, req.user!.id, param(params.id, "Document"), body.folderId);
     res.json({ ok: true, folderId: body.folderId, ...summary(req.user!.id) });
+  });
+
+  // Several documents in one call: one folder change against the rate limit, one transaction.
+  router.post("/documents/move", requireUser, changes, (req, res) => {
+    const { body } = validate(req, { body: moveManyBody });
+    const userId = req.user!.id;
+    const moved = moveDocuments(db, userId, body.documentIds, body.folderId);
+    const skipped = new Set(body.documentIds).size - moved.length;
+    res.json({ ok: true, moved, skipped, folderId: body.folderId, ...summary(userId) });
   });
 
   router.get("/documents/:id/folder-suggestion", requireUser, (req, res) => {

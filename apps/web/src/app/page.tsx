@@ -258,6 +258,60 @@ export default function Home() {
     }
   }
 
+  /**
+   * Several documents to one folder (or Unfiled) in one request, from select mode. Shows at once,
+   * rolls back if the server says no, and offers Undo, which puts each file back where it was.
+   */
+  async function moveMany(documentIds: string[], folderId: string | null, opts: { quiet?: boolean; folderName?: string } = {}) {
+    const moving = docsRef.current.filter((d) => documentIds.includes(d.id) && d.folderId !== folderId);
+    if (!moving.length) return true;
+    const before = new Map(moving.map((d) => [d.id, d.folderId]));
+    const apply = (to: (id: string) => string | null) => {
+      const next = (list: DocumentInfo[]) => list.map((d) => (before.has(d.id) ? { ...d, folderId: to(d.id) } : d));
+      setDocuments(next);
+      docsRef.current = next(docsRef.current);
+    };
+    apply(() => folderId);
+    setSuggestions((m) => {
+      if (!moving.some((d) => m.has(d.id))) return m;
+      const next = new Map(m);
+      for (const d of moving) next.delete(d.id);
+      return next;
+    });
+    const what = moving.length === 1 ? moving[0].name : `${moving.length} documents`;
+    try {
+      await api("/documents/move", { method: "POST", body: JSON.stringify({ documentIds: moving.map((d) => d.id), folderId }) });
+      if (!opts.quiet) {
+        const where = folderId ? (opts.folderName ?? foldersRef.current.find((f) => f.id === folderId)?.name ?? "the folder") : null;
+        toast(where ? `Moved ${what} to ${where}.` : `Took ${what} out of their folders.`, {
+          actions: [
+            {
+              label: "Undo",
+              primary: true,
+              onClick: () => {
+                // One request per folder they came from.
+                const groups = new Map<string | null, string[]>();
+                for (const [id, from] of before) groups.set(from, [...(groups.get(from) ?? []), id]);
+                for (const [from, ids] of groups) void moveMany(ids, from, { quiet: true });
+              },
+            },
+          ],
+        });
+      }
+      return true;
+    } catch (err) {
+      apply((id) => before.get(id) ?? null);
+      toast(`Couldn't move ${what}. ${(err as Error).message}`, { tone: "error" });
+      if (err instanceof ApiError && err.code === "folder_not_found") void loadFolders().catch(() => {});
+      return false;
+    }
+  }
+
+  async function createFolderAndMove(name: string, documentIds: string[]) {
+    const made = await createFolder(name, undefined, { quiet: true });
+    if (made) await moveMany(documentIds, made.id, { folderName: made.name });
+  }
+
   async function createFolder(name: string, moveDocumentId?: string, opts: { quiet?: boolean } = {}): Promise<Folder | null> {
     const temp: Folder = { id: `temp-${Date.now()}-${Math.random()}`, name, color: colorFor(name, foldersRef.current), createdAt: new Date().toISOString(), pending: true };
     setFolders((list) => [...list, temp].sort(byName));
@@ -590,6 +644,61 @@ export default function Home() {
     }
   }
 
+  /** Select mode's Delete: one confirm, one request, everything derived from each file goes too. */
+  async function removeDocuments(ids: string[], onConfirmed: () => void) {
+    const docs = docsRef.current.filter((d) => ids.includes(d.id));
+    if (!docs.length) return;
+    const one = docs.length === 1 ? docs[0] : null;
+    const ok = await confirm(
+      one
+        ? {
+            title: `Delete ${one.name}?`,
+            body: "Its text, every version, its search index and any answers that quoted it are deleted for good.",
+            confirmLabel: "Delete document",
+            danger: true,
+          }
+        : {
+            title: `Delete ${docs.length} documents?`,
+            body: "Their text, versions, search index and any answers that quoted them are deleted for good.",
+            confirmLabel: `Delete ${docs.length} documents`,
+            danger: true,
+          },
+    );
+    if (!ok) return;
+    onConfirmed();
+    const gone = new Set(docs.map((d) => d.id));
+    const mark = (on: boolean) =>
+      setLeaving((s) => {
+        const next = new Set(s);
+        for (const id of gone) {
+          if (on) next.add(id);
+          else next.delete(id);
+        }
+        return next;
+      });
+    mark(true);
+    const what = one ? one.name : `${docs.length} documents`;
+    try {
+      const [res] = await Promise.all([
+        api<{ usage: Usage; deleted: string[] }>("/documents/delete", { method: "POST", body: JSON.stringify({ documentIds: [...gone] }) }),
+        afterExit(MOTION.slow),
+      ]);
+      setUsage(res.usage);
+      // Answers that quoted them are gone from the open chat too.
+      const seq = viewSeq.current;
+      const [, list] = await Promise.all([loadDocuments(), activeChatId ? chatMessages(activeChatId).catch(() => null) : Promise.resolve(null)]);
+      if (list && viewSeq.current === seq) setMessages(list);
+      void loadChats().catch(() => {});
+      mark(false);
+      if (scopeRef.current.kind === "doc" && gone.has(scopeRef.current.id)) setScope({ kind: "all" });
+      toast(`Deleted ${what}. Answers that quoted ${one ? "it" : "them"} are gone too.`);
+    } catch (err) {
+      mark(false);
+      toast(`Couldn't delete ${what}. ${(err as Error).message}`, { tone: "error" });
+      void loadDocuments().catch(() => {});
+    }
+  }
+
   // ---- Asking ----
 
   async function ask(text: string) {
@@ -869,6 +978,9 @@ export default function Home() {
         onLoadSamples={() => void loadSamples(SAMPLES)}
         onSampleRevision={() => void loadSamples([SAMPLE_REVISION])}
         onMove={(id, folderId) => void moveDocument(id, folderId)}
+        onMoveMany={(ids, folderId) => void moveMany(ids, folderId)}
+        onCreateFolderAndMove={(name, ids) => void createFolderAndMove(name, ids)}
+        onDeleteMany={(ids, onConfirmed) => void removeDocuments(ids, onConfirmed)}
         onCreateFolder={(name, docId) => void createFolder(name, docId)}
         onRenameFolder={(f, name) => void renameFolder(f, name)}
         onDeleteFolder={(f) => void deleteFolder(f)}

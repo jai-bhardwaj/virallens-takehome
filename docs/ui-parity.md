@@ -68,8 +68,8 @@ while a source is open. Phones get **Files** and **Chat** tabs instead.
   short inset divider (8 px in from each side), then the account row: 28 px #E7E4DE avatar with the initial,
   the email at 12.5 px and up/down chevrons; it opens the account menu (252 px, `.pop.acct`) above it.
   [`account-menu`]
-- [x] Files header with "Drag to a folder" (desktop) / "Hold to move" (phone); "Files in Legal" in a folder;
-  "· N" past 8 files. [`folder-scope`]
+- [x] Files header with "Drag to a folder" (desktop, All documents only) / "Hold to select" (phone) and a
+  Select button; "Files in Legal" in a folder; "· N" past 8 files. [`folder-scope`]
 - [x] Search box (`.sbox`) "Search N files" past 8 files; "Show N more of M" past 40. [`many-files`]
 - [x] Collapse: the panel animates to 0 width and the chat header shows the open button. [`side-collapsed`]
 - [x] Chat header: the scope chip "● All documents · N docs ▾" and its "This chat answers from" menu on the
@@ -132,7 +132,9 @@ question and nothing in it was quoted, since there are no highlighted quotes to 
 - [x] Name in 13 px/500 with ellipsis; full name in its title ("… · chat with this file"); pressing it asks
   that file alone. [`file-scope`]
 - [x] Meta line: folder dot and name, "·", then "v2 · 3 pages · 3 KB".
-- [x] "AI instructions ignored" amber line with its explanation as the title.
+- [ ] "Hidden instructions blocked" amber line (was "AI instructions ignored"). Hover, keyboard focus or a tap
+  opens a small popover with the explanation; it is also the line's screen-reader description. It truncates
+  with an ellipsis in a narrow row. [`shell`, `tab-files`]
 - [x] Suggestion: one dashed button "+ File in ● Legal", only a suggestion (the file is not shown as filed
   until it is pressed); title gives the reason.
 - [x] ⋯ button at 55% opacity, full on row hover or focus; always full on phones.
@@ -151,7 +153,7 @@ use the same amber line.
   the hint, "v1 replaced, text deleted" (information, from v2), a divider, red "Delete…".
 - [x] Phones (≤ 767 px): the same menu as a bottom sheet with a grab handle, 48 px items and Cancel.
 - [x] Move sheet: "Move northwind-msa.pdf", folders with 10 px dots and "Current", Cancel; a bottom sheet on
-  phones; long-press on a row opens it on phones. [`move-sheet`]
+  phones. [`move-sheet`]
 - [x] Delete dialog: "Delete northwind-msa.pdf?", the prototype's sentence, Cancel and red "Delete document".
   [`delete-dialog`]
 
@@ -162,6 +164,19 @@ Differences:
   has no overviews. It is hidden when the server has no AI key and the file has no overview.
 - The move sheet also has "Take out of Legal" (when the file is in a folder) and "New folder…".
 - The dialogs keep focus inside while open, and the rest of the page is inert.
+- A long press on a row (phones) starts select mode instead of opening the move sheet; see below.
+
+### Select mode (not in the prototype)
+
+- [ ] "Select" in the Files header, or a 450 ms long press on a row (phones, that row selected), starts it.
+  Each row gets a checkbox (44 px tap target on phones) and a tap anywhere on the row toggles it; Shift-click
+  selects a range on desktop; "Select all" covers the files in the current folder or search. The ⋯ button,
+  suggestions and dragging are off. [`select-mode`, `select-mode-phone`]
+- [ ] A bar floats over the bottom of the list: "N selected", Cancel, "Move to folder" (the move sheet, titled
+  "Move 3 documents", with New folder…) and red "Delete" (the usual confirm: "Delete 3 documents?"). The list
+  is padded so its last row scrolls clear of the bar; on phones the bar sits above the tabs. Escape leaves.
+  [`select-move`, `select-delete`]
+- [ ] After a move, the toast says where they went and has Undo; after a delete, a plain toast. [`select-toast`]
 
 ## 5. Upload
 
