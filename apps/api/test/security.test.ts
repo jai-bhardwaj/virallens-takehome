@@ -27,6 +27,7 @@ describe("CSRF protection", () => {
     const cookie = sessionCookie(await anon(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD }));
     const folderId = (await agent.post("/api/folders").send({ name: "Keep" })).body.folder.id as string;
     const docId = (await agent.post("/api/documents").attach("file", txt("Leave: 12 days."), "leave.txt")).body.document.id as string;
+    const chatId = (await agent.post("/api/chats")).body.chat.id as string;
     const bare = request(app);
     for (const res of [
       await bare.post("/api/auth/signup").send({ email: "b@example.com", password: PASSWORD }),
@@ -41,6 +42,10 @@ describe("CSRF protection", () => {
       await bare.delete(`/api/folders/${folderId}`).set("Cookie", cookie),
       await bare.put(`/api/documents/${docId}/folder`).set("Cookie", cookie).send({ folderId }),
       await bare.post("/api/chat").set("Cookie", cookie).send({ question: "hello", folderId }),
+      await bare.post("/api/chats").set("Cookie", cookie),
+      await bare.patch(`/api/chats/${chatId}`).set("Cookie", cookie).send({ title: "Renamed" }),
+      await bare.delete(`/api/chats/${chatId}`).set("Cookie", cookie),
+      await bare.post("/api/chat").set("Cookie", cookie).send({ question: "hello", conversationId: chatId }),
     ]) {
       expect(res.status).toBe(403);
       expect(res.body.code).toBe("csrf_failed");
@@ -52,6 +57,7 @@ describe("CSRF protection", () => {
     const folders = (await agent.get("/api/folders")).body;
     expect(folders.folders.map((f: { name: string }) => f.name)).toEqual(["Keep"]);
     expect((await agent.get("/api/documents")).body.documents[0].folderId).toBeNull();
+    expect((await agent.get("/api/chats")).body.chats).toMatchObject([{ id: chatId, title: "New chat" }]);
   });
 
   it("rejects cross-site requests by Sec-Fetch-Site or Origin, and accepts same-origin ones", async () => {

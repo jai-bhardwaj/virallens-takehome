@@ -232,8 +232,10 @@ describe("delete", () => {
     const { app, db } = makeApp();
     const agent = await signUp(app, "a@example.com");
     await agent.post("/api/documents").attach("file", txt("private"), "p.txt");
+    await agent.post("/api/chat").send({ question: "what is private?" });
+    await agent.post("/api/chats");
     expect((await agent.delete("/api/auth/account")).status).toBe(200);
-    for (const t of ["users", "documents", "chunks", "chunks_fts", "messages", "sessions"]) {
+    for (const t of ["users", "documents", "chunks", "chunks_fts", "messages", "conversations", "sessions"]) {
       expect((db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n, t).toBe(0);
     }
   });
