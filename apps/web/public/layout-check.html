@@ -34,6 +34,14 @@
  *  3. where a sheet, popover or panel is open, nothing outside it paints on top of it.
  * Usage: /layout-check.html?src=/states?s={key}&keys=empty-new,answer&w=360,390,...
  * The result is also kept in window.layoutCheck for scripts.
+ *
+ * Motion strip: /layout-check.html?motion=source-sheet&at=0,60,120,200,320
+ * Loads a fixture, lets its entrance settle, then does the action that starts a motion (a click, or a
+ * function the fixture exposes), pauses every animation and transition that action started with
+ * document.getAnimations(), and sets each one to the time given; one frame per time, side by side, at
+ * 390 px. Several motions: ?motion=tab-files,tab-chat. Dark: &theme=dark. Any fixture and action:
+ * ?key=tab-chat&act=<css selector>|fn:<window function>|text=<button text>, with >> between steps
+ * (only the last step's motion is frozen). &w=1280 for a desktop window.
  */
 const params = new URLSearchParams(location.search);
 const SRC = params.get("src") || "/states?s={key}&frame=1";
@@ -213,7 +221,135 @@ function load(key, width) {
   });
 }
 
+/*
+ * Motion strip. Each entry: the fixture (a /states key), the action that starts the motion, and what
+ * to look for. Times are in ms after the action.
+ */
+const MOTIONS = {
+  "source-sheet": { key: "tab-chat", act: 'button[aria-label^="Show source 1"]', note: "Source sheet slides up (360 ms, iOS curve) over a dim that fades in with it" },
+  "source-sheet-close": { key: "viewer", act: '#source-panel button[aria-label="Close source"]', note: "Source sheet slides down (220 ms) while the dim fades out" },
+  "tab-files": { key: "tab-chat", act: '[role="tab"][aria-controls="tab-files"]', note: "Chat to Files: both pages slide right, like a pager (360 ms)" },
+  "tab-chat": { key: "tab-files", act: '[role="tab"][aria-controls="tab-chat"]', note: "Files to Chat: both pages slide left (360 ms)" },
+  "account-menu": { key: "tab-files", act: 'button[aria-label^="Account and usage"]', note: "Account menu as a bottom sheet over a dim (360 ms)" },
+  "account-menu-close": { key: "tab-files", act: 'button[aria-label^="Account and usage"] >> .pop.on .ponly', note: "Account sheet closing with Cancel (220 ms)" },
+  "file-menu": { key: "tab-files", act: 'button[aria-label^="More actions for"]', note: "A file's menu as a bottom sheet" },
+  "move-sheet": { key: "tab-files", act: 'button[aria-label^="More actions for"] >> text=Move to', note: "Menu closes while the Move sheet comes up" },
+  "scope-menu": { key: "tab-chat", act: 'button[aria-label^="Chat scope"]', note: "Scope menu as a bottom sheet" },
+  history: { key: "tab-chat", act: 'button[aria-label="History"]', note: "History as a bottom sheet" },
+  message: { key: "motion-message", act: "fn:__motionAsk", note: "The question rises in (8 px, 250 ms), then the stage line" },
+  answer: { key: "motion-message", act: "fn:__motionAnswer", note: "The answer rises in and is written out word by word" },
+  "auth-step": { key: "motion-auth", act: 'form.pa-form button[type="submit"]', note: "Sign-in, email to password: the step slides in from the right" },
+  "auth-back": { key: "motion-auth-password", act: "button.pa-change", note: "Password back to email: the step slides in from the left" },
+  "account-menu-desktop": { key: "shell", act: 'button[aria-label^="Account and usage"]', w: 1280, note: "Desktop: the account menu scales and fades up from its button (180 ms)" },
+  "file-menu-desktop": { key: "shell", act: 'button[aria-label^="More actions for"]', w: 1280, note: "Desktop: a file's menu scales and fades from its button" },
+};
+
+function findTarget(doc, step) {
+  if (step.startsWith("text=")) {
+    const want = step.slice(5);
+    return [...doc.querySelectorAll('button, a, [role="menuitem"], [role="tab"]')].find((el) => el.textContent.includes(want)) || null;
+  }
+  return doc.querySelector(step);
+}
+
+function nextFrame(win) {
+  return new Promise((resolve) => win.requestAnimationFrame(() => resolve()));
+}
+
+function motionFrame(row, motion, t) {
+  return new Promise((resolve) => {
+    const width = motion.w || 390;
+    const height = motion.w ? 800 : Number(params.get("h") || 844);
+    const scale = Number(params.get("scale") || (motion.w ? 0.25 : 0.5));
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    cap.innerHTML = `<span>t = ${t} ms</span><span class="wait">…</span>`;
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    frame.style.width = Math.round(width * scale) + "px";
+    frame.style.height = Math.round(height * scale) + "px";
+    const iframe = document.createElement("iframe");
+    iframe.width = width;
+    iframe.height = height;
+    iframe.style.transform = `scale(${scale})`;
+    const theme = params.get("theme") ? `&theme=${encodeURIComponent(params.get("theme"))}` : "";
+    iframe.src = SRC.replace("{key}", encodeURIComponent(motion.key)) + theme;
+    frame.appendChild(iframe);
+    cell.append(cap, frame);
+    row.querySelector(".cells").appendChild(cell);
+    iframe.addEventListener("load", () => {
+      setTimeout(async () => {
+        const doc = iframe.contentDocument, win = iframe.contentWindow;
+        const steps = motion.act.split(">>").map((x) => x.trim()).filter(Boolean);
+        let note = "";
+        try {
+          for (let i = 0; i < steps.length; i++) {
+            const last = i === steps.length - 1;
+            const before = new Set(doc.getAnimations());
+            const step = steps[i];
+            if (step.startsWith("fn:")) {
+              const fn = win[step.slice(3)];
+              if (typeof fn !== "function") throw new Error(`no window.${step.slice(3)}`);
+              fn();
+            } else {
+              const el = findTarget(doc, step);
+              if (!el) throw new Error(`nothing matches ${step}`);
+              el.click();
+            }
+            if (!last) {
+              await new Promise((r) => setTimeout(r, 700));
+              continue;
+            }
+            // Let React commit and the browser start the transitions, then freeze them.
+            await Promise.resolve();
+            await nextFrame(win);
+            doc.documentElement.getBoundingClientRect();
+            const started = doc.getAnimations().filter((a) => !before.has(a));
+            for (const a of started) {
+              a.pause();
+              a.currentTime = t;
+            }
+            note = `${started.length} animation${started.length === 1 ? "" : "s"}`;
+          }
+          cap.lastChild.className = "ok";
+          cap.lastChild.textContent = note;
+        } catch (e) {
+          cap.lastChild.className = "bad";
+          cap.lastChild.textContent = e.message;
+        }
+        resolve();
+      }, SETTLE);
+    }, { once: true });
+  });
+}
+
+async function motionStrip() {
+  const grid = document.getElementById("grid");
+  const times = (params.get("at") || "0,60,120,200,320,480").split(",").map(Number).filter((n) => !Number.isNaN(n));
+  const names = params.get("motion") ? params.get("motion").split(",").filter(Boolean) : ["custom"];
+  if (!params.get("motion")) MOTIONS.custom = { key: params.get("key") || "tab-chat", act: params.get("act") || "", w: params.get("w") ? Number(params.get("w")) : undefined, note: "" };
+  document.querySelector("h1").textContent = "Motion strip";
+  for (const name of names) {
+    const motion = MOTIONS[name];
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<h2></h2><div class="cells"></div>`;
+    row.querySelector("h2").textContent = motion ? `${name} · ${motion.note}` : `${name}: no such motion (${Object.keys(MOTIONS).join(", ")})`;
+    grid.appendChild(row);
+    if (!motion) continue;
+    // Two at a time keeps the machine responsive.
+    const jobs = [...times];
+    const run = async () => { while (jobs.length) await motionFrame(row, motion, jobs.shift()); };
+    await Promise.all([run(), run()]);
+  }
+  document.getElementById("summary").textContent = "Each frame is frozen that many ms after the action; the count is the animations it started.";
+  window.layoutCheck.done = true;
+}
+
 (async () => {
+  if (params.get("motion") || params.get("act")) return motionStrip();
   const grid = document.getElementById("grid");
   for (const key of KEYS) {
     const row = document.createElement("div");

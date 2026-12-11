@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { AppView, type AppViewInitial, type AppViewProps, type ThreadItem } from "@/components/AppView";
 import { AuthForm } from "@/components/AuthForm";
 import { LaunchScreen } from "@/components/Loading";
@@ -103,6 +105,33 @@ function LoaderShowcase() {
   );
 }
 
+/** What a motion fixture exposes for layout-check.html's motion strip (?motion=message, ?motion=answer). */
+type MotionWindow = Window & { __motionAsk?: () => void; __motionAnswer?: () => void };
+
+/**
+ * The thread with a question being asked and then answered, driven from outside so the motion strip
+ * can freeze each frame: window.__motionAsk() adds the question and the stage line, and
+ * window.__motionAnswer() brings in the answer as a fresh one (it rises in and is written out).
+ */
+function MotionMessage() {
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  useEffect(() => {
+    const w = window as MotionWindow;
+    w.__motionAsk = () => flushSync(() => setStage(1));
+    w.__motionAnswer = () => flushSync(() => setStage(2));
+    return () => {
+      delete w.__motionAsk;
+      delete w.__motionAnswer;
+    };
+  }, []);
+  const thread = stage === 0 ? [F.q2, F.a2] : stage === 1 ? [F.q2, F.a2, { ...F.q1, id: "pending" }] : [F.q2, F.a2, F.q1, F.a1];
+  return (
+    <AppView
+      {...build({ docs: three, thread, asking: stage === 1, stage: 1, freshId: stage === 2 ? "a1" : undefined, answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } })}
+    />
+  );
+}
+
 const phone = (s: string, label: string) => ({ s, w: 390, h: 844, label: `${label} · 390 × 844` });
 const small = (s: string, label: string) => ({ s, w: 360, h: 740, label: `${label} · 360 × 740` });
 const sized = (s: string, w: number, h: number, label: string) => ({ s, w, h, label: `${label} · ${w} × ${h}` });
@@ -175,6 +204,21 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Phone sign-up with an email error at each phone size",
     note: "Drawn in phone-sized frames; none should scroll.",
     render: () => <PhoneFrames frames={authSizes("signup-email-error", "Sign up, email error")} />,
+  },
+  "motion-auth": {
+    title: "Motion: phone sign-in with an email filled in; Continue slides to the password step (Change slides back)",
+    note: "For layout-check.html?motion=auth-step. Nothing is sent.",
+    render: () => <AuthForm mode="login" preview={{ email: "sam@company.com", steps: true }} demoAt={6000} />,
+  },
+  "motion-auth-password": {
+    title: "Motion: phone sign-in on the password step; Change slides back to the email step",
+    note: "For layout-check.html?motion=auth-back. Nothing is sent.",
+    render: () => <AuthForm mode="login" preview={{ email: "sam@company.com", step: "password", steps: true }} demoAt={6000} />,
+  },
+  "motion-message": {
+    title: "Motion: a question and its answer arriving (window.__motionAsk(), then window.__motionAnswer())",
+    note: "For layout-check.html?motion=message and ?motion=answer.",
+    render: () => <MotionMessage />,
   },
   "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
   launch: { title: "Launch: the loader and \"Opening your documents\"", render: () => <LaunchScreen /> },
