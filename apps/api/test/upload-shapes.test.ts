@@ -63,3 +63,13 @@ describe("the browser's own check", () => {
     expect(page).toContain("const message = unsupportedMessage(ext);");
   });
 });
+
+describe("a refused file's row", () => {
+  it("labels a picture IMG and any other unknown type FILE, never TXT", () => {
+    const ui = readFileSync(new URL("../../web/src/components/ui.tsx", import.meta.url), "utf8");
+    const body = ui.slice(ui.indexOf("export const fileKind"), ui.indexOf("};", ui.indexOf("export const fileKind")));
+    expect(body).toContain('if (PICTURE_EXTENSIONS.includes(`.${ext}`)) return "IMG";');
+    expect(body).toContain('if (ext === "txt") return "TXT";');
+    expect(body).toMatch(/return "FILE";\s*$/);
+  });
+});
