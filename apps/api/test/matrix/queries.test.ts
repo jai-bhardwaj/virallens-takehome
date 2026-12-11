@@ -237,10 +237,13 @@ describe.each(SHAPES.map((s) => [s.id, s] as const))("%s", (_id, shape: ShapeOfT
     notApplicable(row, "hindi", "pdf-lib's standard fonts can't encode Devanagari");
   } else {
     cellOf("hindi", "a question in Hindi finds the Hindi sentence", async () => {
-      const r = await ask(alice, ctx.model, { kind: "prose", needles: [n.hindi(ACME)] }, { question: "भुगतान कितने दिनों के भीतर करना होगा?" });
-      expect(r.answer.status).toBe("answered");
-      expect(r.answer.content).toContain("45 दिनों");
-      expectGrounded(ctx.db, aliceId, r);
+      // The second shares only one word, "भुगतान" (payment), with the document.
+      for (const question of ["भुगतान कितने दिनों के भीतर करना होगा?", "भुगतान कब तक करना है?"]) {
+        const r = await ask(alice, ctx.model, { kind: "prose", needles: [n.hindi(ACME)] }, { question });
+        expect(r.answer.status, question).toBe("answered");
+        expect(r.answer.content).toContain("45 दिनों");
+        expectGrounded(ctx.db, aliceId, r);
+      }
     });
   }
 
