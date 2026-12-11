@@ -333,6 +333,21 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
     setSeenBatch(!!p.batch);
     if (p.batch) setTab("files");
   }
+  // A chat opening (after the loader or from History): its messages rise in, newest first, for a
+  // moment. Keyed by the first message, so a question answered in the same chat never replays it.
+  const head = thread[0];
+  const firstId = head ? (head.kind === "divider" ? head.id : head.message.id) : null;
+  const [seenFirst, setSeenFirst] = useState(firstId);
+  const [opening, setOpening] = useState(firstId !== null);
+  if (firstId !== seenFirst) {
+    setSeenFirst(firstId);
+    if (firstId !== null && firstId !== "pending" && seenFirst !== "pending") setOpening(true);
+  }
+  useEffect(() => {
+    if (!opening) return;
+    const t = setTimeout(() => setOpening(false), 900);
+    return () => clearTimeout(t);
+  }, [opening, firstId]);
   // Another chat on screen: its sources are not the ones the viewer showed.
   const [seenChat, setSeenChat] = useState(p.activeChatId);
   if (p.activeChatId !== seenChat) {
@@ -763,7 +778,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     )}
                   </div>
                 )}
-                <div ref={threadBody} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
+                <div ref={threadBody} className={opening ? "tbody topen" : "tbody"} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
                   {thread.map((t, i) => {
                     if (t.kind === "divider") return <ScopeDivider key={t.id} text={t.text} dot={t.dot} />;
                     const m = t.message;

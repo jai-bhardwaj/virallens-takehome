@@ -3299,14 +3299,16 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   animation-delay: calc(var(--i, 0) * 25ms);
 }
 
-/* The Files panel's entrance: its parts come in top to bottom, each sliding a few px down into place.
-   Desktop: once, when the app opens after the loader. Phones: each time the Files tab opens (the
-   class only applies while the tab shows, so leaving and coming back plays it again). Rows past the
-   tenth come in together, so a long list never drags. Reduced motion: --move is 0, so it only fades. */
+/* The Files panel's entrance: its parts come in top to bottom, each sliding down into place, 40 ms
+   apart, while the panel itself springs open. Desktop: when the app opens after the loader and every
+   time the panel is opened with its toggle; closing fades the parts out fast, ahead of the width.
+   Phones: each time the Files tab opens. The animation only applies while the panel is open, so
+   each open plays it again. Rows past the ninth come in together, so a long list never drags.
+   Reduced motion: --move is 0, so it only fades. */
 @keyframes stgin {
   from {
     opacity: 0;
-    transform: translateY(calc(-6px * var(--move)));
+    transform: translateY(calc(-12px * var(--move)));
   }
   to {
     opacity: 1;
@@ -3324,25 +3326,66 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .stgl > :nth-child(9) { --n: 8; }
 .stgl > :nth-child(n + 10) { --n: 9; }
 @media (min-width: 768px) {
-  .side .stg {
-    animation: stgin var(--dur-msg) var(--ease-out) both;
-    animation-delay: calc(60ms + var(--i, 0) * 30ms);
+  .side:not(.shut) .stg {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(90ms + var(--i, 0) * 40ms);
   }
-  .side .stgl > * {
-    animation: stgin var(--dur-msg) var(--ease-out) both;
-    animation-delay: calc(60ms + (var(--b, 0) + var(--n, 0)) * 30ms);
+  .side:not(.shut) .stgl > * {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(90ms + (var(--b, 0) + var(--n, 0)) * 40ms);
+  }
+  .side.shut .stg,
+  .side.shut .stgl > * {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--move)));
+    transition:
+      opacity var(--dur-pop-out) var(--ease-out),
+      transform var(--dur-pop-out) var(--ease-out);
   }
 }
 @media (max-width: 767px) {
   .t-files .side .stg {
-    animation: stgin var(--dur-msg) var(--ease-out) both;
-    animation-delay: calc(40ms + var(--i, 0) * 30ms);
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(60ms + var(--i, 0) * 40ms);
   }
   .t-files .side .stgl > * {
-    animation: stgin var(--dur-msg) var(--ease-out) both;
-    animation-delay: calc(40ms + (var(--b, 0) + var(--n, 0)) * 30ms);
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(60ms + (var(--b, 0) + var(--n, 0)) * 40ms);
   }
 }
+
+/* The chat: when a chat opens (after the loader, or from History) its messages rise in from the
+   newest up, 45 ms apart. The class is on only while the chat opens, so asking never replays it. */
+@keyframes tin {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tbody > :nth-last-child(1) { --t: 0; }
+.tbody > :nth-last-child(2) { --t: 1; }
+.tbody > :nth-last-child(3) { --t: 2; }
+.tbody > :nth-last-child(4) { --t: 3; }
+.tbody > :nth-last-child(5) { --t: 4; }
+.tbody > :nth-last-child(n + 6) { --t: 5; }
+.tbody.topen > * {
+  animation: tin var(--dur-msg) var(--ease-out) backwards;
+  animation-delay: calc(var(--t, 0) * 45ms);
+}
+/* History: each time it opens, its chats come in top to bottom, 25 ms apart. */
+.pop.hist.on .crow {
+  animation: stgin var(--dur-msg) var(--ease-out) backwards;
+}
+.pop.hist.on .crow:nth-child(2) { animation-delay: 25ms; }
+.pop.hist.on .crow:nth-child(3) { animation-delay: 50ms; }
+.pop.hist.on .crow:nth-child(4) { animation-delay: 75ms; }
+.pop.hist.on .crow:nth-child(5) { animation-delay: 100ms; }
+.pop.hist.on .crow:nth-child(6) { animation-delay: 125ms; }
+.pop.hist.on .crow:nth-child(n + 7) { animation-delay: 150ms; }
 
 /* A fresh answer's footer: the Sourced badge, then each source chip, rising in 40 ms apart. */
 .chipsin > * {

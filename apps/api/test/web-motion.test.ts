@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Guard for motion Sujal could not see on the preview: the Files panel's parts only came in once,
+ * on first load, and never when the panel was opened with its toggle, and the chat had no entrance.
+ * The web app has no DOM test runner, so this reads the source.
+ */
+const css = readFileSync(new URL("../../web/src/app/globals.css", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../web/src/components/AppView.tsx", import.meta.url), "utf8");
+
+describe("motion inside the Files panel and the chat", () => {
+  it("replays the panel's top-to-bottom entrance on every desktop open", () => {
+    expect(css).toMatch(/\.side:not\(\.shut\) \.stg \{[^}]*animation: stgin/);
+    expect(css).toMatch(/\.side:not\(\.shut\) \.stgl > \* \{[^}]*animation: stgin/);
+    // No rule plays it on a closed panel, or it would finish while hidden and not replay.
+    expect(css).not.toMatch(/\n {2}\.side \.stg \{/);
+  });
+
+  it("fades the panel's parts out fast when it closes", () => {
+    expect(css).toMatch(/\.side\.shut \.stg,\s*\.side\.shut \.stgl > \* \{[^}]*opacity: 0;[^}]*var\(--dur-pop-out\)/);
+  });
+
+  it("moves far enough to see", () => {
+    expect(css).toMatch(/@keyframes stgin \{\s*from \{[^}]*translateY\(calc\(-12px \* var\(--move\)\)\)/);
+  });
+
+  it("brings a chat's messages in only while the chat opens", () => {
+    expect(app).toMatch(/className=\{opening \? "tbody topen" : "tbody"\}/);
+    expect(css).toMatch(/\.tbody\.topen > \* \{[^}]*animation: tin/);
+    // Not on every message, or a question's bubble would rise twice when its answer lands.
+    expect(css).not.toMatch(/\n\.tbody > \* \{/);
+  });
+
+  it("brings History's chats in top to bottom when it opens", () => {
+    expect(css).toMatch(/\.pop\.hist\.on \.crow \{[^}]*animation: stgin/);
+    expect(css).toMatch(/\.pop\.hist\.on \.crow:nth-child\(2\) \{ animation-delay: 25ms; \}/);
+  });
+});

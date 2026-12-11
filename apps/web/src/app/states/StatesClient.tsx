@@ -621,9 +621,28 @@ export function build(fx: Fixture): AppViewProps {
 }
 
 
+/**
+ * ?slow=N plays every animation and transition N times slower (2 to 20), so screenshots taken one
+ * after another catch the frames in between. For checking motion only; the app never uses it.
+ */
+function SlowMotion({ factor }: { factor: number }) {
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      for (const a of document.getAnimations()) if (a.playbackRate === 1) a.playbackRate = 1 / factor;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [factor]);
+  return null;
+}
+
 export function StatesClient() {
   const params = useSearchParams();
   const name = params.get("s");
+  const slowRaw = Number(params.get("slow"));
+  const slow = Number.isFinite(slowRaw) && slowRaw >= 2 && slowRaw <= 20 ? slowRaw : null;
   // Inside a phone frame the "All states" link is left out.
   const framed = params.get("frame") === "1";
   const state = name ? STATES[name] : undefined;
@@ -649,6 +668,7 @@ export function StatesClient() {
   // Keyed by name so switching states starts each one fresh.
   return (
     <div key={name}>
+      {slow && <SlowMotion factor={slow} />}
       {state.render ? state.render() : <AppView {...build(state.fixture ?? {})} />}
       {!framed && (
         <Link
