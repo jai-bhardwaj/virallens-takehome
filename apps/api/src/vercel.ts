@@ -31,7 +31,7 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { type DB, openDb } from "./db.js";
 import { logError } from "./lib/log.js";
-import { isMarkedForSave } from "./lib/persist.js";
+import { saveTiming } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
 import { makeReranker } from "./rerank.js";
@@ -114,14 +114,20 @@ const CONFLICT_BODY = JSON.stringify({ error: "Another change was saved at the s
  * Without this, the browser's next request can reach another instance before the
  * upload finishes and read the old data.
  */
-function respondAfterSave(res: ServerResponse) {
+function respondAfterSave(req: IncomingMessage, res: ServerResponse) {
   const end = res.end.bind(res) as (...args: unknown[]) => ServerResponse;
   const held = (...args: unknown[]) => {
     // Successful writes must be saved before they are answered. A few error answers
     // (a failed sign-in counting toward a lockout) are saved too, best effort: if that
-    // save loses a race, the original error still goes out.
+    // save loses a race, the original error still goes out. Sign-out answers at once
+    // and saves right after, while the instance is kept alive.
+    const timing = saveTiming(res, req.method ?? "GET");
+    if (timing === "after-reply") {
+      background.push(Promise.resolve());
+      return end(...args);
+    }
     const success = res.statusCode < 400;
-    const saved = success || isMarkedForSave(res) ? save() : Promise.resolve(true);
+    const saved = timing === "before-reply" ? save() : Promise.resolve(true);
     void saved.then((ok) => {
       if (ok || !success || res.headersSent) return end(...args);
       res.statusCode = 503;
@@ -141,7 +147,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     res.on("close", resolve);
   });
   const mutating = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
-  if (mutating) respondAfterSave(res);
+  if (mutating) respondAfterSave(req, res);
   state!.app(req, res);
   await finished;
   if (background.length) {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, signOutSettled } from "@/lib/api";
 import { afterExit, useReducedMotion } from "@/lib/motion";
 import { SERIF, sx } from "@/lib/sx";
 import { CheckIcon, EyeIcon } from "./icons";
@@ -172,6 +172,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
     }
     setBusy(true);
     try {
+      await signOutSettled();
       await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
       setLeaving(true);
       await afterExit(450);

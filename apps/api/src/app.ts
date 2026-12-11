@@ -21,7 +21,7 @@ import { creditAccount, reserve, settle } from "./lib/credits.js";
 import { newId } from "./lib/ids.js";
 import { logError } from "./lib/log.js";
 import { accountKey, clearFailures, ipLoginKey, lockedFor, recordFailure } from "./lib/loginGuard.js";
-import { markForSave } from "./lib/persist.js";
+import { markForSave, markSaveAfterReply } from "./lib/persist.js";
 import { ipKey, rateLimit, userKey } from "./lib/rateLimit.js";
 import { waitText } from "./lib/errors.js";
 import { csrfGuard, securityHeaders } from "./lib/security.js";
@@ -161,6 +161,8 @@ export function createApp(deps: AppDeps) {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token === "string") destroySession(db, token);
     clearSessionCookie(res, config);
+    // The browser has already left the page; it doesn't wait for the database upload.
+    markSaveAfterReply(res);
     res.json({ ok: true });
   });
 

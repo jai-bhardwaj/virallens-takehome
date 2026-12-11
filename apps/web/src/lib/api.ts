@@ -46,6 +46,28 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+let signingOut: Promise<void> = Promise.resolve();
+
+/**
+ * Signs out without making the person wait: the caller moves to the sign-in page at
+ * once while the request ends the session in the background. keepalive lets the
+ * request finish even as the page changes. A failure is ignored: the server forgets
+ * the session either way once it hears the request, and the next sign-in replaces
+ * the cookie.
+ */
+export function signOutInBackground(): void {
+  signingOut = api("/auth/logout", { method: "POST", keepalive: true }).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/**
+ * Resolves once a sign-out still in flight has finished, so its reply (which clears
+ * the session cookie) can't land after a new sign-in and sign the person out again.
+ */
+export const signOutSettled = () => signingOut;
+
 export const formatBytes = (n: number) =>
   n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 

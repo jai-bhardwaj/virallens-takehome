@@ -8,7 +8,7 @@ import type { AnswerScope } from "@/components/MessageView";
 import { type BatchView, colorFor, type FolderSuggestionView, type UploadItem } from "@/components/Sidebar";
 import { useToasts } from "@/components/Toasts";
 import { deadlineIn, useConfirm, useSecondsLeft } from "@/components/ui";
-import { api, ApiError, chatMessages, deleteChat as deleteChatApi, listChats, renameChat as renameChatApi, uploadFile } from "@/lib/api";
+import { api, ApiError, chatMessages, signOutInBackground, deleteChat as deleteChatApi, listChats, renameChat as renameChatApi, uploadFile } from "@/lib/api";
 import { afterExit, MOTION } from "@/lib/motion";
 import { sameScope, scopeInfo } from "@/lib/scope";
 import { FOLDER_HEX } from "@/lib/sx";
@@ -686,8 +686,9 @@ export default function Home() {
     setTimeout(() => toast("That's the whole loop: upload, ask, check the source."), 600);
   }
 
-  async function signOut() {
-    await api("/auth/logout", { method: "POST" }).catch(() => {});
+  function signOut() {
+    // Leave at once; the session ends on the server in the background.
+    signOutInBackground();
     router.replace("/login");
   }
 
@@ -881,7 +882,7 @@ export default function Home() {
         }}
         onDelete={(doc) => void removeDocument(doc)}
         onDropFiles={(list) => void upload(Array.from(list))}
-        onSignOut={() => void signOut()}
+        onSignOut={signOut}
         onDeleteAccount={() => void deleteAccount()}
         onSourceOpened={sourceOpened}
         onRevealed={revealed}
