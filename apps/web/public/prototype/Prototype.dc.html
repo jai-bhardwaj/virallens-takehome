@@ -357,6 +357,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
               </sc-for>
             </div>
           </sc-for>
+          <sc-if value="{{ chatMore }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ onChatMore }}" style="margin: 8px 6px 2px; width: calc(100% - 12px); height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; font-size: 12px; color: #4A4743">{{ chatMoreLabel }}</button></sc-if>
       </nav>
       <button type="button" class="btn tap ponly" onClick="{{ closeHist }}" style="flex: none; margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743">Close</button>
     </div>
@@ -448,6 +449,8 @@ class Component extends DCLogic {
     const search = typeof location !== "undefined" ? location.search || "" : "";
     if (/[?&]demo=loader\b/.test(search)) this.setState({ screen: "loader" });
     else if (/[?&]demo=returning\b/.test(search)) { this.setState({ mode: "signin" }); this.launch(true); }
+    // ?demo=history100: a returning account with 100 saved chats, History open.
+    else if (/[?&]demo=history100\b/.test(search)) { this.wantMany = true; this.setState({ mode: "signin" }); this.launch(true); }
     // Escape closes one layer at a time, innermost first: rename, the chat delete confirm, the chat row menu,
     // other menus and dialogs, then the History dropdown, then the source viewer.
     this.onEsc = (e) => {
@@ -589,6 +592,25 @@ class Component extends DCLogic {
     ];
     const chats = seed.map(([group, q, none]) => ({ id: this.id(), group, title: this.autoTitle(q), msgs: exchange(q, none) }));
     this.setState({ docs, chats, chatId: null, msgs: [], openedSource: true, firstVerified: "seeded", credits: 412, hist: false, tab: "chat", src: null });
+    if (this.wantMany) this.seedMany(docs, chats);
+  }
+  // 100 saved chats spread over today, yesterday, the last week, the last month and older.
+  seedMany(docs, first) {
+    const topics = ["notice period", "late payment interest", "invoice address", "uptime promise", "Business plan fee", "material breach", "vendor code", "renewal terms", "data retention", "liability cap", "support hours", "parental leave", "travel policy", "laptop refund", "probation period", "governing law", "price increase", "termination for convenience", "security audit", "subprocessors"];
+    const forms = ["What is the %?", "Summarise the %", "Does the contract mention %?", "Where does it say % changes?", "Compare % across files", "Who is responsible for %?"];
+    const groups = [["today", 4], ["yesterday", 6], ["week", 18], ["month", 32], ["older", 40]];
+    const chats = [...first];
+    let i = 0;
+    for (const [group, n] of groups) {
+      const have = chats.filter((c) => c.group === group).length;
+      for (let k = have; k < n; k++, i++) {
+        const q = forms[i % forms.length].replace("%", topics[(i * 7) % topics.length]);
+        chats.push({ id: this.id(), group, title: this.autoTitle(q), msgs: [{ id: this.id(), role: "user", text: q }, { id: this.id(), role: "none", text: "This is a sample chat in the 100-chat demo." }] });
+      }
+    }
+    const active = chats[1];
+    this.setState({ chats: chats.slice(0, 100), chatId: active.id, msgs: active.msgs, histLimit: 50 });
+    this.after(() => this.setState({ hist: true, histPos: { right: 52, top: 52 } }), 300);
   }
   openSource(mid, n) {
     const firstOpen = !this.state.openedSource;
@@ -937,8 +959,12 @@ class Component extends DCLogic {
         parts: s.parts.map((p) => ({ plain: !!p.t, mark: !!p.m, t: p.t || p.m })) };
     })();
     const cterm = (st.chatQ || "").trim().toLowerCase();
-    const chatMatch = st.chats.filter((c) => !cterm || c.title.toLowerCase().indexOf(cterm) >= 0);
-    const chatGroups = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "Previous 7 days"]].map(([key, label]) => ({
+    const chatMatchAll = st.chats.filter((c) => !cterm || c.title.toLowerCase().indexOf(cterm) >= 0);
+    // The list shows 50 at a time; the real app loads the next page from the server the same way.
+    const histLimit = st.histLimit || 50;
+    const chatMatch = chatMatchAll.slice(0, histLimit);
+    const chatMore = chatMatchAll.length - chatMatch.length;
+    const chatGroups = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "Previous 7 days"], ["month", "Previous 30 days"], ["older", "Older"]].map(([key, label]) => ({
       label,
       items: chatMatch.filter((c) => c.group === key).map((c) => {
         const active = c.id === st.chatId, editing = st.renaming === c.id, open = !!(st.cact && st.cact.id === c.id);
@@ -1001,7 +1027,9 @@ class Component extends DCLogic {
       },
       toggleHist: (e) => this.toggleHist(e), closeHist: () => this.setState({ hist: false, cact: null }),
       newChatFromHist: () => { this.newChat(); if (this.histBtn && this.histBtn.focus) this.histBtn.focus(); },
-      showChatSearch: st.chats.length > 0, chatQ: st.chatQ || "", onChatQ: (e) => this.setState({ chatQ: e.target.value }),
+      chatMore: chatMore > 0, chatMoreLabel: "Show " + Math.min(50, chatMore) + " more of " + chatMatchAll.length, onChatMore: () => this.setState({ histLimit: histLimit + 50 }),
+      chatCount: st.chats.length > 10 ? st.chats.length + " chats" : "",
+      showChatSearch: st.chats.length > 0, chatQ: st.chatQ || "", onChatQ: (e) => this.setState({ chatQ: e.target.value, histLimit: 50 }),
       chatGroups, noChats: chatGroups.length === 0,
       chatEmpty: st.chats.length ? "No chats match \u201c" + (st.chatQ || "").trim() + "\u201d." : "No chats yet. Your questions and their sourced answers will be kept here.",
       cactOpen: !!st.cact, cactCls: "pop over" + (st.cact ? " on" : "") + (st.cactPos && st.cactPos.up ? " up" : ""), cactHidden: st.cact ? "false" : "true",
