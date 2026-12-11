@@ -44,6 +44,8 @@ const SETTLE = Number(params.get("settle") || 1600);
 const SCALE = Number(params.get("scale") || 0.22);
 // ?noscroll=1: also fail a render whose page, or any element marked data-noscroll, scrolls up and down.
 const NOSCROLL = params.get("noscroll") === "1";
+// ?keep=bad: drop the frames that pass, so a run over every screen stays light enough to read.
+const KEEP_BAD = params.get("keep") === "bad";
 
 const results = [];
 window.layoutCheck = { done: false, results };
@@ -198,6 +200,8 @@ function load(key, width) {
         cap.lastChild.textContent = ok ? "OK" : `${issues.length} issue${issues.length > 1 ? "s" : ""}`;
         for (const i of issues) { const li = document.createElement("li"); li.textContent = i; list.appendChild(li); }
         results.push({ key, width, issues });
+        if (ok && KEEP_BAD) frame.remove();
+        document.getElementById("summary").textContent = `Running… ${results.length} of ${KEYS.length * WIDTHS.length}`;
         resolve();
       }, SETTLE);
     }, { once: true });
