@@ -1,9 +1,10 @@
 /**
- * Every amount an answer shows must come from somewhere the user can check: the user's
- * documents, the user's own question or conversation (an exchange rate, a monthly rent),
- * or working shown in the same answer ("SGD 136,000 × 64 = INR 87,04,000"), which
- * lib/arith.ts recomputes. A rate, a tax figure or a converted amount the model knows from
- * elsewhere has none of these, so the sentence or table row that holds it is not shown.
+ * Every amount an answer shows must come from the user's documents, or be the result of
+ * working on document figures shown in the same answer ("44,00,000 + 4,40,000 = 48,40,000"),
+ * which lib/arith.ts recomputes. A tax figure, an exchange rate, a living cost or a
+ * converted amount has neither, so the sentence or table row that holds it is not shown.
+ * Converting between currencies is never shown, whatever rate is used: amounts stay in the
+ * currency the documents state.
  */
 import { workings } from "./arith.js";
 
@@ -18,6 +19,20 @@ const AMOUNT = new RegExp(
   "g",
 );
 const ANY_NUMBER = new RegExp(`${NUM}%?`, "g");
+/** One currency name for each way of writing it. */
+const canonical = (c: string) => {
+  const u = c.toUpperCase().replace(/\.$/, "");
+  if (u === "₹" || u === "RS") return "INR";
+  if (u === "S$") return "SGD";
+  if (u === "$" || u === "US$") return "USD";
+  if (u === "€") return "EUR";
+  if (u === "£") return "GBP";
+  return u;
+};
+const CURRENCY_IN = new RegExp(`(?<![A-Za-z])${CURRENCY}(?![A-Za-z])`, "gi");
+/** The currencies written in a piece of text. */
+export const currenciesIn = (text: string) => new Set([...text.matchAll(CURRENCY_IN)].map((m) => canonical(m[0])));
+
 /** Numbers working may use without a source: one, months in a year, a hundred for percentages. */
 const CONSTANTS = [1, 12, 100];
 
@@ -45,9 +60,10 @@ export function numbersIn(text: string): number[] {
 }
 
 /**
- * The amounts and working operands in `content` that come from nowhere: not in `ground`
- * (the question, the conversation and the passages the model read), and not the result of
- * working shown in the answer. Returns the text of each, for dropLinesWith().
+ * The amounts and working in `content` that don't come from the documents: an amount not in
+ * `ground` (the passages the model read and earlier answers) nor the result of working shown
+ * in the answer, working that uses such a number, and working that converts one currency into
+ * another. Returns the text of each, for dropLinesWith().
  */
 export function ungroundedFigures(content: string, ground: string): string[] {
   const plain = content.replace(/\*\*|__/g, "");
@@ -68,7 +84,7 @@ export function ungroundedFigures(content: string, ground: string): string[] {
       const pct = op.endsWith("%");
       return !(grounded(v, decimalsOf(op)) || (pct && known.has(v / 100)));
     });
-    if (bad.length > 0) found.push(w.text);
+    if (bad.length > 0 || currenciesIn(w.text).size > 1) found.push(w.text);
     else results.push(valueOf(w.result));
   }
   // Then every currency amount, wherever it stands.
