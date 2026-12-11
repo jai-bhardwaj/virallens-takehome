@@ -45,8 +45,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const formatBytes = (n: number) =>
   n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 
+/** Where a passage is, in the prototype's words: "page 1", "pages 2–3". */
 export const pagesLabel = (s: { pageStart: number; pageEnd: number }) =>
-  s.pageStart === s.pageEnd ? `p. ${s.pageStart}` : `pp. ${s.pageStart}-${s.pageEnd}`;
+  s.pageStart === s.pageEnd ? `page ${s.pageStart}` : `pages ${s.pageStart}–${s.pageEnd}`;
 
 /**
  * Upload one file with progress. fetch() cannot report upload progress, so this uses XHR.
