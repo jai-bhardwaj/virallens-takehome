@@ -1126,6 +1126,8 @@ export function Sidebar(p: SidebarProps) {
           <button
             type="button"
             className={`btn fab${p.addOpen ? " on" : ""}`}
+            // Floats over the list on purpose, so layout-check treats it as a layer of its own.
+            data-layer="open"
             aria-label={scopeFolder ? `Add to ${scopeFolder.name}` : "Add files or a folder"}
             aria-haspopup="menu"
             aria-expanded={!!p.addOpen}
