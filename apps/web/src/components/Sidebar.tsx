@@ -9,7 +9,7 @@ import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/type
 import { CheckIcon, ChevronRightIcon, FileTypeIcon, FolderGlyph, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, StackIcon, UpDownIcon, UploadIcon } from "./icons";
 import { LogoLoader } from "./LogoLoader";
 import { AvatarButton, initialOf, PhoneHeader } from "./PhoneHeader";
-import { fileKind, KindBadge, Wordmark } from "./ui";
+import { fileKind, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
 export const MAX_FOLDER_NAME = 40;
@@ -462,7 +462,7 @@ export function FileRow(p: FileRowProps) {
             </span>
           </label>
         )}
-        {p.isPhone ? <FileTypeIcon kind={p.kind} /> : <KindBadge kind={p.kind} />}
+        <FileTypeIcon kind={p.kind} size={p.isPhone ? 36 : 32} />
         <div style={sx("min-width: 0; flex: 1")}>
           {ready && p.onChat && !p.selectMode ? (
             <button

@@ -283,7 +283,7 @@ const KIND_COLOR: Record<string, string> = {
 };
 
 /**
- * A file-type icon for the phone file list: a page with a folded corner and a coloured tag with the
+ * The file-type icon for every file list (phone and desktop) and the empty state: a page with a folded corner and a coloured tag with the
  * type. The tag's letters use the page colour token, so they are white on a deep tag in light mode
  * and dark on a light tag in dark mode, readable in both.
  */

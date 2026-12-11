@@ -47,22 +47,6 @@ export function Dots({ color }: { color?: string }) {
 export { FOLDER_HEX } from "@/lib/sx";
 
 /** The type badge on a file row: a small page with the kind at its foot. */
-export function KindBadge({ kind }: { kind: string }) {
-  return (
-    <span
-      aria-hidden
-      style={{
-        ...sx(
-          "width: 26px; height: 30px; flex: none; border: 1px solid var(--c-d9d5cd); background: var(--c-ffffff); border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: var(--c-4a4743)",
-        ),
-        font: `600 8px ${MONO}`,
-      }}
-    >
-      {kind}
-    </span>
-  );
-}
-
 export const fileKind = (name: string) => {
   const ext = name.toLowerCase().split(".").pop() ?? "";
   if (ext === "pdf") return "PDF";
