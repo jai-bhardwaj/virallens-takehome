@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { pagesLabel } from "@/lib/api";
 import { reducedMotionNow, useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
@@ -43,7 +43,7 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
       aria-pressed={open}
       aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
       style={sx(
-        `max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid ${open ? "#17695A" : "#E7E4DE"}; background: ${open ? "#fff" : "#FAF9F6"}`,
+        `max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid ${open ? "#17695A" : "#E7E4DE"}; background: ${open ? "#fff" : "#FAF9F6"}`,
       )}
     >
       <span style={{ font: `500 10.5px ${MONO}`, color: "#6E6A64" }}>{s.n}</span>
@@ -112,6 +112,31 @@ export function SourceDetail({ s }: { s: Source }) {
         )}
       </p>
     </div>
+  );
+}
+
+/** Up to four sources show as chips; more collapse to the first three and a "Show all N sources" button. */
+function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open: number; onOpenSource: (n: number) => void }) {
+  const [all, setAll] = useState(false);
+  const many = sources.length > 4;
+  const shown = many && !all ? sources.filter((s, i) => i < 3 || s.n === open) : sources;
+  return (
+    <>
+      {shown.map((s) => (
+        <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
+      ))}
+      {many && (
+        <button
+          type="button"
+          className="btn chip"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: #1D1C1A; border: 1px dashed #D9D5CD; background: transparent")}
+        >
+          {all ? "Show fewer" : `Show all ${sources.length} sources`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -250,9 +275,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
                 ? `Partial · your documents cover part of this · ${quotes} quote${quotes === 1 ? "" : "s"} matched`
                 : `Sourced · ${quotes} quote${quotes === 1 ? "" : "s"} matched word for word`}
             </span>
-            {cited.map((s) => (
-              <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
-            ))}
+            <SourceChips sources={cited} open={open} onOpenSource={onOpenSource} />
           </div>
         </div>
       )}

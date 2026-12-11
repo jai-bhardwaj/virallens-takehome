@@ -202,3 +202,37 @@ export const manyChats: Chat[] = Array.from({ length: 100 }, (_, i) => {
   const age = i < 4 ? i * 1800_000 : i < 10 ? NOW - MIDNIGHT + (i - 3) * 3600_000 : i < 28 ? NOW - MIDNIGHT + (2 + (i - 10) / 4) * 86400_000 : i < 60 ? NOW - MIDNIGHT + (8 + (i - 28) * 0.7) * 86400_000 : NOW - MIDNIGHT + (32 + (i - 60) * 3) * 86400_000;
   return chat(`m${i}`, FORMS[i % FORMS.length].replace("%", TOPICS[(i * 7) % TOPICS.length]), NOW - age);
 });
+
+/** "All my offer letters" as a table: 20 rows, each citing its own letter. */
+const OFFERS: [string, string, string, string][] = [
+  ["Nimbus Media", "Software Engineer (SDE-1)", "INR 15,00,000", "INR 1,25,000"],
+  ["Granite Infra", "Full Stack Engineer (L4)", "INR 22,00,000", "INR 1,83,333"],
+  ["Brightpath Analytics", "Product Manager (PM-1)", "INR 42,00,000", "INR 3,50,000"],
+  ["Harbor Data", "DevOps Engineer (L3)", "SGD 86,000", "SGD 7,166"],
+  ["Juniper Payments", "Data Scientist (DS-2)", "INR 29,00,000", "INR 2,41,666"],
+  ["Quarry Games", "DevOps Engineer (L3)", "INR 17,00,000", "INR 1,41,666"],
+  ["Brightpath Analytics", "Software Engineer (SDE-1)", "INR 21,00,000", "INR 1,75,000"],
+  ["Lumen Health", "Engineering Manager (M1)", "INR 15,00,000", "not stated"],
+  ["Kestrel Cloud", "Data Analyst (A2)", "INR 30,00,000", "INR 2,50,000"],
+  ["Cobalt Robotics", "DevOps Engineer (L3)", "INR 33,00,000", "INR 2,75,000"],
+  ["Quarry Games", "Product Designer (D2)", "INR 16,00,000", "INR 1,33,333"],
+  ["Atlas Mobility", "Sales Executive (S2)", "INR 41,00,000", "INR 3,41,666"],
+];
+export const qTable: Message = { id: "qt", role: "user", content: "can I get a tabular information about my all the offer letters with their ctc and pay?", status: null, createdAt: at, sources: [] };
+export const aTable: Message = {
+  id: "at",
+  role: "assistant",
+  content: [
+    "Here are your 12 offer letters. **Annual CTC** is the yearly cost to company stated in each letter; **Monthly gross pay** is the monthly salary before deductions.",
+    "",
+    "| Company | Role | Annual CTC | Monthly gross pay | Source |",
+    "| --- | --- | ---: | ---: | --- |",
+    ...OFFERS.map(([c, r, ctc, pay], i) => `| ${c} | ${r} | ${ctc} | ${pay} | [${i + 1}] |`),
+  ].join("\n"),
+  status: "answered",
+  createdAt: at,
+  sources: OFFERS.map(([c, r], i) =>
+    source({ n: i + 1, documentId: `d-offer-${i + 1}`, documentName: `offer-letter-${String(i + 3).padStart(2, "0")}-${c.toLowerCase().replace(/\s+/g, "-")}-${r.split(" (")[0].toLowerCase().replace(/\s+/g, "-")}.pdf`, quotes: [`annual CTC of ${OFFERS[i][2]}`], excerpt: `We are pleased to offer you the role of ${r} at ${c}. You will receive an annual CTC of ${OFFERS[i][2]}, paid monthly. Monthly gross pay: ${OFFERS[i][3]}.` }),
+  ),
+};
+

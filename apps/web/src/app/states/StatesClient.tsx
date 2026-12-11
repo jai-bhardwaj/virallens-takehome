@@ -294,6 +294,10 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Sourced answer with its source in the viewer",
     fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { viewer: { messageId: "a1", n: 1 } } },
   },
+  "answer-table": {
+    title: "Answer as a table: 12 offer letters with CTC and pay, sources collapsed",
+    fixture: { docs: three, thread: [F.qTable, F.aTable], answerScopes: { at: ALL3 }, steps: [true, true, true] },
+  },
   "answer-first": {
     title: "First verified answer (seal glows) and the steps strip",
     fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: ALL3 }, steps: [true, true, false], glowId: "a1" },
