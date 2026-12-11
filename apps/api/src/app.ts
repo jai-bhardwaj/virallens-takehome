@@ -7,7 +7,7 @@ import {
   passwordProblem, requireUser, SESSION_COOKIE, sessionMiddleware, setSessionCookie, userRowSchema, verifyPassword,
 } from "./auth.js";
 import {
-  assertChatRoom, chatMessages, chatNotFound, chatRoutes, createChat, currentVersions, deleteChat, getChat, latestChat,
+  answeredTurns, assertChatRoom, chatMessages, chatNotFound, chatRoutes, createChat, currentVersions, deleteChat, getChat, latestChat,
   messageRowSchema, presentMessage, touchChat,
 } from "./chats.js";
 import type { Config } from "./config.js";
@@ -301,7 +301,7 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true, usage: getUsage(db, meOf(req), config) });
   });
 
-  const turnSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string() });
+  const turnSchema = z.object({ role: z.enum(["user", "assistant"]), content: z.string(), status: z.string().nullable() });
 
   // Before saved chats there was one thread per user. These two routes stay for older web
   // builds: they read, and clear, the user's most recently used chat.
@@ -345,13 +345,15 @@ export function createApp(deps: AppDeps) {
       countQuestion(db, userId, limits.questionsPerDay);
       conversationId = existing?.id ?? createChat(db, userId, limits, chatTitle(body.question)).id;
       // Earlier turns of this chat only: a new chat starts without context.
-      const history: Turn[] = queryAll(
-        db,
-        turnSchema,
-        "SELECT role, content FROM messages WHERE user_id = ? AND conversation_id = ? AND (status IS NULL OR status IN ('answered','partial')) ORDER BY created_at DESC, rowid DESC LIMIT 6",
-        userId,
-        conversationId,
-      ).reverse();
+      const history: Turn[] = answeredTurns(
+        queryAll(
+          db,
+          turnSchema,
+          "SELECT role, content, status FROM messages WHERE user_id = ? AND conversation_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 40",
+          userId,
+          conversationId,
+        ).reverse(),
+      );
       userMsgId = newId();
       insert.run(userMsgId, userId, conversationId, "user", body.question, null, "[]", JSON.stringify(documentIds ?? []), now());
       touchChat(db, userId, conversationId, chatTitle(body.question));

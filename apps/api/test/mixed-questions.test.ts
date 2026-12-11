@@ -174,3 +174,30 @@ describe("arithmetic and next-step checks", () => {
     expect(kept.content).toBe("Granite pays INR 44,00,000 [1].\n\nUpload the payslips.");
   });
 });
+
+describe("chat history sent with a question", () => {
+  it("leaves out a question whose answer was refused, so asking it again still follows the last answer", async () => {
+    const { answeredTurns } = await import("../src/chats.js");
+    const turns = answeredTurns([
+      { role: "user", content: "Can I get a table of all my offer letters with CTC and pay?", status: null },
+      { role: "assistant", content: "| Company | CTC |", status: "answered" },
+      { role: "user", content: "Which will give me most amount of in-hand after taxes", status: null },
+      { role: "assistant", content: "I couldn't find this in your documents, so I won't guess.", status: "not_found" },
+    ]);
+    expect(turns).toEqual([
+      { role: "user", content: "Can I get a table of all my offer letters with CTC and pay?" },
+      { role: "assistant", content: "| Company | CTC |" },
+    ]);
+    // The retry is read as a follow-up of the table question, not of the refused one.
+    expect(detectFollowUp("Which will give me most amount of in-hand after taxes", turns).previous).toContain("offer letters");
+  });
+
+  it("keeps at most the last three answered exchanges, and a partial answer counts", async () => {
+    const { answeredTurns } = await import("../src/chats.js");
+    const rows = Array.from({ length: 5 }, (_, i) => [
+      { role: "user" as const, content: `q${i}`, status: null },
+      { role: "assistant" as const, content: `a${i}`, status: i === 4 ? "partial" : "answered" },
+    ]).flat();
+    expect(answeredTurns(rows).map((t) => t.content)).toEqual(["q2", "a2", "q3", "a3", "q4", "a4"]);
+  });
+});

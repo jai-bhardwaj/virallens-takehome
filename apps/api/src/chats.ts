@@ -266,3 +266,22 @@ export function chatRoutes({ db, config }: { db: DB; config: Config }) {
 
   return router;
 }
+
+/**
+ * The earlier turns sent with a new question: only exchanges whose answer was shown
+ * (answered or partial), oldest first, at most the last three. A question that was
+ * refused is left out with its refusal, so asking it again is read against the last
+ * real answer, not against the refused copy of itself.
+ */
+export function answeredTurns(rows: { role: "user" | "assistant"; content: string; status: string | null }[]): { role: "user" | "assistant"; content: string }[] {
+  const pairs: { role: "user" | "assistant"; content: string }[][] = [];
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const q = rows[i];
+    const a = rows[i + 1];
+    if (q.role === "user" && a.role === "assistant" && (a.status === "answered" || a.status === "partial")) {
+      pairs.push([{ role: "user", content: q.content }, { role: "assistant", content: a.content }]);
+      i++;
+    }
+  }
+  return pairs.slice(-3).flat();
+}
