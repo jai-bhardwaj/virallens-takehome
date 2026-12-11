@@ -12,10 +12,10 @@ import {
 } from "./chats.js";
 import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
-import { deleteDocument, HttpError, type IngestDeps, ingest, listDocuments } from "./documents.js";
+import { deleteDocument, deleteDocuments, HttpError, type IngestDeps, ingest, listDocuments } from "./documents.js";
 import type { Embedder } from "./embeddings.js";
 import type { Reranker } from "./rerank.js";
-import { folderRoutes, resolveFolderScope } from "./folders.js";
+import { documentIdList, folderRoutes, resolveFolderScope } from "./folders.js";
 import { ExtractionError, SUPPORTED_EXTENSIONS } from "./extract/index.js";
 import { creditAccount, reserve, settle } from "./lib/credits.js";
 import { newId } from "./lib/ids.js";
@@ -244,6 +244,19 @@ export function createApp(deps: AppDeps) {
   api.post("/documents/:id/versions", requireUser, uploadLimiter, upload.single("file"), (req, res) => {
     const { params } = validate(req, { params: idParams });
     return handleUpload(req, res, params.id);
+  });
+
+  // Several documents in one call and one transaction, each deleted as DELETE /documents/:id does.
+  // Paced like the folder changes the same select-mode bar makes (one call counts once).
+  const bulkDeleteLimiter = rateLimit(db, "deletes", [
+    { name: "delete-many:user", windowMs: MINUTE, max: limits.folderChangesPerMinute, key: userKey },
+  ]);
+  const deleteManyBody = z.object({ documentIds: documentIdList }).strict();
+  api.post("/documents/delete", requireUser, bulkDeleteLimiter, (req, res) => {
+    const { body } = validate(req, { body: deleteManyBody });
+    const deleted = deleteDocuments(db, req.user!.id, body.documentIds);
+    const skipped = new Set(body.documentIds).size - deleted.length;
+    res.json({ ok: true, deleted, skipped, usage: getUsage(db, meOf(req), config) });
   });
 
   api.delete("/documents/:id", requireUser, (req, res) => {

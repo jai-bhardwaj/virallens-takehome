@@ -450,14 +450,52 @@ export const DELETED_ANSWER =
  * quoted it. With secure_delete on, SQLite overwrites the freed pages too.
  */
 export function deleteDocument(db: DB, userId: string, documentId: string): boolean {
+  return deleteDocuments(db, userId, [documentId]).length === 1;
+}
+
+/** Most documents one bulk move or delete may name. */
+export const MAX_BULK_DOCUMENTS = 100;
+
+/**
+ * Which of these ids are the user's own documents, in the order given, each once.
+ * Another user's id and an id that doesn't exist are left out alike, so a caller
+ * can't tell them apart.
+ */
+export function ownedDocumentIds(db: DB, userId: string, documentIds: string[]): string[] {
+  const unique = [...new Set(documentIds)];
+  if (unique.length === 0) return [];
+  const found = new Set(
+    queryAll(
+      db,
+      z.object({ id: z.string() }),
+      `SELECT id FROM documents WHERE user_id = ? AND id IN (${unique.map(() => "?").join(", ")})`,
+      userId,
+      ...unique,
+    ).map((r) => r.id),
+  );
+  return unique.filter((id) => found.has(id));
+}
+
+/**
+ * Deletes several of the user's documents in one transaction, each exactly as
+ * deleteDocument does: every version's text, search rows and embeddings, the
+ * summaries, and every chat answer that quoted any of them. Ids that aren't the
+ * user's are skipped. Returns the ids deleted.
+ */
+export function deleteDocuments(db: DB, userId: string, documentIds: string[]): string[] {
   return tx(db, () => {
-    const doc = db.prepare("SELECT id FROM documents WHERE id = ? AND user_id = ?").get(documentId, userId);
-    if (!doc) return false;
-    deleteChunks(db, userId, documentId);
-    db.prepare("DELETE FROM document_versions WHERE document_id = ? AND user_id = ?").run(documentId, userId);
-    db.prepare("DELETE FROM documents WHERE id = ? AND user_id = ?").run(documentId, userId);
-    redactAnswers(db, userId, (s) => s.documentId === documentId, DELETED_ANSWER);
-    return true;
+    const ids = ownedDocumentIds(db, userId, documentIds);
+    if (ids.length === 0) return [];
+    const dropVersions = db.prepare("DELETE FROM document_versions WHERE document_id = ? AND user_id = ?");
+    const dropDocument = db.prepare("DELETE FROM documents WHERE id = ? AND user_id = ?");
+    for (const id of ids) {
+      deleteChunks(db, userId, id);
+      dropVersions.run(id, userId);
+      dropDocument.run(id, userId);
+    }
+    const gone = new Set(ids);
+    redactAnswers(db, userId, (s) => gone.has(s.documentId), DELETED_ANSWER);
+    return ids;
   });
 }
 

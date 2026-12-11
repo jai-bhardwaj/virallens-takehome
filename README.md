@@ -169,7 +169,7 @@ Every limit is set in `apps/api/src/config.ts` and can be changed with the envir
 | Model call | 90 s, retries included | `MODEL_TIMEOUT_SECONDS` | Stays under the hosted function's 120 s limit. A timed-out answer shows "took too long" and the closest passages. |
 | Embedding call | 30 s per batch | `EMBEDDING_TIMEOUT_SECONDS` | On timeout the document or question falls back to keyword search. |
 | Folders per user | 20 | `MAX_FOLDERS_PER_USER` | Keeps the sidebar and the folder picker usable; a name is 1 to 40 characters. |
-| Folder changes | 120 per minute per user | `FOLDER_CHANGES_PER_MINUTE` | Creates, renames, deletes and moves are cheap, but each one is a database write. |
+| Folder changes | 120 per minute per user | `FOLDER_CHANGES_PER_MINUTE` | Creates, renames, deletes and moves are cheap, but each one is a database write. A move of several documents counts once, and deletes of several documents (`POST /documents/delete`) have their own count at the same rate. |
 | Saved chats per user | 500 | `MAX_CHATS_PER_USER` | Bounds what one account stores; at the cap, starting a chat answers 409 `chat_limit` until one is deleted. The list returns the newest 200. |
 | Chat changes | 120 per minute per user | `CHAT_CHANGES_PER_MINUTE` | Creating, renaming and deleting saved chats. Questions have their own limit above. |
 | Duplicate uploads | none | none | The same file uploaded twice by the same user returns the existing document (matched by a SHA-256 of the bytes, scoped to the user). A retried upload never creates a copy. "Upload new version" with a different file still makes a new version. |
@@ -396,6 +396,7 @@ All routes are under `/api` and use the session cookie. POST, PUT, PATCH and DEL
 | POST | `/documents` | multipart `file`; same name becomes a new version; a file you already have returns the existing document |
 | POST | `/documents/:id/versions` | multipart `file`; replace this document |
 | DELETE | `/documents/:id` | delete document and everything derived from it |
+| POST | `/documents/delete` | `{ documentIds }` (1 to 100) → `{ ok, deleted, skipped, usage }`. Deletes each of your documents as `DELETE /documents/:id` does, in one transaction. Ids that aren't yours are skipped and counted in `skipped`, the same as ids that don't exist |
 | GET | `/chats` | `{ chats: [{ id, title, createdAt, updatedAt }] }`, most recently used first, up to 200 |
 | POST | `/chats` | no body; 201 `{ chat }`, an empty chat titled "New chat". 409 `chat_limit` at 500 chats |
 | PATCH / DELETE | `/chats/:id` | rename `{ title }` (1 to 80 characters after trimming) → `{ chat }` / delete the chat and all its messages → `{ ok: true }` |
@@ -405,4 +406,5 @@ All routes are under `/api` and use the session cookie. POST, PUT, PATCH and DEL
 | GET / POST | `/folders` | list (with counts, Unfiled count and the limit) / create `{ name, color? }` |
 | PATCH / DELETE | `/folders/:id` | rename or recolour `{ name?, color? }` / delete (its documents move to Unfiled) |
 | PUT | `/documents/:id/folder` | `{ folderId }`, or `null` for Unfiled |
+| POST | `/documents/move` | `{ documentIds, folderId }` (1 to 100 ids; `folderId` null for Unfiled) → `{ ok, moved, skipped, folderId, folders, unfiledCount, limit }`. One transaction; ids that aren't yours are skipped like ids that don't exist. 404 `folder_not_found` for a folder that isn't yours |
 | GET | `/documents/:id/folder-suggestion` | a suggested folder for an unfiled document, or null |
