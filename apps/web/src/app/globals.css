@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 /*
- * Sourced design tokens.
- * Colour: warm neutrals ("sand", ink #1D1C1A), one accent (#17695A) for verified and focus.
- * Motion: four durations, a spring and a standard ease-out. Only transform and opacity move.
+ * Sourced. The styles below are the approved prototype's stylesheet (Prototype.dc.html),
+ * copied rule for rule. Colours: warm #FAF9F6, sidebar #F4F2EE, ink #1D1C1A, muted #6E6A64,
+ * border #E7E4DE, one accent #17695A for verified, active citations and focus, amber
+ * highlight #FBEBC3. Fonts come from next/font, so the prototype's family names are
+ * replaced by their variables.
  */
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -11,43 +13,9 @@
   --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 
-@theme {
-  --color-sand-50: #faf9f6;
-  --color-sand-100: #f4f2ee;
-  --color-sand-150: #eeebe5;
-  --color-sand-200: #e7e4de;
-  --color-sand-300: #d9d5cd;
-  --color-sand-400: #a8a39a;
-  --color-sand-500: #8a857d;
-  --color-sand-600: #6e6a64;
-  --color-sand-700: #4a4743;
-  --color-sand-800: #2e2c29;
-  --color-sand-900: #1d1c1a;
-
-  --color-accent-50: #eaf3ef;
-  --color-accent-100: #d6e9e1;
-  --color-accent-200: #bfd9cf;
-  --color-accent-300: #8fbfae;
-  --color-accent-400: #4f9a84;
-  --color-accent-500: #227d6a;
-  --color-accent-600: #17695a;
-  --color-accent-700: #12574a;
-  --color-accent-800: #0e463c;
-
-  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 24.3%, 1.104 28.1%, 1.098 31.4%, 1.067 35.8%, 1.002 43.5%, 0.984 49.2%, 0.981 55.3%, 0.997 71.7%, 1.001 84.5%, 1);
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  --animate-rise: rise var(--motion-slow) var(--ease-spring) both;
-  --animate-fade: fade var(--motion-base) var(--ease-standard) both;
-  --animate-pop: pop var(--motion-base) var(--ease-spring) both;
-}
-
 :root {
-  /* Durations. Every animation and transition in the app uses one of these. */
-  --motion-fast: 120ms;
-  --motion-base: 200ms;
-  --motion-slow: 320ms;
-  --motion-slower: 500ms;
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 24.3%, 1.104 28.1%, 1.098 31.4%, 1.067 35.8%, 1.002 43.5%, 0.984 49.2%, 0.981 55.3%, 0.997 71.7%, 1.001 84.5%, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -55,10 +23,46 @@
   color-scheme: light;
 }
 
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #faf9f6;
+  color: #1d1c1a;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid #17695a;
+  outline-offset: 2px;
+}
+* {
+  box-sizing: border-box;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+a {
+  color: #1d1c1a;
+}
+a:hover {
+  color: #4a4743;
+}
+::selection {
+  background: #fbebc3;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -73,92 +77,12 @@
     opacity: 1;
   }
 }
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes pop-out {
-  to {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-}
-@keyframes sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes sheet-out {
-  to {
-    transform: translateY(100%);
-  }
-}
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes dialog-out {
-  to {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-}
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes toast-out {
-  to {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-}
-@keyframes row-out {
-  to {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-}
-@keyframes shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
 @keyframes blink {
   50% {
     opacity: 0;
   }
 }
-@keyframes dot {
+@keyframes pulse {
   0%,
   80%,
   100% {
@@ -170,257 +94,570 @@
     transform: none;
   }
 }
-@keyframes breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
   }
 }
-@keyframes ring {
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(23, 105, 90, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(23, 105, 90, 0);
+  }
+}
+@keyframes slidein {
   from {
-    opacity: 0.45;
-    transform: scale(0.6);
+    opacity: 0;
+    transform: translateX(-16px);
   }
   to {
-    opacity: 0;
-    transform: scale(1.6);
+    opacity: 1;
+    transform: none;
   }
 }
-
-html,
-body {
-  height: 100%;
-}
-
-body {
-  @apply bg-sand-50 text-sand-900;
-  -webkit-tap-highlight-color: transparent;
-}
-
-:focus-visible {
-  @apply outline-2 outline-offset-2 outline-accent-600;
-}
-
-::selection {
-  background: #fbebc3;
-}
-
-/* Press feedback for anything clickable that looks like a button. */
-@utility press {
-  transition:
-    transform var(--motion-fast) var(--ease-standard),
-    opacity var(--motion-base) var(--ease-standard),
-    background-color var(--motion-base) var(--ease-standard),
-    border-color var(--motion-base) var(--ease-standard),
-    color var(--motion-base) var(--ease-standard);
-  &:not(:disabled):active {
-    transform: scale(0.98);
-  }
-}
-
-@layer components {
-  .btn-primary {
-    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-sand-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-sand-800 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-accent {
-    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-secondary {
-    @apply press inline-flex items-center justify-center gap-2 rounded-lg border border-sand-200 bg-white px-4 py-2 text-sm font-medium text-sand-800 shadow-sm hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-danger {
-    @apply press inline-flex items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-800;
-  }
-  .btn-ghost {
-    @apply press inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-sand-600 hover:bg-sand-100 hover:text-sand-900 disabled:opacity-50;
-  }
-  .field {
-    @apply mt-1 w-full rounded-lg border border-sand-200 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-100;
-  }
-
-  /* Placeholder blocks while data loads. The sheen is a moving transform, not a moving background. */
-  .skeleton {
-    position: relative;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--color-sand-150);
-  }
-  .skeleton::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+/* Skeleton sheen (not in the prototype, which has no loading state). */
+@keyframes sheen {
+  from {
     transform: translateX(-100%);
-    animation: shimmer 1.4s var(--ease-standard) infinite;
   }
+  to {
+    transform: translateX(100%);
+  }
+}
 
-  .caret {
-    display: inline-block;
-    width: 2px;
-    height: 1.05em;
-    margin-left: 1px;
-    vertical-align: -2px;
-    background: currentColor;
-    animation: blink 1s steps(1) infinite;
+.rise {
+  animation: rise 0.55s var(--spring) both;
+}
+.fade {
+  animation: fade 0.4s var(--ease) both;
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: #1d1c1a;
+  vertical-align: -2px;
+  margin-left: 1px;
+  animation: blink 1s steps(1) infinite;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: #8a857d;
+  animation: pulse 1.2s infinite ease-in-out;
+}
+.dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.shim {
+  background: linear-gradient(90deg, #6e6a64 0%, #6e6a64 40%, #c9c4bb 50%, #6e6a64 60%, #6e6a64 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  margin: 0 2px;
+  border-radius: 6px;
+  border: 1px solid #e7e4de;
+  background: #f4f2ee;
+  font: 500 10.5px var(--font-mono);
+  color: #4a4743;
+  vertical-align: 1px;
+  transition: all 0.25s var(--spring);
+}
+.pill:hover,
+.pill.on {
+  background: #17695a;
+  border-color: #17695a;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.exp {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.45s var(--spring),
+    opacity 0.25s var(--ease);
+}
+.exp.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.exp > div {
+  overflow: hidden;
+}
+.side {
+  width: 272px;
+  flex: none;
+  transition:
+    width 0.45s var(--spring),
+    transform 0.45s var(--spring);
+  overflow: hidden;
+}
+.side.shut {
+  width: 0;
+}
+/* The prototype puts this animation inline; here it is desktop-only, because its fill would
+   hold the phone drawer at transform: none and keep it open. */
+@media (min-width: 768px) {
+  .side.enter {
+    animation: slidein 0.7s var(--spring) 0.1s both;
   }
+}
+.scrim {
+  display: none;
+}
+.row {
+  transition:
+    opacity 0.3s var(--ease),
+    transform 0.35s var(--spring),
+    max-height 0.35s var(--ease);
+  max-height: 200px;
+}
+.row.leaving {
+  opacity: 0;
+  transform: translateX(-12px);
+  max-height: 0;
+}
+.ov {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 28, 26, 0);
+  pointer-events: none;
+  transition: background 0.3s var(--ease);
+}
+.ov.on {
+  background: rgba(29, 28, 26, 0.28);
+  pointer-events: auto;
+}
+.ov > div {
+  opacity: 0;
+  transform: scale(0.96) translateY(6px);
+  transition: all 0.4s var(--spring);
+}
+.ov.on > div {
+  opacity: 1;
+  transform: none;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(14px + var(--safe-top));
+  z-index: 60;
+  transform: translate(-50%, -16px);
+  opacity: 0;
+  transition: all 0.45s var(--spring);
+  pointer-events: none;
+}
+.toast.on {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.docsel {
+  background: #fff;
+  box-shadow: 0 0 0 1px #e7e4de;
+}
+.scopebtn:hover {
+  background: #f1eee8;
+}
+.btn {
+  transition:
+    transform 0.2s var(--spring),
+    background 0.2s,
+    border-color 0.2s;
+}
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+.chip:hover {
+  border-color: #d9d5cd;
+  background: #fff;
+  transform: translateY(-1px);
+}
+.chip {
+  transition: all 0.25s var(--spring);
+}
+.bar {
+  height: 2px;
+  border-radius: 2px;
+  background: #1d1c1a;
+  transition: width 0.2s linear;
+}
+.screen {
+  animation: fade 0.5s var(--ease) both;
+}
+.leave {
+  opacity: 0;
+  transform: scale(0.985) translateY(-6px);
+  transition:
+    opacity 0.45s var(--ease),
+    transform 0.5s var(--spring);
+}
+.slidein {
+  animation: slidein 0.6s var(--spring) both;
+}
+.glow {
+  border-radius: 99px;
+  animation: glow 1.4s var(--ease) 2;
+}
+.d1 {
+  animation-delay: 0.06s;
+}
+.d2 {
+  animation-delay: 0.14s;
+}
+.d3 {
+  animation-delay: 0.22s;
+}
+.d4 {
+  animation-delay: 0.3s;
+}
+.d5 {
+  animation-delay: 0.38s;
+}
+.d6 {
+  animation-delay: 0.5s;
+}
+.demo {
+  transition: all 0.5s var(--spring);
+}
+.ell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.sgbtn {
+  height: 24px;
+  border: 1px solid #e7e4de;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #1d1c1a;
+  transition: background 0.2s;
+}
+.sgbtn:hover {
+  background: #f4f2ee;
+}
+.more {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.rowcard:hover .more,
+.more:focus-visible,
+.more[aria-expanded="true"] {
+  opacity: 1;
+}
+.sheetscrim {
+  display: none;
+}
+.grab {
+  display: none;
+}
+.fold {
+  transition:
+    background 0.2s,
+    box-shadow 0.25s var(--spring);
+}
+.fold:hover {
+  background: #ece9e3;
+}
+.fold.sel {
+  background: #fff;
+  box-shadow: 0 0 0 1px #e7e4de;
+}
+.fold.drop {
+  background: #fff;
+  box-shadow: 0 0 0 2px #1d1c1a;
+}
+.menu {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  pointer-events: none;
+  transition: all 0.3s var(--spring);
+}
+.menu.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.sug {
+  animation: rise 0.5s var(--spring) both;
+}
+.pop {
+  position: fixed;
+  z-index: 55;
+  width: 236px;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top left;
+  pointer-events: none;
+  transition:
+    opacity 0.16s var(--ease),
+    transform 0.28s var(--spring);
+}
+.pop.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.pop.up {
+  transform-origin: bottom left;
+}
+.popscrim {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.mi {
+  width: 100%;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px;
+  font-size: 13px;
+  text-align: left;
+}
+.mi:hover,
+.mi:focus-visible {
+  background: #f4f2ee;
+  outline: none;
+}
+.mi:disabled {
+  opacity: 0.45;
+}
+.ponly {
+  display: none;
+}
+.qbar {
+  height: 100%;
+  background: #17695a;
+  transform-origin: left;
+  transition: transform 0.35s var(--spring);
+}
+/* The usage meters reuse .qbar; one that is nearly full turns amber, a full one red. */
+.qbar.warn {
+  background: #d99a1e;
+}
+.qbar.full {
+  background: #b42318;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
-  .typing-dot {
-    animation: dot 1.2s infinite ease-in-out;
-  }
-  .breathe {
-    animation: breathe 1.6s var(--ease-standard) infinite;
-  }
-  .ring-pulse {
-    animation: ring 1.2s var(--ease-standard) infinite;
-  }
+/* Placeholders while the app loads: the same boxes as the loaded screen, with a moving sheen. */
+.skel {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  border-radius: 6px;
+  background: #ece9e3;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  transform: translateX(-100%);
+  animation: sheen 1.4s var(--ease) infinite;
+}
 
-  /* A bar that fills by scaling, so progress never animates width. */
-  .meter {
-    transform-origin: left center;
-    transition: transform var(--motion-slow) var(--ease-standard);
+@media (max-width: 767px) {
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: 284px;
+    transform: translateX(-102%);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
   }
-
-  /* Leaving rows and closing surfaces. Mount animations use animate-rise / animate-pop. */
-  .row-leaving {
-    animation: row-out var(--motion-slow) var(--ease-standard) forwards;
-    pointer-events: none;
+  .side.shut {
+    width: 284px;
   }
-  .fade-leaving {
-    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
-    pointer-events: none;
+  .side.drawer {
+    transform: none;
   }
-
-  /* Menus pop from their button on desktop and become bottom sheets on phones. */
-  .menu {
-    animation: pop var(--motion-base) var(--ease-spring) both;
-    transform-origin: top right;
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(29, 28, 26, 0.25);
   }
-  .menu[data-state="closed"] {
-    animation: pop-out var(--motion-fast) var(--ease-standard) forwards;
-    pointer-events: none;
-  }
-  .menu-scrim {
+  .wide {
     display: none;
-  }
-
-  .dialog {
-    animation: dialog-in var(--motion-slow) var(--ease-spring) both;
-  }
-  .dialog[data-state="closed"] {
-    animation: dialog-out var(--motion-base) var(--ease-standard) forwards;
-  }
-  .dialog::backdrop {
-    background: rgb(29 28 26 / 0.3);
-    animation: fade var(--motion-base) var(--ease-standard) both;
-  }
-  .dialog[data-state="closed"]::backdrop {
-    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
-  }
-
-  .toast {
-    animation: toast-in var(--motion-slow) var(--ease-spring) both;
-  }
-  .toast[data-state="closed"] {
-    animation: toast-out var(--motion-base) var(--ease-standard) forwards;
-  }
-
-  /* Phone drawer for the sidebar. */
-  .drawer-scrim {
-    animation: fade var(--motion-base) var(--ease-standard) both;
-  }
-  .drawer-scrim[data-state="closed"] {
-    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
-  }
-
-  .scrollbar-none {
-    scrollbar-width: none;
   }
 }
 
 @media (max-width: 767px) {
-  .sidebar {
+  .exp {
+    display: block;
+    grid-template-rows: none;
     position: fixed;
-    top: 0;
-    bottom: 0;
     left: 0;
-    z-index: 40;
-    width: min(88vw, 340px);
-    padding-top: var(--safe-top);
-    padding-bottom: var(--safe-bottom);
-    padding-left: var(--safe-left);
-    transform: translateX(-102%);
-    transition: transform var(--motion-slow) var(--ease-spring);
-    box-shadow: 0 0 40px rgb(0 0 0 / 0.12);
+    right: 0;
+    bottom: 0;
+    z-index: 46;
+    opacity: 1;
+    transform: translateY(105%);
+    transition: transform 0.5s var(--spring);
+    padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+    pointer-events: none;
   }
-  .sidebar[data-open="true"] {
+  .exp.on {
     transform: none;
+    pointer-events: auto;
   }
-  .menu {
-    position: fixed !important;
-    inset: auto 8px calc(8px + var(--safe-bottom)) 8px !important;
-    width: auto !important;
+  .exp > div {
     max-height: 70dvh;
-    overflow-y: auto;
-    border-radius: 18px !important;
-    animation: sheet-in var(--motion-slow) var(--ease-spring) both;
-    z-index: 61 !important;
+    overflow: auto;
+    border-radius: 20px 20px 16px 16px;
   }
-  .menu[data-state="closed"] {
-    animation: sheet-out var(--motion-base) var(--ease-standard) forwards;
-  }
-  .menu-scrim {
+  .sheetscrim {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 60;
-    background: rgb(29 28 26 / 0.25);
-    animation: fade var(--motion-base) var(--ease-standard) both;
+    z-index: 44;
+    background: rgba(29, 28, 26, 0.25);
+    border: 0;
+    padding: 0;
   }
-  .menu-scrim[data-state="closed"] {
-    animation: fade-out var(--motion-base) var(--ease-standard) forwards;
+  .grab {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: #d9d5cd;
+    margin: 0 auto 10px;
   }
-  .dialog {
-    margin: auto 0 0;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    border-radius: 22px 22px 0 0 !important;
-    padding-bottom: var(--safe-bottom);
-    animation: sheet-in var(--motion-slow) var(--ease-spring) both;
-  }
-  .dialog[data-state="closed"] {
-    animation: sheet-out var(--motion-base) var(--ease-standard) forwards;
-  }
-}
-
-/* Touch screens get 44 px targets. */
-@media (pointer: coarse) {
   .tap {
     min-height: 44px;
     min-width: 44px;
   }
+  .chip {
+    min-height: 44px;
+  }
+  .ov.sheet {
+    align-items: flex-end;
+  }
+  .ov.sheet > div {
+    width: 100% !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+    transform: translateY(100%);
+  }
+  .ov.sheet.on > div {
+    transform: none;
+  }
+  .steps {
+    grid-template-columns: 1fr !important;
+  }
+  .starters {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    justify-content: flex-start !important;
+    scrollbar-width: none;
+    margin-left: -12px;
+    margin-right: -12px;
+    padding: 0 12px;
+  }
+  .starters > * {
+    flex: none;
+  }
+  .toast {
+    bottom: auto;
+    top: calc(10px + var(--safe-top));
+    transform: translate(-50%, -16px);
+  }
+  .toast.on {
+    transform: translate(-50%, 0);
+  }
+  .sgbtn {
+    height: 32px;
+  }
+  .more {
+    opacity: 1;
+  }
+  .pop {
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    width: auto;
+    transform: translateY(110%);
+    transition:
+      transform 0.45s var(--spring),
+      opacity 0.2s;
+  }
+  .pop.on {
+    transform: none;
+  }
+  .pop > div {
+    border-radius: 18px !important;
+    padding: 8px !important;
+  }
+  .popscrim {
+    background: rgba(29, 28, 26, 0.25);
+  }
+  .mi {
+    height: 48px;
+    font-size: 15px;
+  }
+  .ponly {
+    display: block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-base: 0ms;
-    --motion-slow: 0ms;
-    --motion-slower: 0ms;
+  * {
+    animation: none !important;
+    transition: none !important;
   }
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .skeleton::after,
-  .caret,
-  .ring-pulse {
+  .skel::after {
     display: none;
+  }
+}
+
+/* iOS zooms into a field under 16 px, so the composer is 16 px on phones (the prototype's 15 px elsewhere). */
+@media (max-width: 767px) {
+  .ask {
+    font-size: 16px !important;
   }
 }
