@@ -778,12 +778,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     )}
                   </div>
                 )}
-                <div ref={threadBody} className={opening ? "tbody topen" : "tbody"} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
+                <div ref={threadBody} className={opening ? "tbody topen" : "tbody"} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 24px")}>
                   {thread.map((t, i) => {
                     if (t.kind === "divider") return <ScopeDivider key={t.id} text={t.text} dot={t.dot} />;
                     const m = t.message;
                     const before = thread.slice(0, i).reverse().find((x) => x.kind === "message" && x.message.role === "user");
                     const question = before?.kind === "message" ? before.message.content : null;
+                    const latest = m.role === "assistant" && !thread.slice(i + 1).some((x) => x.kind === "message" && x.message.role === "assistant");
                     return (
                       <MessageView
                         key={m.id}
@@ -798,6 +799,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                           p.onSourceOpened();
                         }}
                         onAskAgain={question ? () => ask(question) : undefined}
+                        latest={latest}
                         onRevealed={() => p.onRevealed(m.id)}
                       />
                     );

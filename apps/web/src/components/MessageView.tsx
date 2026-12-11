@@ -6,7 +6,7 @@ import { useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
 import type { Message, Source } from "@/lib/types";
 import { AnswerText } from "./AnswerText";
-import { CheckIcon } from "./icons";
+import { CheckIcon, CopyIcon, RetryIcon } from "./icons";
 import { LogoLoader } from "./LogoLoader";
 
 /** What an answer was asked about, for its "Answered from …" line. Kept per answer in the browser. */
@@ -154,7 +154,66 @@ const NONE_DOT: Partial<Record<NonNullable<Message["status"]>, string>> = { erro
 export function UserBubble({ text, pending }: { text: string; pending?: boolean }) {
   return (
     <div className={pending ? "msgin" : undefined} style={sx("display: flex; justify-content: flex-end")}>
-      <p style={sx("margin: 0; max-width: 80%; background: var(--c-efece6); border-radius: 18px; padding: 10px 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere")}>{text}</p>
+      <p className="ubub">{text}</p>
+    </div>
+  );
+}
+
+const DAY = 86_400_000;
+/** "Today", "Yesterday" or "Dec 9" for a message's time, with the full date and time for its tooltip. */
+export function dayLabel(iso: string, now: Date = new Date()): { label: string; full: string } {
+  const d = new Date(iso);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(now) - start(d)) / DAY);
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const label = days === 0 ? "Today" : days === 1 ? "Yesterday" : d.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+  const full = d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return { label, full };
+}
+
+/** The answer as plain text for the clipboard: no citation numbers, no Markdown bold. */
+export const plainAnswer = (text: string) =>
+  text
+    .replace(/[ \t]?\[\d+\]/g, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .trim();
+
+/**
+ * Beside an answer, on hover (and under the newest answer on touch screens): Copy, Ask again and
+ * the day it was written. Each button does what it says; nothing here is decoration.
+ */
+function MsgActions({ text, createdAt, onAskAgain }: { text: string; createdAt: string; onAskAgain?: () => void }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = () => {
+    navigator.clipboard?.writeText(plainAnswer(text)).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  };
+  const when = dayLabel(createdAt);
+  return (
+    <div className="msgact">
+      <div className="msgpill">
+        <button type="button" className="btn mact" onClick={copy} aria-label={copied ? "Copied" : "Copy answer"} title={copied ? "Copied" : "Copy answer"}>
+          {copied ? <CheckIcon size={14} /> : <CopyIcon />}
+        </button>
+        {onAskAgain && (
+          <button type="button" className="btn mact" onClick={onAskAgain} aria-label="Ask again" title="Ask again">
+            <RetryIcon />
+          </button>
+        )}
+      </div>
+      <time className="msgtime t13" dateTime={createdAt} title={when.full} suppressHydrationWarning>
+        {when.label}
+      </time>
+      <span className="srOnly" aria-live="polite">
+        {copied ? "Answer copied" : ""}
+      </span>
     </div>
   );
 }
@@ -195,10 +254,12 @@ interface Props {
   glow?: boolean;
   onAskAgain?: () => void;
   onRevealed?: () => void;
+  /** The newest answer in the chat: on touch screens only its actions show. */
+  latest?: boolean;
 }
 
 /** One assistant message: a sourced answer, or a short "not found / declined" line with any closest passages. */
-export function MessageView({ message, fresh = false, scope, open, onOpenSource, glow, onAskAgain, onRevealed }: Props) {
+export function MessageView({ message, fresh = false, scope, open, onOpenSource, glow, onAskAgain, onRevealed, latest = false }: Props) {
   const reveal = useReveal(message.content, fresh && message.role === "assistant");
   const revealedRef = useRef(false);
   // The thread (AppView) keeps the newest text in view while the person is at the bottom; nothing
@@ -217,25 +278,33 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   const related = message.sources.filter((s) => s.kind === "related");
   const isAnswer = (message.status === "answered" || message.status === "partial") && cited.length > 0;
 
+  const shell = `amsg${latest ? " latest" : ""}${enter ? ` ${enter}` : ""}`;
+  const actions = reveal.done ? <MsgActions text={message.content} createdAt={message.createdAt} onAskAgain={onAskAgain} /> : null;
+
   if (!isAnswer) {
     return (
-      <div className={enter}>
-        <div style={sx("display: flex; gap: 10px; align-items: flex-start; color: var(--c-4a4743); line-height: 1.6")}>
-          <span style={{ ...sx("width: 7px; height: 7px; border-radius: 9px; background: var(--c-b8b2a8); margin-top: 9px; flex: none"), background: (message.status && NONE_DOT[message.status]) || "var(--c-b8b2a8)" }} />
-          <p style={sx("margin: 0; white-space: pre-wrap")}>{message.content}</p>
-        </div>
-        {related.length > 0 && (
-          <div style={sx("margin: 12px 0 0 17px")}>
-            <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
-              <span className="t13" style={sx("font-size: 12px; color: var(--c-6e6a64); margin-right: 4px")}>
-                Closest passages
-              </span>
-              {related.map((s) => (
-                <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
-              ))}
+      <div className={shell}>
+        <div className="arow">
+          <div className="abub">
+            <div style={sx("display: flex; gap: 10px; align-items: flex-start; color: var(--c-4a4743)")}>
+              <span style={{ ...sx("width: 7px; height: 7px; border-radius: 9px; background: var(--c-b8b2a8); margin-top: 8px; flex: none"), background: (message.status && NONE_DOT[message.status]) || "var(--c-b8b2a8)" }} />
+              <p style={sx("margin: 0; white-space: pre-wrap")}>{message.content}</p>
             </div>
+            {related.length > 0 && (
+              <div style={sx("margin: 12px 0 0 17px")}>
+                <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
+                  <span className="t13" style={sx("font-size: 12px; color: var(--c-6e6a64); margin-right: 4px")}>
+                    Closest passages
+                  </span>
+                  {related.map((s) => (
+                    <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+          {actions}
+        </div>
       </div>
     );
   }
@@ -244,55 +313,61 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   const outdated = cited.find((s) => s.outdated && s.currentVersion);
   const partial = message.status === "partial";
   return (
-    <div className={enter}>
+    <div className={shell}>
       {scope && (
-        <div className="t13" style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-6e6a64)")}>
+        <div className="ctxchip t13">
           <span style={scopeDot(scope)} />
-          Answered from {scope.phrase} · {scope.count}
+          <span>Answered from {scope.phrase}</span>
+          <span style={sx("color: var(--c-6e6a64)")}>· {scope.count}</span>
         </div>
       )}
-      {outdated && (
-        <div
-          className="t13"
-          style={sx(
-            "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 8px 7px 12px",
-          )}
-        >
-          From version {outdated.version}. This document is now version {outdated.currentVersion}.
-          {onAskAgain && (
-            <button
-              type="button"
-              className="btn"
-              onClick={onAskAgain}
-              style={sx("margin-left: auto; height: 26px; flex: none; border: 1px solid var(--c-e9d3a3); background: var(--c-ffffff); border-radius: 7px; padding: 0 10px; font-size: 12px; color: var(--c-1d1c1a)")}
-            >
-              Ask again
-            </button>
-          )}
-        </div>
-      )}
-      <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
-      {reveal.done && (
-        <div className={enter} style={sx("margin-top: 14px")}>
-          {/* A fresh answer's badge and source chips come in one after another, left to right. */}
-          <div className={fresh ? "stgl chipsin" : undefined} style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
-            <span
-              className={glow ? "glow t13" : "t13"}
+      <div className="arow">
+        <div className="abub">
+          {outdated && (
+            <div
+              className="t13"
               style={sx(
-                partial
-                  ? "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--c-8a5a0b); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-f1dfb8); background: var(--c-fbf3e2); border-radius: 99px"
-                  : "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--accent-text); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-bfd9cf); background: var(--c-eaf3ef); border-radius: 99px",
+                "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 8px 7px 12px",
               )}
             >
-              <CheckIcon />
-              {partial
-                ? `Partial · your documents cover part of this · ${quotes} quote${quotes === 1 ? "" : "s"} matched`
-                : `Sourced · ${quotes} quote${quotes === 1 ? "" : "s"} matched word for word`}
-            </span>
-            <SourceChips sources={cited} open={open} onOpenSource={onOpenSource} />
-          </div>
+              From version {outdated.version}. This document is now version {outdated.currentVersion}.
+              {onAskAgain && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={onAskAgain}
+                  style={sx("margin-left: auto; height: 26px; flex: none; border: 1px solid var(--c-e9d3a3); background: var(--c-ffffff); border-radius: 7px; padding: 0 10px; font-size: 12px; color: var(--c-1d1c1a)")}
+                >
+                  Ask again
+                </button>
+              )}
+            </div>
+          )}
+          <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
+          {reveal.done && (
+            <div className={enter} style={sx("margin-top: 12px")}>
+              {/* A fresh answer's badge and source chips come in one after another, left to right. */}
+              <div className={fresh ? "stgl chipsin" : undefined} style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
+                <span
+                  className={glow ? "glow t13" : "t13"}
+                  style={sx(
+                    partial
+                      ? "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--c-8a5a0b); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-f1dfb8); background: var(--c-fbf3e2); border-radius: 99px"
+                      : "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--accent-text); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-bfd9cf); background: var(--c-eaf3ef); border-radius: 99px",
+                  )}
+                >
+                  <CheckIcon />
+                  {partial
+                    ? `Partial · your documents cover part of this · ${quotes} quote${quotes === 1 ? "" : "s"} matched`
+                    : `Sourced · ${quotes} quote${quotes === 1 ? "" : "s"} matched word for word`}
+                </span>
+                <SourceChips sources={cited} open={open} onOpenSource={onOpenSource} />
+              </div>
+            </div>
+          )}
         </div>
-      )}
+        {actions}
+      </div>
     </div>
   );
 }

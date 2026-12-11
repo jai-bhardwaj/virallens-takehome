@@ -1,0 +1,66 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Sujal asked for the chat's messages to match a reference screenshot of Claude Duet's chat,
+ * "see the dimensions and references properly". These are the values measured from it (at 2x):
+ * 26 px corners, 11 by 16 px padding, 1.5 line height, 24 px between messages, a warm bubble for
+ * the person and a grey one for the answer, a chip above the answer, and actions beside it.
+ * The web app has no DOM test runner, so this reads the source.
+ */
+const css = readFileSync(new URL("../../web/src/app/globals.css", import.meta.url), "utf8");
+const view = readFileSync(new URL("../../web/src/components/MessageView.tsx", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../web/src/components/AppView.tsx", import.meta.url), "utf8");
+const rule = (sel: string) => {
+  const i = css.indexOf(`\n${sel} {`);
+  expect(i, `${sel} rule`).toBeGreaterThan(-1);
+  return css.slice(i, css.indexOf("}", i));
+};
+
+describe("chat bubbles match the measured reference", () => {
+  it("draws the person's message and the answer as bubbles with the measured shape", () => {
+    for (const sel of [".ubub", ".abub"]) {
+      expect(rule(sel)).toMatch(/border-radius: 26px/);
+      expect(rule(sel)).toMatch(/padding: 11px 16px/);
+      expect(rule(sel)).toMatch(/line-height: 1\.5/);
+    }
+    expect(rule(".ubub")).toMatch(/background: var\(--bub-user\)/);
+    expect(rule(".abub")).toMatch(/background: var\(--bub-ai\)/);
+    expect(view).toContain('<p className="ubub">');
+    expect(view).toContain('<div className="abub">');
+  });
+
+  it("has light and dark colours for both bubbles, none of them purple", () => {
+    const tokens = [...css.matchAll(/--bub-(?:user|ai): (#[0-9A-F]{6});/g)].map((m) => m[1]!);
+    expect(tokens).toHaveLength(4);
+    for (const hex of tokens) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      // Warm or neutral: blue never leads red.
+      expect(b!).toBeLessThanOrEqual(r!);
+      expect(g!).toBeLessThanOrEqual(r! + 2);
+    }
+  });
+
+  it("spaces messages 24 px apart", () => {
+    expect(app).toMatch(/className=\{opening \? "tbody topen" : "tbody"\} style=\{sx\("[^"]*gap: 24px/);
+  });
+
+  it("puts the scope chip above the answer and real actions beside it", () => {
+    expect(view).toContain('<div className="ctxchip t13">');
+    expect(view).toMatch(/aria-label=\{copied \? "Copied" : "Copy answer"\}/);
+    expect(view).toMatch(/aria-label="Ask again"/);
+    expect(rule(".msgact")).toMatch(/left: calc\(100% \+ 8px\)/);
+    // A narrow chat column moves the row under the bubble instead of off the edge.
+    expect(css).toMatch(/@container thread \(max-width: 960px\) \{\s*\.msgact \{\s*position: static;/);
+  });
+});
+
+describe("Copy answer gives plain text", () => {
+  it("drops citation numbers and Markdown bold", async () => {
+    const src = view.slice(view.indexOf("export const plainAnswer"), view.indexOf("/**", view.indexOf("export const plainAnswer")));
+    const body = src.replace("export const plainAnswer = ", "").replace(/;\s*$/, "");
+    // Evaluate the one-line helper as written in the component.
+    const plainAnswer = new Function(`return ${body.replace(/\(text: string\)/, "(text)")}`)() as (t: string) => string;
+    expect(plainAnswer("Notice is **sixty (60) days** [1]. After a breach [2], fifteen days [1].")).toBe("Notice is sixty (60) days. After a breach, fifteen days.");
+  });
+});

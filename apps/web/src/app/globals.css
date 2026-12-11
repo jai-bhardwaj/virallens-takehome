@@ -116,6 +116,9 @@
   --c-fbf3e2: #FBF3E2;
   --c-fbfaf8: #FBFAF8;
   --c-ffffff: #FFFFFF;
+  /* Chat bubbles: the person's own message in a warm sand-peach, an answer in a quiet warm grey. */
+  --bub-user: #F5D6C5;
+  --bub-ai: #F0EDE8;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -187,6 +190,8 @@
   --c-fbf3e2: #2C2515;
   --c-fbfaf8: #201F1D;
   --c-ffffff: #262523;
+  --bub-user: #48332A;
+  --bub-ai: #272623;
 }
 :root[data-theme="dark"] [fill="#17695a" i] { fill: #277A65; }
 :root[data-theme="dark"] [stroke="#17695a" i] { stroke: #277A65; }
@@ -3383,6 +3388,186 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .pop.hist.on .crow {
   animation: stgin var(--dur-msg) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* Chat bubbles, measured from the reference Sujal sent (Claude Duet's own chat at 2x): text and
+   answers at one size, 1.5 line height, 11 px by 16 px padding, 26 px corners (a one-line
+   message becomes a pill), 24 px between messages. The person's message sits right in warm
+   sand; an answer sits left in warm grey, under a small chip that says what it was asked about,
+   with Copy, Ask again and its day beside it on hover. */
+.ubub {
+  margin: 0;
+  max-width: 82%;
+  background: var(--bub-user);
+  border-radius: 26px;
+  padding: 11px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.amsg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.arow {
+  position: relative;
+  max-width: 87%;
+  min-width: 0;
+}
+.abub {
+  background: var(--bub-ai);
+  border-radius: 26px;
+  padding: 11px 16px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.abub .md {
+  font-size: 15px;
+  line-height: 1.5;
+  gap: 10px;
+}
+.abub .md-list {
+  padding-left: 19px;
+}
+.abub .md-list li {
+  margin: 2px 0;
+}
+.abub .chip {
+  background: var(--c-faf9f6);
+}
+/* The chip above an answer, with a short curved line down to the bubble. */
+.ctxchip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  margin: 0 0 4px 22px;
+  padding: 0 11px 0 10px;
+  border-radius: 9px;
+  background: var(--bub-ai);
+  font-size: 13px;
+  color: var(--c-1d1c1a);
+  max-width: calc(100% - 22px);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ctxchip::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 14px;
+  width: 9px;
+  height: 16px;
+  border-left: 1.5px solid var(--c-d9d5cd);
+  border-top: 1.5px solid var(--c-d9d5cd);
+  border-top-left-radius: 9px;
+}
+.ctxchip > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Copy, Ask again and the day: right of the bubble, centred on it, shown on hover or focus. */
+.msgact {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.amsg:hover .msgact,
+.msgact:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.msgpill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--c-e7e4de);
+  background: var(--c-ffffff);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px var(--a-29-28-26-0p04);
+}
+.mact {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-4a4743);
+}
+@media (hover: hover) {
+  .mact:hover {
+    background: var(--c-f1eee8);
+    color: var(--c-1d1c1a);
+  }
+}
+.msgtime {
+  font-size: 13px;
+  color: var(--c-6e6a64);
+  white-space: nowrap;
+}
+/* The chat column is too narrow to hold the row beside the bubble: it goes under the bubble. */
+.thread {
+  container: thread / inline-size;
+}
+@container thread (max-width: 960px) {
+  .msgact {
+    position: static;
+    transform: none;
+    margin-top: 6px;
+  }
+  .arow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* Touch screens have no hover: the row shows under the newest answer only. */
+@media (hover: none) {
+  .msgact {
+    display: none;
+  }
+  .amsg.latest .msgact {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    position: static;
+    transform: none;
+    margin-top: 6px;
+  }
+  .amsg.latest .arow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .amsg.latest .msgpill {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+@media (max-width: 767px) {
+  .arow {
+    max-width: 94%;
+  }
+  .ubub {
+    max-width: 86%;
+  }
 }
 
 /* A fresh answer's footer: the Sourced badge, then each source chip, rising in 40 ms apart. */
