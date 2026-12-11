@@ -72,7 +72,7 @@ export function AuthDemo({ at }: { at?: number }) {
         <p style={sx("margin: 18px 0 0; font-size: 14px; line-height: 1.65")}>
           {d.text}
           {d.caret && <span className="caret" />}
-          {d.pill && <span className={d.pillOn ? "pill on" : "pill"}>1</span>}
+          {d.pill && <span className={d.pillOn ? "cite on" : "cite"}>1</span>}
         </p>
       )}
       <div className={d.open ? "exp on" : "exp"}>

@@ -407,45 +407,97 @@ textarea,
   color: transparent;
   animation: shimmer 1.6s linear infinite;
 }
-.pill {
+/* A citation in an answer, set the way NotebookLM sets them: a small quiet number, raised a
+   little off the line, in a neutral fill with no border. Hover darkens it a step; the one whose
+   source is open stays that step darker. */
+.cite {
   position: relative;
+  top: -0.32em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  margin: 0 2px;
-  border-radius: 6px;
-  border: 1px solid var(--c-e7e4de);
-  background: var(--c-f4f2ee);
-  font: 500 10.5px var(--font-mono);
-  color: var(--c-4a4743);
-  vertical-align: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  margin: 0 1px 0 2px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-efece6);
+  color: var(--c-6e6a64);
+  font: 600 10px/1 var(--font-sans, inherit);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  vertical-align: baseline;
+  white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-settle) var(--spring);
-}
-.pill.on {
-  background: var(--c-17695a);
-  border-color: var(--c-17695a);
-  color: var(--on);
-  transform: translateY(calc(-1px * var(--move)));
+    color var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  .pill:hover {
-    background: var(--c-17695a);
-    border-color: var(--c-17695a);
-    color: var(--on);
-    transform: translateY(calc(-1px * var(--move)));
+  .cite:hover {
+    background: var(--c-d9d5cd);
+    color: var(--c-1d1c1a);
   }
 }
-.pill:active {
-  transform: scale(calc(1 - 0.06 * var(--move)));
-  transition-duration: var(--dur-press);
-  transition-timing-function: var(--ease-out);
+.cite.on {
+  background: var(--c-d9d5cd);
+  color: var(--c-1d1c1a);
+}
+.cite:focus-visible {
+  outline: 2px solid var(--c-17695a);
+  outline-offset: 1px;
+}
+/* The preview a citation shows on hover or focus: the file, its page and the quoted words. */
+.citepop {
+  position: fixed;
+  z-index: 90;
+  padding: 6px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 12px;
+  background: var(--c-ffffff);
+  box-shadow: var(--elev-2);
+  pointer-events: none;
+  animation: fade var(--dur-pop) var(--ease-out) both;
+}
+.citepop-item {
+  padding: 6px 8px;
+}
+.citepop-item + .citepop-item {
+  border-top: 1px solid var(--c-efece6);
+}
+.citepop-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+}
+.citepop-n {
+  flex: none;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--c-efece6);
+  color: var(--c-6e6a64);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.citepop-page {
+  flex: none;
+  font-weight: 400;
+  color: var(--c-6e6a64);
+}
+.citepop-q {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--c-4a4743);
 }
 .exp {
   display: grid;
@@ -2798,7 +2850,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .md-table td.num { white-space: nowrap; }
 /* A short cell ("Software Engineer (SDE-1)") stays on one line; the table scrolls sideways on a phone instead. */
 .md-table td.nw { white-space: nowrap; }
-.md-table td .pill, .md-table th .pill { margin-left: 2px; }
+.md-table td .cite, .md-table th .cite { margin-left: 2px; }
 .md-pre { position: relative; background: var(--c-f4f2ee); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 12px 14px; }
 .md-copy { position: absolute; top: 6px; right: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--c-e7e4de); border-radius: 7px; background: var(--c-ffffff); font-size: 12px; color: var(--c-4a4743); }
 @media (max-width: 767px) {

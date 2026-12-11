@@ -380,7 +380,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
               )}
             </div>
           )}
-          <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
+          <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} sources={cited} />
           {reveal.done && (
             <div className={enter} style={sx("margin-top: 12px")}>
               {/* A fresh answer's badge and source chips come in one after another, left to right. */}
