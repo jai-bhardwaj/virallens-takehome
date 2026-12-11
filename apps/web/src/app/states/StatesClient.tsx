@@ -369,7 +369,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "answer-table": {
     title: "Answer as a table: 12 offer letters with CTC and pay, sources collapsed",
-    fixture: { docs: three, thread: [F.qTable, F.aTable], answerScopes: { at: ALL3 }, steps: [true, true, true] },
+    fixture: { docs: F.offerDocs, thread: [F.qTable, F.aTable], answerScopes: { at: { phrase: "all documents", count: "12 docs", kind: "all" } }, steps: [true, true, true] },
   },
   "answer-first": {
     title: "First verified answer (seal glows) and the steps strip",

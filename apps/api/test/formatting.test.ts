@@ -37,6 +37,35 @@ describe("formatted answers survive the sentence check", () => {
   });
 });
 
+describe("formatting never carries an uncited claim", () => {
+  it("drops a heading that makes a claim, even with cited text under it", () => {
+    const out = keepCitedSentences("### Acme pays the most, ₹50 LPA, and it expires Friday\n\nAcme's CTC is ₹20 LPA [1].");
+    expect(out.content).toBe("Acme's CTC is ₹20 LPA [1].");
+    expect(out.dropped).toContain("### Acme pays the most, ₹50 LPA, and it expires Friday");
+  });
+
+  it("drops a table header that hides a claim in a column name", () => {
+    const out = keepCitedSentences(["| Company (Beta's offer was withdrawn) | CTC |", "| --- | --- |", "| Acme | ₹20 LPA [1] |"].join("\n"));
+    expect(out.content).not.toContain("withdrawn");
+    expect(out.content).toContain("| Acme | ₹20 LPA [1] |");
+  });
+
+  it("keeps plain column names with a unit", () => {
+    const table = ["| Company | Role | Annual CTC (INR) | Monthly gross pay | Source |", "| --- | --- | ---: | ---: | --- |", "| Acme | SDE-1 | 20,00,000 | 1,66,666 | [1] |"].join("\n");
+    expect(keepCitedSentences(table).content).toBe(table);
+  });
+
+  it("drops a lead-in when the line after it was dropped, not cited", () => {
+    const out = keepCitedSentences("Acme is the best offer by far:\nThe weather is nice.\n\nAcme's CTC is ₹20 LPA [1].");
+    expect(out.content).toBe("Acme's CTC is ₹20 LPA [1].");
+  });
+
+  it("drops a lead-in that makes a claim, even with a cited list under it", () => {
+    const out = keepCitedSentences("Acme is the best offer by far:\n- Acme's CTC is ₹20 LPA [1].");
+    expect(out.content).toBe("- Acme's CTC is ₹20 LPA [1].");
+  });
+});
+
 describe("the answer prompt", () => {
   it("tells the model how many documents are in scope and how many it was given", () => {
     const prompt = buildAnswerPrompt({

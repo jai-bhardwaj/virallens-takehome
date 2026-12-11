@@ -42,6 +42,31 @@ export interface SentenceCheck {
  */
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 const HEADING = /^\s*#{1,6}\s+\S/;
+/** Words and figures that make a line a claim rather than a label: amounts, rankings, outcomes, advice. */
+const CLAIM_WORD =
+  /\d[\d,.]{2,}|\b(?:best|worst|most|least|highest|lowest|largest|smallest|biggest|cheapest|better|worse|only|never|always|expire[sd]?|expiring|withdrawn|cancel+ed|rejected|accepted|signed|overdue|late|must|should|recommend(?:ed)?)\b/i;
+
+/**
+ * A heading, column name or lead-in counts as a label (it claims nothing) only when it is
+ * short and has no amount, ranking or outcome in it. Anything else is a claim and needs a citation.
+ */
+function isLabel(text: string, maxWords: number): boolean {
+  const t = text
+    .replace(/^\s*#{1,6}\s*/, "")
+    .replace(/[*_`:]/g, " ")
+    .trim();
+  if (!t) return true;
+  return !CLAIM_WORD.test(t) && t.split(/\s+/).length <= maxWords;
+}
+
+/** A table header row is a label when every cell is a short name; a unit in brackets ("Annual CTC (INR)") is allowed. */
+function isHeaderLabel(row: string): boolean {
+  return row
+    .replace(/^\s*\|/, "")
+    .replace(/\|\s*$/, "")
+    .split("|")
+    .every((cell) => isLabel(cell.replace(/\(\s*\S+(?:\s+\S+){0,2}\s*\)\s*$/, ""), 4));
+}
 
 /**
  * Marks the Markdown table rows of an answer: for each table (a run of lines with "|"
@@ -69,7 +94,12 @@ export function keepCitedSentences(content: string): SentenceCheck {
     // A table row is one claim: kept whole when it cites, dropped whole when it doesn't.
     // Header and separator rows claim nothing and are decided below, by the rows under them.
     const kind = table.get(i);
-    if (kind === "frame") return line;
+    if (kind === "frame") {
+      if (TABLE_SEPARATOR.test(line) || isHeaderLabel(line)) return line;
+      // A column name that says more than a name is a claim with no citation.
+      dropped.push(line.trim());
+      return null;
+    }
     if (kind === "row") {
       if (MARKER.test(line)) {
         cited += 1;
@@ -79,7 +109,11 @@ export function keepCitedSentences(content: string): SentenceCheck {
       return null;
     }
     // A heading claims nothing; it is decided below, by the lines under it.
-    if (HEADING.test(line)) return line;
+    if (HEADING.test(line)) {
+      if (isLabel(line, 8)) return line;
+      dropped.push(line.trim());
+      return null;
+    }
     const sentences = splitSentences(line.trim());
     const keep = sentences.filter((s) => {
       if (MARKER.test(s)) {
@@ -88,7 +122,7 @@ export function keepCitedSentences(content: string): SentenceCheck {
       }
       if (ABSENCE.test(s)) return true;
       // A lead-in ending in ":" is decided below, by the lines that follow it.
-      if (s.trim().endsWith(":") && s === sentences[sentences.length - 1]) return true;
+      if (s.trim().endsWith(":") && s === sentences[sentences.length - 1] && isLabel(s, 12)) return true;
       dropped.push(s);
       return false;
     });
@@ -98,7 +132,7 @@ export function keepCitedSentences(content: string): SentenceCheck {
   });
   // A table's header and separator stay only if one of its rows was kept.
   for (const [i, kind] of table) {
-    if (kind !== "frame" || kept[i] === null) continue;
+    if (kind !== "frame" || kept[i] === null || TABLE_SEPARATOR.test(lines[i])) continue;
     let j = i + 1;
     while (table.get(j) === "frame") j++;
     let anyRow = false;
@@ -107,6 +141,8 @@ export function keepCitedSentences(content: string): SentenceCheck {
       for (let k = i; k < j; k++) if (table.get(k) === "frame") kept[k] = null;
     }
   }
+  // A separator row with its header dropped would show as a row of dashes.
+  for (const [i, kind] of table) if (kind === "frame" && TABLE_SEPARATOR.test(lines[i]) && kept[i - 1] === null) kept[i] = null;
   // A heading stays only if a kept, cited line follows before the next heading.
   for (let i = 0; i < kept.length; i++) {
     if (!kept[i] || !HEADING.test(kept[i]!)) continue;
@@ -123,8 +159,9 @@ export function keepCitedSentences(content: string): SentenceCheck {
     if (!line || !line.trim().endsWith(":") || MARKER.test(line)) continue;
     let supported = false;
     // The block it introduces may start after one blank line (a table or list under "Here are your offers:").
+    // A dropped line ends the lead-in's reach: it introduced that line, not the block after it.
     let j = i + 1;
-    while (j < kept.length && (kept[j] === "" || kept[j] === null) && j <= i + 2) j++;
+    if (kept[j] === "") j++;
     for (; j < kept.length && kept[j] !== ""; j++) if (kept[j] && MARKER.test(kept[j]!)) supported = true;
     if (!supported) {
       dropped.push(line.trim());

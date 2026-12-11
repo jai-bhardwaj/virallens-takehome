@@ -232,7 +232,9 @@ export const aTable: Message = {
   status: "answered",
   createdAt: at,
   sources: OFFERS.map(([c, r], i) =>
-    source({ n: i + 1, documentId: `d-offer-${i + 1}`, documentName: `offer-letter-${String(i + 3).padStart(2, "0")}-${c.toLowerCase().replace(/\s+/g, "-")}-${r.split(" (")[0].toLowerCase().replace(/\s+/g, "-")}.pdf`, quotes: [`annual CTC of ${OFFERS[i][2]}`], excerpt: `We are pleased to offer you the role of ${r} at ${c}. You will receive an annual CTC of ${OFFERS[i][2]}, paid monthly. Monthly gross pay: ${OFFERS[i][3]}.` }),
+    source({ n: i + 1, documentId: `d-offer-${i + 1}`, documentName: `offer-letter-${String(i + 3).padStart(2, "0")}-${c.toLowerCase().replace(/\s+/g, "-")}-${r.split(" (")[0].toLowerCase().replace(/\s+/g, "-")}.pdf`, quotes: [`annual CTC of ${OFFERS[i][2]}`], excerpt: `We are pleased to offer you the role of ${r} at ${c}. You will receive an annual CTC of ${OFFERS[i][2]}, paid monthly.${OFFERS[i][3] === "not stated" ? "" : ` Monthly gross pay: ${OFFERS[i][3]}.`}` }),
   ),
 };
+/** The twelve offer letters the table answer cites, so the file list and the scope count match it. */
+export const offerDocs: DocumentInfo[] = aTable.sources.map((s) => doc(s.documentId, s.documentName, { pages: 2, sizeBytes: (60 + s.n * 7) * 1024 }));
 
