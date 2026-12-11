@@ -10,9 +10,9 @@ import { Overlay } from "./ui";
 const ITEM = "height: 42px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; color: #1D1C1A; text-align: left";
 const CANCEL = "margin-top: 10px; width: 100%; height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 13px; color: #4A4743";
 
-/** The prototype's move sheet: a dialog on desktop, a bottom sheet on phones. */
+/** The prototype's move sheet: a dialog on desktop, a bottom sheet on phones. Moves one file, or several from select mode. */
 export function MoveSheet({
-  doc,
+  docs,
   open,
   folders,
   folderLimit,
@@ -20,7 +20,7 @@ export function MoveSheet({
   onCreate,
   onClose,
 }: {
-  doc: DocumentInfo | null;
+  docs: DocumentInfo[];
   open: boolean;
   folders: Folder[];
   folderLimit: number;
@@ -33,7 +33,11 @@ export function MoveSheet({
     setNaming(false);
     onClose();
   };
-  const current = doc?.folderId ? folders.find((f) => f.id === doc.folderId) : undefined;
+  const doc = docs.length === 1 ? docs[0] : null;
+  // The folder every file is in now, if they share one; "Take out" shows when any file is in a folder.
+  const shared = docs.length > 0 && docs.every((d) => d.folderId === docs[0].folderId) ? docs[0].folderId : null;
+  const current = shared ? folders.find((f) => f.id === shared) : undefined;
+  const anyFiled = docs.some((d) => d.folderId);
   return (
     <Overlay
       open={open}
@@ -46,7 +50,7 @@ export function MoveSheet({
     >
       <span className="grab" aria-hidden />
       <h2 id="mv-title" className="ell" style={sx("margin: 0 4px; font-size: 15px; font-weight: 600")}>
-        {doc ? `Move ${doc.name}` : "Move to folder"}
+        {doc ? `Move ${doc.name}` : docs.length > 1 ? `Move ${docs.length} documents` : "Move to folder"}
       </h2>
       <div style={sx("margin-top: 10px; display: flex; flex-direction: column; gap: 2px")}>
         {folders
@@ -57,13 +61,15 @@ export function MoveSheet({
               <span className="ell" style={sx("flex: 1")}>
                 {f.name}
               </span>
-              <span style={sx("font-size: 12px; color: #6E6A64")}>{doc?.folderId === f.id ? "Current" : ""}</span>
+              <span style={sx("font-size: 12px; color: #6E6A64")}>{shared === f.id ? "Current" : ""}</span>
             </button>
           ))}
-        {current && (
+        {anyFiled && (
           <button type="button" className="btn fold tap" onClick={() => onMove(null)} style={sx(ITEM)}>
             <span style={sx("width: 10px; height: 10px; flex: none; border-radius: 3px; border: 1.5px dashed #8A857D")} />
-            <span style={sx("flex: 1; color: #4A4743")}>Take out of {current.name}</span>
+            <span className="ell" style={sx("flex: 1; color: #4A4743")}>
+              {current ? `Take out of ${current.name}` : "Take out of their folders"}
+            </span>
           </button>
         )}
         {naming ? (

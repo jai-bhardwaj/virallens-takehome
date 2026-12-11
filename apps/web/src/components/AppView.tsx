@@ -62,6 +62,10 @@ export interface AppViewInitial {
   folderMenu?: { folderId: string; pos: PopPos };
   accountMenu?: PopPos;
   moveFor?: string;
+  /** Select mode on, with these files selected. */
+  select?: string[];
+  /** The move sheet open for these files, as select mode's Move opens it. */
+  moveMany?: string[];
   overviewFor?: string;
   creatingFolder?: boolean;
   /** The source the viewer shows: an answer and one of its source numbers. */
@@ -122,6 +126,12 @@ export interface AppViewProps {
   onLoadSamples: () => void;
   onSampleRevision: () => void;
   onMove: (documentId: string, folderId: string | null) => void;
+  /** Select mode's Move: several files to one folder (or Unfiled), in one request. */
+  onMoveMany: (documentIds: string[], folderId: string | null) => void;
+  /** Select mode's Move into a folder made on the spot. */
+  onCreateFolderAndMove: (name: string, documentIds: string[]) => void;
+  /** Select mode's Delete: asks first, and calls onConfirmed (which ends select mode) once the person agrees. */
+  onDeleteMany: (documentIds: string[], onConfirmed: () => void) => void;
   onCreateFolder: (name: string, moveDocumentId?: string) => void;
   onRenameFolder: (folder: Folder, name: string) => void;
   onDeleteFolder: (folder: Folder) => void;
@@ -168,8 +178,15 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   });
   // Kept after the menu closes so it can fade out with its content.
   const [lastMenu, setLastMenu] = useState<Menu | null>(menu);
-  const [moveForId, setMoveForId] = useState<string | null>(initial?.moveFor ?? null);
-  const [moveDoc, setMoveDoc] = useState<DocumentInfo | null>(() => documents.find((d) => d.id === initial?.moveFor) ?? null);
+  const [moveOpen, setMoveOpen] = useState(!!initial?.moveFor || !!initial?.moveMany?.length);
+  // What the sheet moves: one file from its menu, or the selection (kept while the sheet fades out).
+  const [moveDocs, setMoveDocs] = useState<{ docs: DocumentInfo[]; bulk: boolean }>(() =>
+    initial?.moveMany?.length
+      ? { docs: documents.filter((d) => initial.moveMany!.includes(d.id)), bulk: true }
+      : { docs: documents.filter((d) => d.id === initial?.moveFor), bulk: false },
+  );
+  const [selecting, setSelecting] = useState(!!initial?.select);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(initial?.select ?? []));
   const [overviewId, setOverviewId] = useState<string | null>(initial?.overviewFor ?? null);
   const [overviewDoc, setOverviewDoc] = useState<DocumentInfo | null>(() => documents.find((d) => d.id === initial?.overviewFor) ?? null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -184,10 +201,28 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   };
   const closeMenu = () => setMenu(null);
   const openMove = (d: DocumentInfo) => {
-    setMoveForId(d.id);
-    setMoveDoc(d);
+    setMoveDocs({ docs: [d], bulk: false });
+    setMoveOpen(true);
   };
-  const closeMove = () => setMoveForId(null);
+  const closeMove = () => setMoveOpen(false);
+  const startSelect = (documentId?: string) => {
+    setMenu(null);
+    setSelecting(true);
+    setSelectedIds(new Set(documentId ? [documentId] : []));
+  };
+  const endSelect = () => {
+    setSelecting(false);
+    setSelectedIds(new Set());
+  };
+  const moveSelected = (ids: string[]) => {
+    const docs = documents.filter((d) => ids.includes(d.id));
+    if (!docs.length) return;
+    setMoveDocs({ docs, bulk: true });
+    setMoveOpen(true);
+  };
+  const deleteSelected = (ids: string[]) => {
+    if (ids.length) p.onDeleteMany(ids, endSelect);
+  };
   const closeOverview = () => setOverviewId(null);
   const closeScopeMenu = () => setScopeMenu(null);
 
@@ -225,6 +260,18 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   // handled (preventDefault); this window listener runs after them: the History dropdown, then the viewer.
   const historyOpen = !!history;
   const viewerOpen = !!viewer;
+  // Escape leaves select mode, once anything on top of it (a menu, a dialog) has had it.
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || historyOpen || viewerOpen) return;
+      e.preventDefault();
+      setSelecting(false);
+      setSelectedIds(new Set());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting, historyOpen, viewerOpen]);
   useEffect(() => {
     if (!historyOpen && !viewerOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -261,7 +308,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
     p.onScope(s);
   };
   const toggleSide = () => setSideOpen((o) => !o);
-  const modalOpen = !!moveForId || !!overviewId || !!p.confirmOpen;
+  const modalOpen = moveOpen || !!overviewId || !!p.confirmOpen;
   const toggleHistory = (rect: DOMRect) => {
     if (history) {
       setHistory(null);
@@ -399,7 +446,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             }
             onAccept={p.onAccept}
             onMove={(id, folderId) => p.onMove(id, folderId)}
-            onLongPress={openMove}
+            selecting={selecting}
+            selectedIds={selectedIds}
+            onSelectStart={startSelect}
+            onSelectionChange={setSelectedIds}
+            onSelectEnd={endSelect}
+            onMoveSelected={moveSelected}
+            onDeleteSelected={deleteSelected}
             onRemoveUpload={p.onRemoveUpload}
             onFileAll={p.onFileAll}
             onDismissBatch={p.onDismissBatch}
@@ -760,16 +813,24 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
       />
       <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""} />
       <MoveSheet
-        doc={moveDoc}
-        open={!!moveForId}
+        docs={moveDocs.docs}
+        open={moveOpen}
         folders={folders}
         folderLimit={p.folderLimit}
         onMove={(folderId) => {
-          if (moveDoc) p.onMove(moveDoc.id, folderId);
+          const ids = moveDocs.docs.map((d) => d.id);
+          if (moveDocs.bulk) {
+            p.onMoveMany(ids, folderId);
+            endSelect();
+          } else if (ids[0]) p.onMove(ids[0], folderId);
           closeMove();
         }}
         onCreate={(name) => {
-          if (moveDoc) p.onCreateFolder(name, moveDoc.id);
+          const ids = moveDocs.docs.map((d) => d.id);
+          if (moveDocs.bulk) {
+            p.onCreateFolderAndMove(name, ids);
+            endSelect();
+          } else if (ids[0]) p.onCreateFolder(name, ids[0]);
           closeMove();
         }}
         onClose={closeMove}

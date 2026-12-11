@@ -46,6 +46,9 @@ interface Fixture {
 }
 
 const three = [F.msa, F.vendor, F.handbook];
+/** Select mode: the three files plus a few more, three of them selected. */
+const SELECT_DOCS = [F.msa, F.vendor, F.handbook, ...F.bulkDocs.slice(0, 7)];
+const SELECTED = ["d-vendor", "d-handbook", "b1"];
 
 /**
  * Phone states: other states drawn in phone-sized frames (390×844 and 360×740), so the phone layout
@@ -231,6 +234,38 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   "file-menu-unfiled": { title: "File menu, file not in a folder", fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-vendor", pos: { left: 284, top: 290 } } } } },
   "folder-menu": { title: "Folder menu (rename, delete)", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: { folderId: "f-legal", pos: { left: 250, top: 180 } } } } },
   "account-menu": { title: "Account menu, above the account row", fixture: { docs: three, initial: { accountMenu: { up: true, left: 10, bottom: 60 } } } },
+  "select-mode": {
+    title: "Select mode: 3 files selected, the action bar over the list (Select all, Shift-click a range)",
+    note: "Escape or Cancel leaves select mode. On phones a long press on a row starts it.",
+    fixture: { docs: SELECT_DOCS, usage: F.usage({ docs: SELECT_DOCS.length }), initial: { tab: "files", select: SELECTED } },
+  },
+  "select-mode-phone": {
+    title: "Phone: select mode with 3 selected (44 px checkboxes, the bar above the tabs, the last row clear of it)",
+    note: "Drawn in phone-sized frames.",
+    render: () => <PhoneFrames frames={[phone("select-mode", "3 selected"), small("select-mode", "3 selected"), small("select-delete", "Delete confirm")]} />,
+  },
+  "select-move": {
+    title: "Select mode: Move 3 documents (the folder picker, with New folder)",
+    fixture: { docs: SELECT_DOCS, usage: F.usage({ docs: SELECT_DOCS.length }), initial: { tab: "files", select: SELECTED, moveMany: SELECTED } },
+  },
+  "select-delete": {
+    title: "Select mode: delete 3 documents confirm",
+    fixture: {
+      docs: SELECT_DOCS,
+      usage: F.usage({ docs: SELECT_DOCS.length }),
+      initial: { tab: "files", select: SELECTED },
+      confirm: {
+        title: "Delete 3 documents?",
+        body: "Their text, versions, search index and any answers that quoted them are deleted for good.",
+        confirmLabel: "Delete 3 documents",
+        danger: true,
+      },
+    },
+  },
+  "select-toast": {
+    title: "After a select-mode move: the toast with Undo",
+    fixture: { docs: SELECT_DOCS, usage: F.usage({ docs: SELECT_DOCS.length }), initial: { tab: "files" }, toast: { text: "Moved 3 documents to Legal.", actions: [{ label: "Undo", primary: true }] } },
+  },
   "move-sheet": { title: "Move to a folder (a bottom sheet on phones)", fixture: { docs: three, suggestions: F.suggestions, initial: { moveFor: "d-msa" } } },
   "delete-dialog": {
     title: "Delete confirm",
@@ -385,6 +420,9 @@ export function build(fx: Fixture): AppViewProps {
     onLoadSamples: noop,
     onSampleRevision: noop,
     onMove: noop,
+    onMoveMany: noop,
+    onCreateFolderAndMove: noop,
+    onDeleteMany: noop,
     onCreateFolder: noop,
     onRenameFolder: noop,
     onDeleteFolder: noop,

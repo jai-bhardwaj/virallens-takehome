@@ -326,6 +326,150 @@ a:hover {
   animation: fade 0.2s var(--ease) both;
   pointer-events: none;
 }
+/* Select mode in the files list: a checkbox per row, a tap toggles the row, and a bar of actions
+   floats over the bottom of the list (the list is padded so its last row scrolls clear of it). */
+.selrow {
+  transition:
+    background 0.2s,
+    box-shadow 0.25s var(--spring);
+}
+@media (hover: hover) {
+  .selrow:hover {
+    background: #ece9e3;
+  }
+}
+.selrow.on {
+  background: #eaf3ef;
+  box-shadow: 0 0 0 1px #cfe3da;
+}
+.selhit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 30px;
+  cursor: pointer;
+}
+.selbox {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 5px;
+  border: 1.5px solid #bdb7ad;
+  background: #fff;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.selhit input:checked + .selbox,
+.selhit input:indeterminate + .selbox {
+  background: #17695a;
+  border-color: #17695a;
+}
+.selhit input:focus-visible + .selbox {
+  outline: 2px solid #17695a;
+  outline-offset: 2px;
+}
+.selhit input:disabled + .selbox {
+  opacity: 0.5;
+}
+.selall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  cursor: pointer;
+}
+.hdbtn {
+  height: 26px;
+  flex: none;
+  border: 1px solid #e7e4de;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1d1c1a;
+}
+.hdbtn:hover {
+  background: #f4f2ee;
+}
+.sellist {
+  padding-bottom: 112px !important;
+}
+.selbar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #e7e4de;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow:
+    0 14px 34px -16px rgba(29, 28, 26, 0.35),
+    0 2px 6px -2px rgba(29, 28, 26, 0.08);
+}
+.selact {
+  height: 36px;
+  min-width: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.selact:disabled {
+  opacity: 0.45;
+}
+.selcancel {
+  height: 28px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #4a4743;
+}
+.selcancel:hover {
+  background: #f4f2ee;
+}
+@media (max-width: 767px) {
+  /* A 44 px tap target around the 18 px box, without making the row taller. */
+  .selhit {
+    width: 44px;
+    height: 44px;
+    margin: -7px -10px -7px -8px;
+  }
+  .hdbtn {
+    height: 36px;
+    margin: -4px 0;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .sellist {
+    padding-bottom: 128px !important;
+  }
+  .selact {
+    height: 44px;
+  }
+  .selcancel {
+    height: 44px;
+    margin: -8px -4px -8px 0;
+    padding: 0 12px;
+  }
+}
 .scopebtn:hover {
   background: #f1eee8;
 }
