@@ -44,6 +44,8 @@ vi.mock("@vercel/blob", () => ({
     store.etag = `"v${store.version}"`;
     return { etag: store.etag };
   },
+  del: async () => {},
+  list: async () => ({ blobs: [], hasMore: false }),
 }));
 vi.mock("@vercel/functions", () => ({ waitUntil: () => {} }));
 

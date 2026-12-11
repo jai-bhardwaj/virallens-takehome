@@ -92,7 +92,7 @@ function findByHash(db: DB, userId: string, hash: string): DocRow | undefined {
 }
 
 /** Throws 403 if adding `addBytes` (and a new document, when `newDocument`) would pass the user's caps. */
-function assertWithinQuota(db: DB, userId: string, limits: Limits, newDocument: boolean, addBytes: number) {
+export function assertWithinQuota(db: DB, userId: string, limits: Limits, newDocument: boolean, addBytes: number) {
   const used = storageUsed(db, userId);
   if (newDocument && used.documents >= limits.maxDocumentsPerUser) {
     throw new HttpError(

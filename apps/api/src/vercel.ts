@@ -28,7 +28,8 @@
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobPreconditionFailedError, del, get, list, put } from "@vercel/blob";
+import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { waitUntil } from "@vercel/functions";
 import type { Express } from "express";
 import { createApp } from "./app.js";
@@ -39,6 +40,7 @@ import { type Redo, redoAfterReply, saveTiming } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
 import { makeReranker } from "./rerank.js";
+import { type UploadStore, UploadTooLarge } from "./uploads.js";
 
 // Production keeps its own database copy. Every preview branch gets a separate copy, so a
 // preview with a newer schema can never write over the live site's data.
@@ -56,6 +58,35 @@ const reranker = makeReranker(config);
 const snapshots = !!process.env.BLOB_READ_WRITE_TOKEN;
 if (!snapshots) console.warn("BLOB_READ_WRITE_TOKEN is not set: data lives only in this instance's /tmp and will be lost.");
 
+/**
+ * Direct uploads (see uploads.ts) go to the same private Blob store, under their own folder
+ * per environment. Every file also expires on its own after a day, in case the sweep misses it.
+ */
+const uploads: UploadStore | undefined = snapshots
+  ? {
+      prefix: process.env.VERCEL_ENV === "production" ? "uploads/production/" : `uploads/preview/${branch}/`,
+      issue: (pathname, maxBytes, validUntil) =>
+        generateClientTokenFromReadWriteToken({ pathname, maximumSizeInBytes: maxBytes, validUntil, addRandomSuffix: false, allowOverwrite: false, ttlDays: 1 }),
+      async read(pathname, maxBytes) {
+        const result = await get(pathname, { access: "private", useCache: false });
+        if (!result || result.statusCode !== 200) return null;
+        if (result.blob.size > maxBytes) throw new UploadTooLarge();
+        return Buffer.from(await new Response(result.stream).arrayBuffer());
+      },
+      remove: (pathname) => del(pathname),
+      async listOlderThan(prefix, before) {
+        const found: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const page = await list({ prefix, cursor, limit: 1000 });
+          for (const b of page.blobs) if (b.uploadedAt.getTime() < before) found.push(b.pathname);
+          cursor = page.hasMore ? page.cursor : undefined;
+        } while (cursor);
+        return found;
+      },
+    }
+  : undefined;
+
 let state: { app: Express; db: DB; etag: string | null } | undefined;
 let queue: Promise<void> = Promise.resolve();
 const background: Promise<unknown>[] = [];
@@ -65,7 +96,7 @@ const redos: Redo[] = [];
 function open(etag: string | null) {
   state?.db.close();
   const db = openDb(config.dataDir);
-  state = { db, etag, app: createApp({ db, config, model, embedder, reranker, background: (task) => background.push(task), applyLater }) };
+  state = { db, etag, app: createApp({ db, config, model, embedder, reranker, background: (task) => background.push(task), applyLater, uploads }) };
 }
 
 /** Loads the newest database copy if the Blob changed since this instance last saw it. */

@@ -68,10 +68,16 @@ function describeContent(data: Buffer): string | undefined {
  * holds its type's main part, and text and HTML files must be text (no NUL bytes, not a known
  * binary format). The name alone is never trusted. Each refusal says what the file looks like.
  */
-export function checkFileType(filename: string, data: Buffer): void {
+/** The checks a file's name alone allows, made before its bytes arrive. Returns the extension. */
+export function checkFileName(filename: string): string {
   const ext = path.extname(filename).toLowerCase();
   if (LEGACY[ext]) throw new ExtractionError(LEGACY[ext], "file_type");
   if (!SUPPORTED_EXTENSIONS.includes(ext)) throw new ExtractionError(UNSUPPORTED, "file_type");
+  return ext;
+}
+
+export function checkFileType(filename: string, data: Buffer): void {
+  const ext = checkFileName(filename);
   if (data.length === 0) throw new ExtractionError("This file is empty.", "no_text");
   const office = OFFICE[ext];
   if (ext === ".pdf") {

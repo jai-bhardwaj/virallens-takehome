@@ -30,6 +30,7 @@ import { chatTitle } from "./lib/title.js";
 import { idParams, validate } from "./lib/validate.js";
 import type { AnswerModel, Turn } from "./model.js";
 import { answerQuestion, type RagResult } from "./rag.js";
+import { fromUploadBody, missingUpload, ownsUpload, readUpload, type UploadStore, uploadSlotRoute, userFolder } from "./uploads.js";
 import { countQuestion, getUsage } from "./usage.js";
 
 export interface AppDeps {
@@ -41,6 +42,8 @@ export interface AppDeps {
   background?: (task: Promise<unknown>) => void;
   /** See IngestDeps.applyLater: the hosted demo applies an overview's write on its current database copy. */
   applyLater?: IngestDeps["applyLater"];
+  /** Private storage the browser can upload to directly, on hosts that cap request bodies. */
+  uploads?: UploadStore;
 }
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(254);
@@ -176,7 +179,7 @@ export function createApp(deps: AppDeps) {
     validate(req);
     res.json({
       user: req.user ?? null,
-      features: { answers: !!deps.model, semanticSearch: !!deps.embedder, maxUploadMb: config.maxUploadMb, fileTypes: SUPPORTED_EXTENSIONS },
+      features: { answers: !!deps.model, semanticSearch: !!deps.embedder, maxUploadMb: config.maxUploadMb, fileTypes: SUPPORTED_EXTENSIONS, directUpload: !!deps.uploads },
       usage: req.user ? getUsage(db, req.user, config) : null,
     });
   });
@@ -202,6 +205,17 @@ export function createApp(deps: AppDeps) {
       db.exec("ROLLBACK");
       throw err;
     }
+    // A file still waiting in a direct-upload slot goes too.
+    if (deps.uploads) {
+      const store = deps.uploads;
+      const removal = store
+        .listOlderThan(userFolder(store, userId), Date.now() + 60_000)
+        .then(async (left) => {
+          for (const pathname of left) await store.remove(pathname);
+        })
+        .catch((err: unknown) => logError("Deleting a deleted account's pending uploads failed; the sweep removes them later", err));
+      if (deps.background) deps.background(removal);
+    }
     clearSessionCookie(res, config);
     res.json({ ok: true });
   });
@@ -216,15 +230,12 @@ export function createApp(deps: AppDeps) {
     res.json({ documents: listDocuments(db, req.user!.id) });
   });
 
-  const handleUpload = async (req: Request, res: Response, targetDocumentId?: string) => {
-    if (!req.file) throw new HttpError(400, "Choose a file to upload.");
+  const ingestAndRespond = async (req: Request, res: Response, file: { originalname: string; buffer: Buffer; mimetype: string; size: number }, targetDocumentId?: string) => {
     const me = meOf(req);
-    // multer decodes header filenames as latin1; restore UTF-8 names like "नीति.pdf". ingest() sanitises the name.
-    const originalname = Buffer.from(req.file.originalname, "latin1").toString("utf8");
     const result = await ingest(
       { ...deps, limits, credits: creditAccount(db, me, config.credits), contextHeaders: config.rag.contextHeaders },
       me.id,
-      { ...req.file, originalname },
+      file,
       targetDocumentId,
     );
     const [doc] = listDocuments(db, me.id, result.documentId);
@@ -236,6 +247,31 @@ export function createApp(deps: AppDeps) {
       usage: getUsage(db, me, config),
     });
   };
+
+  const handleUpload = async (req: Request, res: Response, targetDocumentId?: string) => {
+    if (!req.file) throw new HttpError(400, "Choose a file to upload.");
+    // multer decodes header filenames as latin1; restore UTF-8 names like "नीति.pdf". ingest() sanitises the name.
+    const originalname = Buffer.from(req.file.originalname, "latin1").toString("utf8");
+    return ingestAndRespond(req, res, { ...req.file, originalname }, targetDocumentId);
+  };
+
+  if (deps.uploads) {
+    const store = deps.uploads;
+    // Step 1 of a direct upload: a slot and a token (see uploads.ts). Paced like uploads.
+    api.use(uploadSlotRoute({ db, config, store, background: deps.background, limiter: uploadLimiter, requireUser }));
+    // Step 3: ingest the file the browser put in its slot, then delete the stored copy either way.
+    api.post("/documents/from-upload", requireUser, async (req, res) => {
+      const { body } = validate(req, { body: fromUploadBody });
+      // Another user's path is refused before anything is read or deleted.
+      if (!ownsUpload(store, req.user!.id, body.pathname)) throw missingUpload();
+      try {
+        const buffer = await readUpload(store, config, req.user!.id, body.pathname);
+        await ingestAndRespond(req, res, { originalname: body.name, buffer, mimetype: "application/octet-stream", size: buffer.length }, body.documentId);
+      } finally {
+        await store.remove(body.pathname).catch((err: unknown) => logError("Deleting an uploaded original failed; the sweep removes it later", err));
+      }
+    });
+  }
 
   api.post("/documents", requireUser, uploadLimiter, upload.single("file"), (req, res) => {
     validate(req);
