@@ -25,7 +25,7 @@ export const CANDIDATES = 50;
  * A question about all or every item ("a table of all my offer letters") needs one passage
  * from many documents, not the eight best passages. These limits apply to such questions.
  */
-export const ALL_ITEMS = { total: 60, perDocument: 2, candidates: 400 };
+export const ALL_ITEMS = { total: 60, perDocument: 1, candidates: 400 };
 const ALL_ITEMS_QUESTION = /\b(?:all|every|each|list|table|tabular|compare|comparison|across)\b/i;
 export const asksAboutAllItems = (question: string) => ALL_ITEMS_QUESTION.test(question);
 const MIN_VECTOR_SCORE = 0.35;
