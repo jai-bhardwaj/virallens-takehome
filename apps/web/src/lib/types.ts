@@ -99,5 +99,5 @@ export interface FolderList {
   limit: number;
 }
 
-/** What a question is asked about: everything, one folder, or the documents not in any folder. */
-export type Scope = { kind: "all" } | { kind: "folder"; id: string } | { kind: "unfiled" };
+/** What a question is asked about: everything, one folder, or one file. */
+export type Scope = { kind: "all" } | { kind: "folder"; id: string } | { kind: "doc"; id: string };
