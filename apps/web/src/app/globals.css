@@ -3453,7 +3453,6 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   color: var(--c-1d1c1a);
   max-width: calc(100% - 22px);
   white-space: nowrap;
-  overflow: hidden;
 }
 .ctxchip::before {
   content: "";
@@ -3466,9 +3465,17 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   border-top: 1.5px solid var(--c-d9d5cd);
   border-top-left-radius: 9px;
 }
+/* Only the text clips, so the curved line outside the chip stays drawn. */
 .ctxchip > span:nth-child(2) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.ctxchip > span {
+  flex: none;
+}
+.ctxchip > span:nth-child(2) {
+  flex: 0 1 auto;
 }
 /* Copy, Ask again and the day: right of the bubble, centred on it, shown on hover or focus. */
 .msgact {

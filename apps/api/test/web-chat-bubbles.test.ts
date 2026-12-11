@@ -47,6 +47,8 @@ describe("chat bubbles match the measured reference", () => {
 
   it("puts the scope chip above the answer and real actions beside it", () => {
     expect(view).toContain('<div className="ctxchip t13">');
+    // The chip must not clip its own curved line (drawn outside it with ::before).
+    expect(rule(".ctxchip")).not.toMatch(/overflow: hidden/);
     expect(view).toMatch(/aria-label=\{copied \? "Copied" : "Copy answer"\}/);
     expect(view).toMatch(/aria-label="Ask again"/);
     expect(rule(".msgact")).toMatch(/left: calc\(100% \+ 8px\)/);
