@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError, signOutSettled } from "@/lib/api";
-import { afterExit, useReducedMotion } from "@/lib/motion";
+import { afterExit, MOTION, useReducedMotion } from "@/lib/motion";
 import { SERIF, sx } from "@/lib/sx";
 import { CheckIcon, EyeIcon } from "./icons";
 import { deadlineIn, Dots, shortWait, useSecondsLeft, Wordmark } from "./ui";
@@ -84,7 +84,7 @@ export function AuthDemo({ at }: { at?: number }) {
             </div>
             <p style={sx("margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--c-4a4743)")}>
               …may terminate for convenience by{" "}
-              <mark style={{ ...sx("border-radius: 3px; padding: 0 2px; color: var(--c-1d1c1a); transition: background .6s ease"), background: d.marked ? "var(--c-fbebc3)" : "transparent" }}>
+              <mark style={{ ...sx("border-radius: 3px; padding: 0 2px; color: var(--c-1d1c1a); transition: background-color var(--dur-screen) var(--ease-out)"), background: d.marked ? "var(--c-fbebc3)" : "transparent" }}>
                 giving sixty (60) days written notice
               </mark>{" "}
               to the other party.
@@ -125,6 +125,8 @@ export function checkAuthFields(mode: "login" | "signup", email: string, passwor
 }
 
 export interface AuthPreview {
+  /** Let the phone layout's Continue and Change move between the steps (nothing is ever sent). */
+  steps?: boolean;
   busy?: boolean;
   /** A form-level error, as the server sends it. */
   error?: string;
@@ -134,14 +136,25 @@ export interface AuthPreview {
   step?: Step;
 }
 
+/** Which way the phone layout slides: forward to the password step or to the other form, or back. */
+type Slide = "fwd" | "back";
+
+/**
+ * Set by the phone layout's "Sign in" / "Create an account" link just before it navigates, so the
+ * other form slides in from the side the link points to instead of rising in as on a first visit.
+ * Module state lives for the page's lifetime only; a fresh load starts it empty, so the server's
+ * render and the first client render agree.
+ */
+let switchSlide: Slide | null = null;
+
 /**
  * The phone layout's proof card: a question types in, the answer's quote appears and is
  * highlighted, then the green "Sourced" check. Pure CSS on an 8 s loop (.pc-* in globals.css);
  * with reduced motion the animations are off and the base styles are the final frame.
  */
-function ProofCard() {
+function ProofCard({ className }: { className: string }) {
   return (
-    <div className="pcard rise d2" role="img" aria-label="Example: the question What's the notice period gets an answer quoting the contract, marked Sourced.">
+    <div className={`pcard ${className}`} role="img" aria-label="Example: the question What's the notice period gets an answer quoting the contract, marked Sourced.">
       <div className="pc-qrow">
         <span className="pc-q">
           <span className="pc-qt">{"What's the notice period?"}</span>
@@ -185,6 +198,13 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const [step, setStep] = useState<Step>(preview?.step ?? "email");
   const [phoneEmail, setPhoneEmail] = useState(preview?.email ?? "");
   const focusAfterStep = useRef<Field | null>(null);
+  // Phone layout: how the current content came in. null: a first visit (it rises in, staggered);
+  // otherwise it slid in from the side, after a step change or the switch from the other form.
+  const [arrived] = useState<Slide | null>(() => switchSlide);
+  const [slide, setSlide] = useState<Slide | null>(null);
+  useEffect(() => {
+    switchSlide = null;
+  }, []);
 
   useEffect(() => {
     const f = focusAfterStep.current;
@@ -205,7 +225,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
       await signOutSettled();
       await api(`/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password }) });
       setLeaving(true);
-      await afterExit(450);
+      await afterExit(MOTION.screen);
       router.replace("/");
     } catch (err) {
       const field = err instanceof ApiError && err.status === 400 && (err.field === "email" || err.field === "password") ? err.field : null;
@@ -239,16 +259,20 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
     await send(email, password, focusField);
   }
 
-  /** Go to the other phone step and focus its field once it has rendered. */
+  /**
+   * Go to the other phone step and focus its field once it has rendered. The step changes at once
+   * (only the new step slides in), so focus moves within the same tap and the keyboard stays up.
+   */
   function goToStep(next: Step) {
     focusAfterStep.current = next;
+    if (next !== step) setSlide(next === "password" ? "fwd" : "back");
     setStep(next);
   }
 
   /** Phone: the email step checks only the email and moves on; the password step sends. */
   async function phoneSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || preview) return;
+    if (busy || (preview && !preview.steps)) return;
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     setError(null);
@@ -274,6 +298,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
       pPasswordRef.current?.focus();
       return;
     }
+    if (preview) return;
     // An email the server turns down is shown under the email field, on the first step.
     await send(email, password, (f) => (f === "email" ? goToStep("email") : pPasswordRef.current?.focus()));
   }
@@ -300,30 +325,39 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const pPasswordErrId = `${ids}-p-password-error`;
   const pPasswordDescribedBy = [fieldErrors.password ? pPasswordErrId : null, isSignup ? pPasswordNoteId : null].filter(Boolean).join(" ") || undefined;
   const pLabel = onPasswordStep ? label : "Continue";
+  // First visit: the staggered rise. After a step change, the step's own content slides in; after the
+  // switch from the other form, everything below the logo does.
+  const enter = (d: number) => (slide || arrived ? "" : `rise d${d}`);
+  const stepIn = slide ? `stepin${slide === "back" ? " back" : ""}` : "";
+  const switchIn = arrived ? `stepin${arrived === "back" ? " back" : ""}` : "";
 
   return (
     <main style={sx("min-height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-faf9f6)")}>
       {/* Phones (under 768 px). Hidden on desktop by CSS; see .pauth in globals.css. */}
-      <div className={`pauth ${screen}`} data-noscroll="">
-        <div className="pa-top rise d1">
+      <div className={`pauth ${leaving ? "leave" : arrived ? "" : "screen"}`} data-noscroll="">
+        <div className={`pa-top ${arrived ? "" : "rise d1"}`}>
           <Wordmark size={24} />
         </div>
-        <div className="pa-main">
-          <ProofCard />
-          <h1 className="pa-h rise d3">{onPasswordStep ? (isSignup ? "Create a password" : "Enter your password") : isSignup ? "Create your account" : "Welcome back"}</h1>
+        <div className={`pa-main ${switchIn}`}>
+          <ProofCard className={arrived ? "" : "rise d2"} />
+          <h1 key={`h-${step}`} className={`pa-h ${enter(3)} ${stepIn}`}>
+            {onPasswordStep ? (isSignup ? "Create a password" : "Enter your password") : isSignup ? "Create your account" : "Welcome back"}
+          </h1>
           {onPasswordStep ? (
-            <p className="pa-chip rise d3">
+            <p key="s-password" className={`pa-chip ${enter(3)} ${stepIn}`}>
               <span className="pa-chipmail">{phoneEmail}</span>
               <button type="button" className="pa-change" onClick={changeEmail} disabled={busy} aria-label={`Change email (${phoneEmail})`}>
                 Change
               </button>
             </p>
           ) : (
-            <p className="pa-sub rise d3">{isSignup ? "Ask your documents. Every answer shows its source." : "Sign in to ask your documents."}</p>
+            <p key="s-email" className={`pa-sub ${enter(3)} ${stepIn}`}>
+              {isSignup ? "Ask your documents. Every answer shows its source." : "Sign in to ask your documents."}
+            </p>
           )}
-          <form className="pa-form rise d4" noValidate onSubmit={phoneSubmit} aria-busy={busy}>
+          <form className={`pa-form ${enter(4)}`} noValidate onSubmit={phoneSubmit} aria-busy={busy}>
             {onPasswordStep ? (
-              <div>
+              <div key="f-password" className={stepIn}>
                 {/* The accepted email, kept in the form for the request and for password managers. */}
                 <input className="srOnly" type="email" name="email" autoComplete="username" value={phoneEmail} readOnly tabIndex={-1} aria-hidden />
                 <div style={sx("position: relative")}>
@@ -371,7 +405,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                 )}
               </div>
             ) : (
-              <div>
+              <div key="f-email" className={stepIn}>
                 <label style={sx("display: block")}>
                   <span className="pa-lab">Email</span>
                   <input
@@ -409,9 +443,16 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
             </button>
           </form>
           {!onPasswordStep && (
-            <p className="pa-switch rise d5">
+            <p className={`pa-switch ${enter(5)}`}>
               {isSignup ? "Already have an account?" : "New here?"}{" "}
-              <Link href={isSignup ? "/login" : "/signup"} className="pa-link">
+              <Link
+                href={isSignup ? "/login" : "/signup"}
+                className="pa-link"
+                onClick={() => {
+                  // Sign up sits to the right of sign in.
+                  switchSlide = isSignup ? "back" : "fwd";
+                }}
+              >
                 {isSignup ? "Sign in" : "Create an account"}
               </Link>
             </p>
