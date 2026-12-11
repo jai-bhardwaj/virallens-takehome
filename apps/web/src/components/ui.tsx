@@ -319,7 +319,7 @@ export function PopMenu({
     if (!open) return;
     const el = ref.current;
     const before = document.activeElement as HTMLElement | null;
-    const t = setTimeout(() => el?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus(), 30);
+    const t = setTimeout(() => el?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
     };
@@ -333,7 +333,7 @@ export function PopMenu({
   }, [open, closeRef]);
 
   const onKey = (e: React.KeyboardEvent) => {
-    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')] : [];
+    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')] : [];
     const i = list.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown") {
       e.preventDefault();
