@@ -269,7 +269,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const next = p.steps.indexOf(false);
 
   return (
-    <div style={sx("min-height: 640px; height: 100dvh; color: #1D1C1A; font-size: 14px; background: #FAF9F6")}>
+    <div style={sx("min-height: 640px; height: 100dvh; color: #1D1C1A; font-size: 14px; background: #F4F2EE")}>
       <div className="screen" style={sx("height: 100%; display: flex")} inert={modalOpen}>
         {drawer && <button type="button" className="scrim fade" aria-label="Close sidebar" onClick={() => setDrawer(false)} style={sx("border: 0; padding: 0")} />}
         <Sidebar
@@ -321,7 +321,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
           onSignOut={p.onSignOut}
         />
 
-        <main style={sx("flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; background: #FAF9F6; padding-top: var(--safe-top)")}>
+        {/* The floating panel: inset from the window on a tinted page (full-bleed on phones, see .panel). */}
+        <main className="panel" style={sx("flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-top)")}>
           <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px")}>
             <div style={sx("display: flex; align-items: center; gap: 4px; min-width: 0")}>
               {(!sideOpen || isPhone) && (
