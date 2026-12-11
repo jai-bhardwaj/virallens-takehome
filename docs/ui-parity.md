@@ -20,6 +20,17 @@ read back. Look at the states in a browser before signing this off; phone states
 - [x] Sourced mark (26 px, three bars, highlighted middle bar) and Instrument Serif wordmark at 24 px.
 - [x] "Create your account" / "Welcome back" at 40 px serif, the sub line, rise delays d1 to d6.
 - [x] 42 px fields and button, radius 10; "Already have an account? Sign in" / "New here? Create an account".
+- [x] Phones (under 768 px) are designed phone-first: one column, top-aligned, form above the fold at 390×844
+  and 360×740. Smaller mark and wordmark, a 32 px heading, one line "Every answer cites the exact passage."
+  instead of the desktop sub line, no demo panel. Fields and button 48 px with 16 px text (no iOS zoom),
+  safe-area padding, 100dvh; the switch link has a 44 px tap height. [`login-phone`, `signup-phone`]
+- [x] Fields: `type="email"`, `inputmode="email"`, `autocomplete` email / current-password / new-password,
+  `autocapitalize="none"`, no spellcheck or autocorrect, `enterkeyhint="go"`; a show/hide password button
+  ("Show password" / "Hide password") over the field's right end; a focus ring on fields.
+- [x] Errors: the form checks the fields itself (no browser bubbles) and shows a line under each field
+  (`aria-invalid`, `aria-describedby`), focusing the first; a form-level region with `role="alert"` for
+  server errors. While submitting the button is disabled and shows the in-progress label.
+  [`auth-errors`, `auth-phone-error`]
 - [x] Submitting: three pulsing dots and "Creating account" / "Signing in". [`signup-busy`]
 - [x] Answer demo: the prototype's `demoVals(t)` on a 9.5 s loop (question, dots with "Checking every quote
   against the file", streamed text with caret, pill that turns accent, source that opens, highlight, seal).
@@ -30,8 +41,11 @@ Differences:
 - The password rule is the real one (10 characters, not a common password), shown as helper text under the
   field; the placeholder says "At least 10 characters" instead of the prototype's 8.
 - The prototype's footnote "Prototype: any email works, nothing is sent." is left out.
-- A server error shows as a small red-tinted box above the button (the prototype has no error state).
+- A server error shows as a small red-tinted box above the button. Server errors about one field (a
+  password the rules refuse, a bad email) show under that field instead, using the `field` the API sends.
   [`login-error`]
+- The prototype checks a password against 8 characters and shows its form-level error only when offline;
+  the app uses the server's rules and messages.
 - On success the screen plays the prototype's `leave` transition before going to the app.
 
 ## 2. App shell
