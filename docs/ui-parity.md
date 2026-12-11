@@ -132,7 +132,9 @@ question and nothing in it was quoted, since there are no highlighted quotes to 
 - [x] Name in 13 px/500 with ellipsis; full name in its title ("… · chat with this file"); pressing it asks
   that file alone. [`file-scope`]
 - [x] Meta line: folder dot and name, "·", then "v2 · 3 pages · 3 KB".
-- [x] "AI instructions ignored" amber line with its explanation as the title.
+- [ ] "Hidden instructions blocked" amber line (was "AI instructions ignored"). Hover, keyboard focus or a tap
+  opens a small popover with the explanation; it is also the line's screen-reader description. It truncates
+  with an ellipsis in a narrow row. [`shell`, `tab-files`]
 - [x] Suggestion: one dashed button "+ File in ● Legal", only a suggestion (the file is not shown as filed
   until it is pressed); title gives the reason.
 - [x] ⋯ button at 55% opacity, full on row hover or focus; always full on phones.

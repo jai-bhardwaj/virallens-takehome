@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatBytes } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
@@ -11,6 +11,97 @@ import { fileKind, KindBadge, Wordmark } from "./ui";
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
 export const MAX_FOLDER_NAME = 40;
 export const INJECTION_PREFIX = "This document contains text that reads like instructions to an AI";
+
+/** The amber line on a file whose text tries to instruct the AI, and what it means. */
+export const INJECTION_BADGE = "Hidden instructions blocked";
+export const INJECTION_EXPLAINER =
+  "This file contains text that tries to give the AI instructions. Sourced treats it as plain document text and never follows it.";
+const HINT_WIDTH = 248;
+
+/**
+ * The "Hidden instructions blocked" line, with its explanation in a small popover. Hover or
+ * keyboard focus shows it on desktop; a tap pins it open on touch, and a second tap, a tap
+ * elsewhere, Escape or scrolling closes it. The explanation is also the button's description
+ * for screen readers, so nothing depends on seeing the popover.
+ */
+export function InjectionBadge() {
+  const btn = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState<{ kind: "hover" | "pin"; left: number; top: number; up: boolean } | null>(null);
+  const show = (kind: "hover" | "pin") => {
+    const r = btn.current?.getBoundingClientRect();
+    if (!r) return;
+    const width = Math.min(HINT_WIDTH, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left - 2, window.innerWidth - width - 8));
+    const up = r.bottom + 120 > window.innerHeight;
+    setOpen({ kind, left, top: up ? window.innerHeight - r.top + 6 : r.bottom + 6, up });
+  };
+  const isOpen = !!open;
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = () => setOpen(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      close();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!btn.current?.contains(e.target as Node)) close();
+    };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [isOpen]);
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        className="btn hintb"
+        aria-describedby={id}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse" && !open) show("hover");
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse" && open?.kind === "hover") setOpen(null);
+        }}
+        onFocus={() => {
+          if (!open) show("hover");
+        }}
+        onBlur={() => setOpen(null)}
+        onClick={(e) => {
+          // A tap on the badge is not a tap on the row.
+          e.stopPropagation();
+          if (open?.kind === "pin") setOpen(null);
+          else show("pin");
+        }}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
+        <span aria-hidden style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E")} />
+        <span className="ell">{INJECTION_BADGE}</span>
+      </button>
+      <span id={id} className="srOnly">
+        {INJECTION_EXPLAINER}
+      </span>
+      {open && (
+        <div
+          aria-hidden
+          className="hintpop"
+          style={{ left: open.left, width: `min(${HINT_WIDTH}px, calc(100vw - 16px))`, ...(open.up ? { bottom: open.top } : { top: open.top }) }}
+        >
+          {INJECTION_EXPLAINER}
+        </div>
+      )}
+    </>
+  );
+}
 
 export interface UploadItem {
   id: string;
@@ -353,13 +444,8 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
           {ready && p.injection && (
-            <div
-              className="ell"
-              title="This file contains text that reads like instructions to an AI. It is treated as document text and never followed."
-              style={sx("margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center")}
-            >
-              <span style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E")} />
-              <span className="ell">AI instructions ignored</span>
+            <div style={sx("margin-top: 1px; display: flex; min-width: 0")}>
+              <InjectionBadge />
             </div>
           )}
           {ready &&
