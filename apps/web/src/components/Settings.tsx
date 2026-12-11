@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { formatBytes } from "@/lib/api";
 import { sx } from "@/lib/sx";
 import type { Usage } from "@/lib/types";
@@ -78,6 +79,8 @@ export function SettingsView({
   onClose: () => void;
   onDeleteAccount: () => void;
 }) {
+  // The content has scrolled under the header: a hairline shows, as on the phone tabs.
+  const [lined, setLined] = useState(false);
   return (
     <Overlay
       open={open}
@@ -86,10 +89,10 @@ export function SettingsView({
       labelledBy="set-title"
       onClose={onClose}
       panelStyle={sx(
-        "width: min(92vw, 480px); max-height: min(86dvh, 760px); overflow-y: auto; overscroll-behavior: contain; background: var(--c-faf9f6); border: 1px solid var(--c-e7e4de); border-radius: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
+        "width: min(92vw, 480px); max-height: min(86dvh, 760px); display: flex; flex-direction: column; overflow: hidden; background: var(--c-faf9f6); border: 1px solid var(--c-e7e4de); border-radius: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
-      <div className="sethead">
+      <div className={`sethead${lined ? " lined" : ""}`}>
         <button type="button" className="btn phback pflex" onClick={onClose} aria-label="Back">
           <BackIcon />
         </button>
@@ -100,7 +103,7 @@ export function SettingsView({
           <CloseIcon />
         </button>
       </div>
-      <div className="setbody">
+      <div className="setbody" onScroll={(e) => setLined(e.currentTarget.scrollTop > 0)}>
         <section aria-labelledby="set-account">
           <h3 id="set-account" className="seth">
             Account

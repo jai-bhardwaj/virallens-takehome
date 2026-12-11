@@ -2175,16 +2175,19 @@ textarea,
 
 /* Settings: a dialog on wider screens, a full screen on phones (below). */
 .sethead {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: none;
   height: 56px;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 0 10px 0 20px;
-  background: var(--c-faf9f6);
-  border-bottom: 1px solid var(--c-efece6);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.setbody > * {
+  flex: none;
+}
+.sethead.lined {
+  box-shadow: inset 0 -1px 0 var(--c-e7e4de);
 }
 .settitle {
   flex: 1;
@@ -2194,7 +2197,11 @@ textarea,
   letter-spacing: -0.01em;
 }
 .setbody {
-  padding: 16px 20px 24px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -2465,7 +2472,6 @@ textarea,
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding-bottom: var(--safe-bottom);
     opacity: 1;
     visibility: hidden;
     transform: translate3d(calc(100% * var(--move)), 0, 0);
@@ -2485,13 +2491,12 @@ textarea,
   .sethead {
     height: calc(56px + var(--safe-top));
     padding: var(--safe-top) calc(16px + var(--safe-right)) 0 calc(4px + var(--safe-left));
-    border-bottom: 0;
   }
   .settitle {
     font-size: 17px;
   }
   .setbody {
-    padding: 8px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
+    padding: 8px calc(16px + var(--safe-right)) calc(32px + var(--safe-bottom)) calc(16px + var(--safe-left));
   }
   .seth {
     font-size: 13px;
