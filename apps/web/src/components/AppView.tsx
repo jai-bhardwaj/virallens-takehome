@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
+import { AccountUsage } from "./AccountUsage";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
@@ -448,19 +449,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             { label: "Delete folder…", icon: "del", danger: true, divider: true, onSelect: () => p.onDeleteFolder(shown.folder) },
           ]
         : [
-            ...(usage
-              ? [
-                  { label: `${usage.documents.used} of ${usage.documents.limit} documents`, icon: "info" as const, info: true },
-                  { label: `${usage.questionsToday.used} of ${usage.questionsToday.limit} questions today`, icon: "info" as const, info: true },
-                  {
-                    label: usage.credits.unlimited || usage.credits.left === null ? "Unlimited AI credits" : `${usage.credits.left} AI credits left`,
-                    icon: "chat" as const,
-                    info: true,
-                  },
-                ]
-              : []),
-            { label: "Delete account and all data…", icon: "del", danger: true, divider: !!usage, onSelect: p.onDeleteAccount },
             { label: "Sign out", icon: "out", divider: true, onSelect: p.onSignOut },
+            { label: "Delete account and all data…", icon: "del", danger: true, divider: true, onSelect: p.onDeleteAccount },
           ];
   const popTitle = !shown ? "" : shown.kind === "file" ? shown.doc.name : shown.kind === "folder" ? shown.folder.name : p.user.email;
 
@@ -884,8 +874,15 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         onClose={() => closeHistory(true)}
       />
       <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""}
-        extra={shown?.kind === "account" ? <ThemeSwitch /> : undefined}
-        extraAt={usage ? 3 : 0}
+        extra={
+          shown?.kind === "account" ? (
+            <>
+              {usage && <AccountUsage usage={usage} />}
+              <ThemeSwitch />
+            </>
+          ) : undefined
+        }
+        extraAt={0}
       />
       <MoveSheet
         docs={moveDocs.docs}
