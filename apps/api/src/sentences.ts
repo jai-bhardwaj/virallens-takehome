@@ -89,7 +89,9 @@ function isPlainAbsence(s: string): boolean {
   const after = s.slice(m.index + m[0].length).replace(/[.!]\s*$/, "");
   // Anything joined on ("and the landlord pays", "; Beta is known to...", "— so take Acme") is a second claim.
   const JOINED = /[,;:()—–]|\s-\s|\b(?:and|as|but|so|because|since|while|which|though|although|however|instead|therefore|whereas|plus|also|then|only|just|except|unlike|alone|other|others)\b|\d/i;
-  if (JOINED.test(before) || JOINED.test(after)) return false;
+  // A plain list of what is missing ("tax rates, deductions or in-hand pay") may use commas.
+  const listAfter = after.replace(/,\s+(?=[\p{L}])/gu, " ");
+  if (JOINED.test(before) || JOINED.test(listAfter)) return false;
   return ABSENCE_SUBJECT.test(before) && after.trim().split(/\s+/).filter(Boolean).length <= 10;
 }
 
@@ -98,7 +100,7 @@ function isPlainAbsence(s: string): boolean {
  * a next step the user can take, kept without a citation. It may only name what to get and
  * what kind of file to add: no figures, no verbs that state a fact, nothing joined on.
  */
-const SUGGESTION = /^\s*(?:to\s+(?:get|work\s+out|see|find|compare|calculate|check|know)\s+([^,;:()]{1,60}),\s+)?(?:upload|add)\s+([^,;:()]{1,90}?)\.?\s*$/i;
+const SUGGESTION = /^\s*(?:to\s+(?:get|work\s+out|see|find|compare|calculate|check|know)\s+([^,;:()]{1,60}),\s+)?(?:upload|add)\s+([^;:()]{1,90}?)\.?\s*$/i;
 const STATES_A_FACT = /\b(?:is|are|was|were|has|have|had|will|would|shall|should|must|shows|says|states|pays|gives|earns|costs|which|because|since|so|but|than|better|best|more|most|less|least|higher|highest|lower|lowest)\b/i;
 export function isPlainSuggestion(s: string): boolean {
   const m = SUGGESTION.exec(s);

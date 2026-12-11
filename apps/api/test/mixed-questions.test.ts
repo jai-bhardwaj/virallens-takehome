@@ -244,3 +244,24 @@ describe("one long file in scope", () => {
     expect(sent.filter((s) => s.documentName === "annual-report.txt").length).toBeLessThanOrEqual(3);
   });
 });
+
+describe("what's-missing lines with a list in them", () => {
+  it("keeps an absence or next-step line that lists several things", async () => {
+    const ground = { question: "Which will give me the most in-hand after taxes?", sources: new Map([[1, "offer.pdf | Fixed base salary: INR 44,00,000"]]) };
+    const answer = [
+      "Granite Infra pays the most, INR 44,00,000 [1].",
+      "Your offer letters don't state tax rates, deductions or in-hand pay.",
+      "To get exact in-hand pay, upload a payslip, salary breakup or tax estimate from each company.",
+    ].join("\n");
+    const kept = keepCitedSentences(answer, ground).content;
+    expect(kept).toContain("don't state tax rates, deductions or in-hand pay.");
+    expect(kept).toContain("upload a payslip, salary breakup or tax estimate");
+  });
+
+  it("still drops a line that joins a claim onto the absence", () => {
+    const ground = { question: "q", sources: new Map([[1, "offer.pdf | text"]]) };
+    const kept = keepCitedSentences("Pay is INR 1 [1].\nYour documents don't state tax rates, so Granite Infra is best.", ground).content;
+    expect(kept).not.toContain("Granite Infra is best");
+    expect(isPlainSuggestion("To get in-hand pay, upload a payslip, which shows tax.")).toBe(false);
+  });
+});
