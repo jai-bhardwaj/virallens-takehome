@@ -653,7 +653,6 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     aria-expanded={!!history}
                     aria-controls="hist-pop"
                     aria-label="History"
-                    title="History"
                   >
                     <ClockIcon />
                     <span className="hlbl">History</span>

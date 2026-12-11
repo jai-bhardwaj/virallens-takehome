@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { countLabel, formatBytes, partUnit } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
@@ -94,15 +95,19 @@ export function InjectionBadge() {
       <span id={id} className="srOnly">
         {INJECTION_EXPLAINER}
       </span>
-      {open && (
-        <div
-          aria-hidden
-          className="hintpop"
-          style={{ left: open.left, width: `min(${HINT_WIDTH}px, calc(100vw - 16px))`, ...(open.up ? { bottom: open.top } : { top: open.top }) }}
-        >
-          {INJECTION_EXPLAINER}
-        </div>
-      )}
+      {/* In a layer of its own on the page, so the sidebar and the row (which clip what overflows them,
+          and whose entry animation makes them the box a fixed element is placed in) can't cut it off. */}
+      {open &&
+        createPortal(
+          <div
+            aria-hidden
+            className="hintpop"
+            style={{ left: open.left, width: `min(${HINT_WIDTH}px, calc(100vw - 16px))`, ...(open.up ? { bottom: open.top } : { top: open.top }) }}
+          >
+            {INJECTION_EXPLAINER}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -398,7 +403,8 @@ export function FileRow(p: FileRowProps) {
         className={`rise rowcard${p.selected && !p.selectMode ? " docsel" : ""}${selectable ? " selrow" : ""}${selectable && p.checked ? " on" : ""}`}
         // Not on phones: a touch drag would fight the long press that selects, and there is nowhere to drop.
         draggable={ready && !p.selectMode && !p.isPhone && !!p.onDragStart}
-        title={ready && !p.isPhone && !p.selectMode && p.onDragStart ? "Drag onto a folder to move it" : undefined}
+        // No title tooltip here: the browser's tooltip would sit over the row's own popovers (the
+        // "Hidden instructions blocked" note). The Files header says "Drag to a folder" instead.
         onDragStart={p.onDragStart}
         onDragEnd={p.onDragEnd}
         onClick={(e) => {
