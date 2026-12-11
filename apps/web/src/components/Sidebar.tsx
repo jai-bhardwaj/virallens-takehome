@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { formatBytes } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
-import { FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UploadIcon } from "./icons";
+import { FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SignOutIcon, SmallPlusIcon, UploadIcon } from "./icons";
 import { fileKind, KindBadge, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
@@ -725,33 +725,29 @@ export function Sidebar(p: SidebarProps) {
               </button>
             )}
           </div>
-        <div style={sx("border-top: 1px solid #E7E4DE; padding: 10px; display: flex; align-items: center; gap: 10px")}>
-          <span
-            aria-hidden
-            style={sx(
-              "width: 28px; height: 28px; flex: none; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743",
-            )}
-          >
-            {(p.email || "y").charAt(0).toUpperCase()}
-          </span>
-          <button
-            type="button"
-            className="ell"
-            aria-haspopup="menu"
-            title="Account"
-            onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
-            style={sx("flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; font-size: 12.5px; color: #4A4743")}
-          >
-            {p.email}
-          </button>
-          <button
-            type="button"
-            className="btn tap"
-            onClick={p.onSignOut}
-            style={sx("height: 28px; border: 0; background: transparent; border-radius: 7px; padding: 0 8px; font-size: 12px; color: #6E6A64")}
-          >
-            Sign out
-          </button>
+        <div style={sx("padding: 4px 16px 12px")}>
+          <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 2px 8px")} />
+          <div style={sx("display: flex; align-items: center; gap: 8px; padding-left: 2px")}>
+            <button
+              type="button"
+              className="ell"
+              aria-haspopup="menu"
+              title="Account"
+              onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
+              style={sx("flex: 1; min-width: 0; height: 32px; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; color: #1D1C1A")}
+            >
+              {p.email}
+            </button>
+            <button
+              type="button"
+              className="btn tap"
+              onClick={p.onSignOut}
+              style={sx("height: 32px; border: 0; background: transparent; border-radius: 8px; padding: 0 6px; font-size: 13px; color: #6E6A64; display: inline-flex; align-items: center; gap: 6px; flex: none")}
+            >
+              <SignOutIcon />
+              Sign out
+            </button>
+          </div>
         </div>
       </div>
     </aside>

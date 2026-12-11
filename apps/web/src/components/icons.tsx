@@ -145,3 +145,12 @@ export function EyeIcon({ off }: { off?: boolean }) {
     </svg>
   );
 }
+
+export function SignOutIcon() {
+  return (
+    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14" />
+      <path d="M11 12h9m0 0-3.5-3.5M20 12l-3.5 3.5" />
+    </svg>
+  );
+}
