@@ -533,7 +533,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   );
 
   return (
-    <div className="approot" style={sx("min-height: 640px; height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-faf9f6)")}>
+    <div className="approot" style={sx("min-height: 640px; height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-f4f2ee)")}>
       <div className={`screen app ${tab === "files" ? "t-files" : "t-chat"}`} style={sx("height: 100%; display: flex; flex-direction: column")} inert={modalOpen}>
         <div className="cols" style={sx("flex: 1; min-height: 0; display: flex")}>
           <Sidebar
