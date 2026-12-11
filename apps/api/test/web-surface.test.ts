@@ -40,6 +40,12 @@ describe("sidebar and chat area are one surface", () => {
     expect(panel).toContain("background: var(--c-faf9f6)");
   });
 
+  it("draws the wide source column flush too, split by a hairline", () => {
+    const sv = block("\n.svpanel");
+    expect(sv).not.toMatch(/margin|border-radius|box-shadow/);
+    expect(sv).toContain("border-left: 1px solid var(--c-e7e4de)");
+  });
+
   it("puts no other colour behind the two", () => {
     const app = readFileSync(new URL("../../web/src/components/AppView.tsx", import.meta.url), "utf8");
     expect(app).toMatch(/className="approot"[^>]*background: var\(--c-faf9f6\)/);

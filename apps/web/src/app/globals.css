@@ -1363,17 +1363,14 @@ textarea,
     width var(--dur-panel) var(--ease-ios),
     visibility 0s;
 }
+/* 1200 px and up the viewer is a third column of the same surface, split by a hairline like the
+   sidebar. Narrower, it floats over the chat as a card (below). */
 .svpanel {
   flex: 1;
   min-height: 0;
-  width: 360px;
-  margin: 10px 10px 10px 0;
+  width: 370px;
   background: var(--c-faf9f6);
-  border: 1px solid var(--c-e7e4de);
-  border-radius: 16px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 10px 28px -18px var(--a-29-28-26-0p14);
+  border-left: 1px solid var(--c-e7e4de);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1433,6 +1430,8 @@ textarea,
   .svpanel {
     width: auto;
     margin: 10px;
+    border: 1px solid var(--c-e7e4de);
+    border-radius: 16px;
     box-shadow:
       0 1px 2px var(--a-29-28-26-0p05),
       0 24px 60px -24px var(--a-29-28-26-0p32);
