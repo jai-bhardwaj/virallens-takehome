@@ -1343,6 +1343,8 @@ h4.md-h { font-size: 14.5px; color: #4A4743; }
 .md-table tbody tr:first-child td { border-top: 0; }
 .md-table tbody tr:nth-child(even) td { background: #FBFAF8; }
 .md-table td.num { white-space: nowrap; }
+/* A short cell ("Software Engineer (SDE-1)") stays on one line; the table scrolls sideways on a phone instead. */
+.md-table td.nw { white-space: nowrap; }
 .md-table td .pill, .md-table th .pill { margin-left: 2px; }
 .md-pre { position: relative; background: #F4F2EE; border: 1px solid #E7E4DE; border-radius: 12px; padding: 12px 14px; }
 .md-copy { position: absolute; top: 6px; right: 6px; height: 26px; padding: 0 10px; border: 1px solid #E7E4DE; border-radius: 7px; background: #fff; font-size: 12px; color: #4A4743; }
