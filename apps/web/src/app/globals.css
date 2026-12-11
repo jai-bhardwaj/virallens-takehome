@@ -739,6 +739,29 @@ textarea,
     padding: 0 12px;
   }
 }
+/* Resting looks live here, not in inline styles, so the hover, pressed and selected rules below can win. */
+.scopebtn,
+.fold,
+.acctrow,
+.crow > button:first-child {
+  background: transparent;
+}
+.chip {
+  border: 1px solid var(--c-e7e4de);
+  background: var(--c-faf9f6);
+}
+.chip.solid {
+  background: var(--c-ffffff);
+}
+.chip.dashed {
+  border-style: dashed;
+  border-color: var(--c-d9d5cd);
+  background: transparent;
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--c-17695a);
+  background: var(--c-ffffff);
+}
 @media (hover: hover) {
   .scopebtn:hover {
     background: var(--c-f1eee8);
@@ -778,6 +801,9 @@ textarea,
     border-color: var(--c-d9d5cd);
     background: var(--c-ffffff);
     transform: translateY(calc(-1px * var(--move)));
+  }
+  .chip[aria-pressed="true"]:not(:disabled):hover {
+    border-color: var(--c-17695a);
   }
 }
 /* An upload's progress: scaled, not resized, so nothing is laid out again on each step. */

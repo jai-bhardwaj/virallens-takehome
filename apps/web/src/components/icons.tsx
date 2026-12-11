@@ -83,9 +83,9 @@ export function SmallPlusIcon() {
   );
 }
 
-export type MenuIconName = "chat" | "move" | "up" | "info" | "del" | "edit" | "out";
+export type MenuIconName = "chat" | "move" | "up" | "history" | "info" | "del" | "edit" | "out";
 
-/** Icons of the file menu (chat, move, up, info, del) plus two for the folder and account menus. */
+/** Icons of the file menu (chat, move, up, history, info, del) plus two for the folder and account menus. */
 export function MenuIcon({ name }: { name: MenuIconName }) {
   const common = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8 } as const;
   switch (name) {
@@ -107,11 +107,19 @@ export function MenuIcon({ name }: { name: MenuIconName }) {
           <path d="M12 16V5m0 0-4 4m4-4 4 4M5 19h14" />
         </svg>
       );
-    case "info":
+    case "history":
       return (
         <svg {...common} strokeLinecap="round">
           <circle cx="12" cy="12" r="8" />
           <path d="M12 8v4l3 2" />
+        </svg>
+      );
+    case "info":
+      return (
+        <svg {...common} strokeLinecap="round">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 11v5" />
+          <circle cx="12" cy="8" r="0.6" fill="currentColor" />
         </svg>
       );
     case "del":

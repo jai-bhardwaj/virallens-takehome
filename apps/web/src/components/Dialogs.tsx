@@ -7,7 +7,7 @@ import { PlusIcon } from "./icons";
 import { FolderNameField } from "./Sidebar";
 import { Overlay } from "./ui";
 
-const ITEM = "height: 42px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; color: var(--c-1d1c1a); text-align: left";
+const ITEM = "height: 42px; border: 0; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; color: var(--c-1d1c1a); text-align: left";
 const CANCEL = "margin-top: 10px; width: 100%; height: 40px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; font-size: 13px; color: var(--c-4a4743)";
 
 /** The prototype's move sheet: a dialog on desktop, a bottom sheet on phones. Moves one file, or several from select mode. */

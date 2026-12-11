@@ -47,7 +47,7 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
       aria-pressed={open}
       aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
       style={sx(
-        `max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: var(--c-1d1c1a); border: 1px solid ${open ? "var(--c-17695a)" : "var(--c-e7e4de)"}; background: ${open ? "var(--c-ffffff)" : "var(--c-faf9f6)"}`,
+        "max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: var(--c-1d1c1a)",
       )}
     >
       <span style={{ font: `500 10.5px ${MONO}`, color: "var(--c-6e6a64)" }}>{s.n}</span>
@@ -136,10 +136,10 @@ function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open:
       {many && (
         <button
           type="button"
-          className="btn chip"
+          className="btn chip dashed"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--c-1d1c1a); border: 1px dashed var(--c-d9d5cd); background: transparent")}
+          style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--c-1d1c1a)")}
         >
           {all ? "Show fewer" : `Show all ${sources.length} sources`}
         </button>

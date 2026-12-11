@@ -230,7 +230,7 @@ export function FolderNameField({
   );
 }
 
-const FOLDER_ROW = "height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: var(--c-1d1c1a); text-align: left";
+const FOLDER_ROW = "height: 34px; border: 0; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: var(--c-1d1c1a); text-align: left";
 
 /** One meter in the prototype's usage style: a label, a mono figure and a 3 px bar. */
 export function Meter({ label, value, fraction, title }: { label: string; value: string; fraction: number; title?: string }) {
@@ -1018,7 +1018,7 @@ export function Sidebar(p: SidebarProps) {
             aria-expanded={p.accountOpen}
             aria-label={`Account and usage, ${p.email}`}
             onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
-            style={sx("width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: var(--c-4a4743)")}
+            style={sx("width: 100%; height: 44px; border: 0; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: var(--c-4a4743)")}
           >
             <span
               aria-hidden

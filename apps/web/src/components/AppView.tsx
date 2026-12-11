@@ -419,7 +419,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
       { label: "Upload new version", icon: "up", hint: `v${d.currentVersion + 1}`, onSelect: () => p.onPickVersion(d) },
       ...(sample ? [{ label: "Use the sample revision", icon: "up" as const, hint: "v2", onSelect: p.onSampleRevision }] : []),
       ...(d.currentVersion > 1
-        ? [{ label: d.currentVersion === 2 ? "v1 replaced, text deleted" : `v1–v${d.currentVersion - 1} replaced, text deleted`, icon: "info" as const, hint: `v${d.currentVersion}`, info: true }]
+        ? [{ label: d.currentVersion === 2 ? "v1 replaced, text deleted" : `v1–v${d.currentVersion - 1} replaced, text deleted`, icon: "history" as const, hint: `v${d.currentVersion}`, info: true }]
         : []),
       ...(p.features.answers || d.summary
         ? [
@@ -533,7 +533,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     aria-expanded={scopeMenu === "top"}
                     aria-label={`Chat scope: ${info.name}. Change scope`}
                     style={sx(
-                      "min-width: 0; height: 34px; border: 0; background: transparent; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw",
+                      "min-width: 0; height: 34px; border: 0; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw",
                     )}
                   >
                     <span style={info.dot} />
@@ -751,13 +751,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       </button>
                       <button
                         type="button"
-                        className="btn tap chip"
+                        className="btn tap chip solid"
                         onClick={() => setScopeMenu((m) => (m === "composer" ? null : "composer"))}
                         aria-haspopup="menu"
                         aria-expanded={scopeMenu === "composer"}
                         aria-label={`Asking ${info.name}, ${info.count}. Change what to ask`}
                         style={sx(
-                          "height: 32px; min-width: 0; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 99px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--c-1d1c1a)",
+                          "height: 32px; min-width: 0; border-radius: 99px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--c-1d1c1a)",
                         )}
                       >
                         <span className="wide" style={sx("color: var(--c-6e6a64)")}>
@@ -794,7 +794,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         className="btn chip"
                         disabled={blocked}
                         onClick={() => ask(label)}
-                        style={sx("height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 14px; font-size: 13px; color: var(--c-4a4743)")}
+                        style={sx("height: 34px; border-radius: 99px; padding: 0 14px; font-size: 13px; color: var(--c-4a4743)")}
                       >
                         {label}
                       </button>
@@ -807,7 +807,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onLoadSamples}
-                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-1d1c1a)")}
+                      style={sx("height: 36px; border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-1d1c1a)")}
                     >
                       Try with sample documents
                     </button>
@@ -815,7 +815,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onPickFile}
-                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
+                      style={sx("height: 36px; border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
                     >
                       Upload your own
                     </button>
@@ -823,7 +823,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onPickFolder}
-                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
+                      style={sx("height: 36px; border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
                     >
                       Upload a folder
                     </button>

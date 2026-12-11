@@ -256,7 +256,7 @@ export function HistoryMenu({
                           onClick={() => onOpen(c)}
                           aria-current={active ? "page" : undefined}
                           title={c.title}
-                          style={sx("flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: var(--c-1d1c1a)")}
+                          style={sx("flex: 1; height: 34px; border: 0; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: var(--c-1d1c1a)")}
                         >
                           {c.title}
                         </button>

@@ -116,7 +116,7 @@ export function ScopeMenu({
               className="btn fold"
               onClick={() => onPick(o.scope)}
               style={sx(
-                "width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: var(--c-1d1c1a); text-align: left",
+                "width: 100%; min-height: 34px; border: 0; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: var(--c-1d1c1a); text-align: left",
               )}
             >
               <span style={o.dot} />

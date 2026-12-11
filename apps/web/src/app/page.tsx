@@ -349,10 +349,14 @@ export default function Home() {
 
   async function deleteFolder(folder: Folder) {
     const inside = documents.filter((d) => d.folderId === folder.id).length;
-    const files = `${inside} file${inside === 1 ? "" : "s"}`;
+    // "Its file is", "Its 3 files are": one file reads as a sentence, not "1 file are".
+    const its = inside === 1 ? "Its file is" : `Its ${inside} files are`;
     const ok = await confirm({
       title: `Delete the folder ${folder.name}?`,
-      body: inside > 0 ? `Only the folder goes. Its ${files} stay in All documents and stay searchable; no document is deleted.` : "The folder is empty. No document is affected.",
+      body:
+        inside > 0
+          ? `Only the folder goes. ${inside === 1 ? "Its file stays" : `Its ${inside} files stay`} in All documents and searchable; no document is deleted.`
+          : "The folder is empty. No document is affected.",
       confirmLabel: "Delete folder",
       danger: true,
     });
@@ -364,7 +368,7 @@ export default function Home() {
     if (scope.kind === "folder" && scope.id === folder.id) setScope({ kind: "all" });
     try {
       await api(`/folders/${folder.id}`, { method: "DELETE" });
-      toast(inside > 0 ? `Deleted ${folder.name}. Its ${files} are still in All documents.` : `Deleted ${folder.name}.`);
+      toast(inside > 0 ? `Deleted ${folder.name}. ${its} still in All documents.` : `Deleted ${folder.name}.`);
     } catch (err) {
       setFolders(beforeFolders);
       setDocuments(beforeDocs);
