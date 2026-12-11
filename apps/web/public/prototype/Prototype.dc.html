@@ -28,8 +28,8 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 @media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(23,105,90,.28)}100%{box-shadow:0 0 0 12px rgba(23,105,90,0)}}@keyframes slidein{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}.leave{opacity:0;transform:scale(.985) translateY(-6px);transition:opacity .45s var(--ease),transform .5s var(--spring)}.slidein{animation:slidein .6s var(--spring) both}.glow{border-radius:99px;animation:glow 1.4s var(--ease) 2}.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}.d5{animation-delay:.38s}.d6{animation-delay:.5s}.demo{transition:all .5s var(--spring)}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sgbtn{height:24px;border:1px solid #E7E4DE;background:#fff;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#1D1C1A;transition:background .2s}.sgbtn:hover{background:#F4F2EE}.more{opacity:.55;transition:opacity .2s}.rowcard:hover .more,.more:focus-visible{opacity:1}
-.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) both}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
-@media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}}
+.sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) both}.pop{position:fixed;z-index:55;width:236px;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top right;pointer-events:none;transition:opacity .16s var(--ease),transform .28s var(--spring)}.pop.on{opacity:1;transform:none;pointer-events:auto}.pop.up{transform-origin:bottom right}.popscrim{position:fixed;inset:0;z-index:54;border:0;padding:0;background:transparent}.mi{width:100%;height:34px;border:0;background:transparent;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 9px;font-size:13px;text-align:left}.mi:hover,.mi:focus-visible{background:#F4F2EE;outline:none}.ponly{display:none}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
+@media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}.pop{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;transform:translateY(110%);transition:transform .45s var(--spring),opacity .2s}.pop.on{transform:none}.pop>div{border-radius:18px!important;padding:8px!important}.popscrim{background:rgba(29,28,26,.25)}.mi{height:48px;font-size:15px}.ponly{display:block}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </helmet>
@@ -123,12 +123,8 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
                 <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
                 <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
                 <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
-                  <div class="sug" style="margin-top: 7px; display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0">
-                    <span style="font-size: 11.5px; color: #6E6A64; flex: none">File in</span>
-                    <span style="display: inline-flex; flex: none">
-                      <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px 0 0 8px; padding: 0 7px; border-style: dashed"><span style="{{ d.sugDot }}"></span>{{ d.sugName }}<svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="#17695A"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg></button>
-                      <button type="button" class="btn sgbtn" onClick="{{ d.onMove }}" aria-label="Pick another folder" style="border-left: 0; border-radius: 0 8px 8px 0; padding: 0 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="#6E6A64"><path d="M5.2 7.2a1 1 0 0 1 1.4 0L10 10.6l3.4-3.4a1 1 0 1 1 1.4 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L5.2 8.6a1 1 0 0 1 0-1.4Z"></path></svg></button>
-                    </span>
+                  <div class="sug" style="margin-top: 7px; display: flex; align-items: center; min-width: 0">
+                    <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#6E6A64" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg><span style="color: #6E6A64">File in</span><span style="{{ d.sugDot }}"></span><span>{{ d.sugName }}</span></button>
                   </div>
                 </sc-if>
               </div>
@@ -258,12 +254,13 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
   </main>
 
   <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="sheetscrim fade" aria-label="Close source" onClick="{{ closeSheets }}"></button></sc-if>
-  <div class="{{ actCls }}" aria-hidden="{{ actHidden }}">
-    <div role="dialog" aria-modal="true" aria-labelledby="act-title" style="width: min(92vw, 340px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 14px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)">
+  <sc-if value="{{ actOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeAct }}"></button></sc-if>
+  <div class="{{ actCls }}" aria-hidden="{{ actHidden }}" style="{{ actPosStyle }}">
+    <div role="menu" aria-labelledby="act-title" ref="{{ actRef }}" onKeyDown="{{ actKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
       <span class="grab" aria-hidden="true"></span>
-      <h2 id="act-title" class="ell" style="margin: 2px 8px 8px; font-size: 14px; font-weight: 600">{{ actTitle }}</h2>
-      <sc-for list="{{ actItems }}" as="o" hint-placeholder-count="4"><button type="button" class="btn fold tap" onClick="{{ o.onClick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
-      <button type="button" class="btn tap" onClick="{{ closeAct }}" style="margin-top: 8px; width: 100%; height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 13px; color: #4A4743">Cancel</button>
+      <div id="act-title" class="ell" style="padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ actTitle }}</div>
+      <sc-for list="{{ actItems }}" as="o" hint-placeholder-count="4"><sc-if value="{{ o.divider }}" hint-placeholder-val="{{ false }}"><div role="separator" style="height: 1px; background: #EFECE6; margin: 4px 6px"></div></sc-if><button type="button" role="menuitem" class="btn mi" onClick="{{ o.onClick }}" style="{{ o.style }}"><span aria-hidden="true" style="width: 16px; display: inline-flex; justify-content: center; flex: none"><sc-if value="{{ o.iChat }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 5h14v10H10l-5 4z"></path></svg></sc-if><sc-if value="{{ o.iMove }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg></sc-if><sc-if value="{{ o.iUp }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 19h14"></path></svg></sc-if><sc-if value="{{ o.iInfo }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg></sc-if><sc-if value="{{ o.iDel }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"></path></svg></sc-if></span><span style="flex: 1">{{ o.label }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #8A867F">{{ o.hint }}</span></button></sc-for>
+      <button type="button" class="btn tap ponly" onClick="{{ closeAct }}" style="margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743">Cancel</button>
     </div>
   </div>
   <div class="{{ mvCls }}" aria-hidden="{{ mvHidden }}">
@@ -307,8 +304,10 @@ class Component extends DCLogic {
     const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) { this.setState({ demoT: 6000 }); return; }
     this.every(() => { if (this.state.screen === "signup") this.setState({ demoT: (Date.now() - this.demoStart) % 9500 }); }, 70);
+    this.onEsc = (e) => { if (e.key !== "Escape") return; const st = this.state; if (st.actFor || st.moveFor || st.dialog || st.scopeMenu || st.scopeTop) this.setState({ actFor: null, moveFor: null, dialog: null, scopeMenu: false, scopeTop: false }); };
+    document.addEventListener("keydown", this.onEsc);
   }
-  componentWillUnmount() { this.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); }
+  componentWillUnmount() { this.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); if (this.onEsc) document.removeEventListener("keydown", this.onEsc); }
   componentDidUpdate() {
     const len = this.state.msgs.reduce((n, m) => n + (m.shown || 0) + 1, 0) + (this.state.busy ? 1 : 0);
     if (this.thread && len !== this.lastLen) { this.thread.scrollTo({ top: this.thread.scrollHeight, behavior: "smooth" }); }
@@ -588,7 +587,12 @@ class Component extends DCLogic {
       warnTitle: "This file contains text that reads like instructions to an AI. It is treated as document text and never followed.",
       dragTitle: this.isPhone() ? "" : "Drag onto a folder to move it",
       menuAria: "More actions for " + d.name,
-      onMenu: () => this.setState({ actFor: d }),
+      onMenu: (e) => {
+        const rc = e.currentTarget.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
+        const up = rc.bottom + 230 > window.innerHeight;
+        this.setState({ actFor: d, actPos: up ? { up: true, left, bottom: window.innerHeight - rc.top + 6 } : { left, top: rc.bottom + 6 } });
+      },
       onAccept: () => this.moveDoc(d.id, d.suggest.folder),
       onMove: () => this.setState({ moveFor: d }),
       onDragStart: (e) => { this.dragId = d.id; if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", d.id); } },
@@ -714,18 +718,28 @@ class Component extends DCLogic {
       mvTitle: st.moveFor ? "Move " + st.moveFor.name : "Move to folder",
       mvItems: this.folderList().map((f) => ({ name: f.name, dotStyle: this.dot(f.color, 10), mark: st.moveFor && st.moveFor.folder === f.id ? "Current" : "", onClick: () => st.moveFor && this.moveDoc(st.moveFor.id, f.id) })),
       closeMove: () => this.setState({ moveFor: null }),
-      actCls: st.actFor ? "ov sheet on" : "ov sheet",
+      actCls: "pop" + (st.actFor ? " on" : "") + (st.actPos && st.actPos.up ? " up" : ""), actOpen: !!st.actFor,
+      actPosStyle: st.actPos ? (st.actPos.up ? "left: " + st.actPos.left + "px; top: auto; bottom: " + st.actPos.bottom + "px" : "left: " + st.actPos.left + "px; top: " + st.actPos.top + "px") : "left: -999px; top: 0",
+      actRef: (el) => { this.actEl = el; if (el && st.actFor && !this.actFocused) { this.actFocused = true; setTimeout(() => { const b = el.querySelector('[role="menuitem"]'); if (b) b.focus(); }, 30); } if (!st.actFor) this.actFocused = false; },
+      actKey: (e) => {
+        const items = this.actEl ? Array.from(this.actEl.querySelectorAll('[role="menuitem"]')) : [];
+        const i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); (items[(i + 1) % items.length] || items[0]).focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); (items[(i - 1 + items.length) % items.length] || items[0]).focus(); }
+        else if (e.key === "Escape" || e.key === "Tab") { this.setState({ actFor: null }); }
+      },
       actTitle: st.actFor ? st.actFor.name : "",
       closeAct: () => this.setState({ actFor: null }),
       actItems: !st.actFor ? [] : [
-        { label: "Chat with this file", run: () => this.setScope("doc:" + st.actFor.id) },
-        { label: st.actFor.folder ? "Move to another folder" : "Move to a folder", run: () => this.setState({ moveFor: st.actFor }) },
-        ...(st.actFor.key === "msa" && st.actFor.version === 1 ? [{ label: "Upload revision 2", run: () => this.newVersion(st.actFor) }] : []),
-        ...(st.actFor.version > 1 ? [{ label: "Version history: v" + st.actFor.version + " current, v1 text deleted", info: true }] : []),
-        { label: "Delete", danger: true, run: () => this.setState({ dialog: st.actFor }) },
+        { label: "Chat with this file", icon: "chat", run: () => this.setScope("doc:" + st.actFor.id) },
+        { label: st.actFor.folder ? "Move to another folder" : "Move to a folder", icon: "move", hint: st.actFor.folder ? this.folderOf(st.actFor.folder).name : "", run: () => this.setState({ moveFor: st.actFor }) },
+        ...(st.actFor.key === "msa" && st.actFor.version === 1 ? [{ label: "Upload new version", icon: "up", hint: "v2", run: () => this.newVersion(st.actFor) }] : []),
+        ...(st.actFor.version > 1 ? [{ label: "v1 replaced, text deleted", icon: "info", hint: "v" + st.actFor.version, info: true }] : []),
+        { label: "Delete…", icon: "del", danger: true, divider: true, run: () => this.setState({ dialog: st.actFor }) },
       ].map((o) => ({
-        label: o.label,
-        style: "width: 100%; min-height: 42px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; text-align: left; color: " + (o.danger ? "#B42318" : o.info ? "#6E6A64" : "#1D1C1A") + (o.info ? "; font-size: 12.5px; cursor: default" : ""),
+        label: o.label, hint: o.hint || "", divider: !!o.divider,
+        iChat: o.icon === "chat", iMove: o.icon === "move", iUp: o.icon === "up", iInfo: o.icon === "info", iDel: o.icon === "del",
+        style: "color: " + (o.danger ? "#B42318" : o.info ? "#6E6A64" : "#1D1C1A") + (o.info ? "; cursor: default" : ""),
         onClick: () => { if (o.info) return; this.setState({ actFor: null }); o.run(); },
       })),
       msgs, hasMsgs: st.msgs.length > 0,
