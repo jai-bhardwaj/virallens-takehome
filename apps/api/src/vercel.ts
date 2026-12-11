@@ -12,9 +12,10 @@
  * - a request that changes data gets its response only after the file is uploaded,
  *   with ifMatch on the ETag it was loaded from, so the next request on any
  *   instance sees the change and a write never silently overwrites a newer one;
- * - work that outlives a request (the document summary) is awaited and saved too;
- * - sign-out is answered before its save; if that save loses a race, the newer copy is
- *   loaded, the session ended again and the save retried, because the reply already said done;
+ * - work that outlives a request (the document overview) makes its model call outside the
+ *   queue, then queues its database write, which is applied to the copy current then and saved;
+ * - sign-out is answered before its save; if that save, or an overview's, loses a race, the
+ *   newer copy is loaded, the change applied again and the save retried;
  * - requests are handled one at a time per instance, so a reload never swaps the
  *   database under a request that is still running (a request counts as running until
  *   the app ends its response, even if the browser has gone away).
@@ -64,7 +65,7 @@ const redos: Redo[] = [];
 function open(etag: string | null) {
   state?.db.close();
   const db = openDb(config.dataDir);
-  state = { db, etag, app: createApp({ db, config, model, embedder, reranker, background: (task) => background.push(task) }) };
+  state = { db, etag, app: createApp({ db, config, model, embedder, reranker, background: (task) => background.push(task), applyLater }) };
 }
 
 /** Loads the newest database copy if the Blob changed since this instance last saw it. */
@@ -152,11 +153,11 @@ function respondAfterSave(req: IncomingMessage, res: ServerResponse) {
 const REDO_ATTEMPTS = 3;
 
 /**
- * Saves after the reply. A change the reply already confirmed (sign-out) is not dropped when
- * another instance saved first: the newer copy is loaded, the change applied again, and saved.
+ * Saves changes that can't simply be dropped on a lost race: sign-out (already answered as
+ * done) and a document overview (a paid model call). On a lost race the newer copy is
+ * loaded, the changes applied to it again, and the save retried.
  */
-async function saveAfterReply() {
-  const pending = redos.splice(0);
+async function saveWithRedo(pending: Redo[]) {
   if (await save()) return;
   if (pending.length === 0) return;
   for (let attempt = 0; attempt < REDO_ATTEMPTS; attempt++) {
@@ -164,7 +165,28 @@ async function saveAfterReply() {
     for (const redo of pending) redo(state!.db);
     if (await save()) return;
   }
-  logError("A change confirmed before it was saved could not be saved", new Error(`gave up after ${REDO_ATTEMPTS} retries`));
+  logError("A change could not be saved", new Error(`gave up after ${REDO_ATTEMPTS} retries`));
+}
+
+const later = new Set<Promise<unknown>>();
+
+/**
+ * An overview's model call runs outside the queue, so a slow call (up to MODEL_TIMEOUT_SECONDS)
+ * never holds up other people's requests on this instance. Its database write joins the queue
+ * when the call is done, and is applied to the copy that is current then.
+ */
+function applyLater(write: Promise<Redo>) {
+  const job = write.then((apply) => {
+    queue = queue.then(async () => {
+      await sync();
+      apply(state!.db);
+      await saveWithRedo([apply]);
+    }).catch((err) => logError("Saving work that finished after its request failed", err));
+    return queue;
+  });
+  later.add(job);
+  void job.finally(() => later.delete(job));
+  waitUntil(job);
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -186,7 +208,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   await finished;
   if (background.length) {
     await Promise.allSettled(background.splice(0));
-    await saveAfterReply();
+    await saveWithRedo(redos.splice(0));
   }
 }
 
@@ -206,4 +228,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
 }
 
 /** Resolves once every queued request, and the saves after them, are done. For tests. */
-export const whenIdle = () => queue;
+export async function whenIdle() {
+  while (later.size) await Promise.allSettled([...later]);
+  await queue;
+}

@@ -5,14 +5,14 @@ import { type Limits, loadLimits, loadRagOptions } from "./config.js";
 import { type DB, now, tx } from "./db.js";
 import type { Embedder } from "./embeddings.js";
 import { checkFileType, extractText } from "./extract/index.js";
-import type { CreditAccount, Reservation } from "./lib/credits.js";
+import { type CreditAccount, type Reservation, settle } from "./lib/credits.js";
 import { HttpError } from "./lib/errors.js";
 import { sanitizeFilename } from "./lib/filenames.js";
 import { newId, sha256 } from "./lib/ids.js";
 import { findInstructionLikeText } from "./lib/injection.js";
 import { logWarn } from "./lib/log.js";
 import { queryAll, queryOne } from "./lib/sql.js";
-import type { AnswerModel } from "./model.js";
+import type { AnswerModel, TokenUsage } from "./model.js";
 import { toBlob } from "./search.js";
 
 export { HttpError } from "./lib/errors.js";
@@ -36,6 +36,13 @@ export interface IngestDeps {
   model?: AnswerModel;
   /** Receives work that outlives the request, so a host can wait for it before it saves or shuts down. */
   background?: (task: Promise<unknown>) => void;
+  /**
+   * When given, work that outlives the request (the overview) hands its database write here
+   * instead of running it on `db`: the host applies it later to whatever database copy is
+   * current then (the hosted demo reloads its copy between requests). The write may be run
+   * more than once, each time on a freshly loaded copy.
+   */
+  applyLater?: (write: Promise<LaterWrite>) => void;
   /** Per-user caps. Defaults to the built-in defaults when not given. */
   limits?: Limits;
   /** The uploader's AI credits. The overview is written only when they cover it, and is charged to them. */
@@ -254,8 +261,13 @@ export async function ingest(deps: IngestDeps, userId: string, file: UploadedFil
   }
 
   if (deps.model && (summaryHold || !deps.credits)) {
-    const task = summarize(deps, result.documentId, result.version, filename, fullText, summaryHold);
-    deps.background?.(task);
+    const write = summarize(deps, userId, result.documentId, result.version, filename, fullText, summaryHold);
+    if (deps.applyLater) deps.applyLater(write);
+    else {
+      // Applied as soon as the call is done, whether or not a host listens for background work.
+      const task = write.then((apply) => apply(db)).catch((err) => logWarn("Saving the summary failed", err));
+      deps.background?.(task);
+    }
   }
   return { ...result, warnings };
 }
@@ -282,25 +294,47 @@ async function withSummarySlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function summarize(deps: IngestDeps, documentId: string, version: number, name: string, text: string, hold?: Reservation) {
-  let usage;
+/** A database write prepared by work that outlived its request. */
+export type LaterWrite = (db: DB) => void;
+
+/**
+ * Writes the overview with a model call, and returns the database write that stores it and
+ * settles the credits held for it. The model call never touches the database, so a host can
+ * run it outside its request queue and apply the write later (IngestDeps.applyLater).
+ */
+async function summarize(
+  deps: IngestDeps,
+  userId: string,
+  documentId: string,
+  version: number,
+  name: string,
+  text: string,
+  hold?: Reservation,
+): Promise<LaterWrite> {
+  let usage: TokenUsage | undefined;
+  let summary: string | undefined;
   try {
     const result = await withSummarySlot(() => deps.model!.summarize({ documentName: name, text: text.slice(0, 20_000) }));
     usage = result.usage;
-    const summary = result.text;
-    // Only store it if this version is still current (a newer upload may have landed meanwhile).
-    deps.db
-      .prepare(
-        `UPDATE document_versions SET summary = ? WHERE document_id = ? AND version = ?
-         AND version = (SELECT current_version FROM documents WHERE id = ?)`,
-      )
-      .run(summary.slice(0, 2000), documentId, version, documentId);
+    summary = result.text;
   } catch (err) {
     logWarn("Summary failed", err);
-  } finally {
-    // Keep what the call used and give back the rest (all of it if the call failed).
-    if (hold) deps.credits?.settle(hold, usage);
   }
+  const settings = deps.credits?.settings;
+  return (db) => {
+    try {
+      // Only store it if this version is still current (a newer upload may have landed meanwhile).
+      if (summary !== undefined) {
+        db.prepare(
+          `UPDATE document_versions SET summary = ? WHERE document_id = ? AND user_id = ? AND version = ?
+           AND version = (SELECT current_version FROM documents WHERE id = ? AND user_id = ?)`,
+        ).run(summary.slice(0, 2000), documentId, userId, version, documentId, userId);
+      }
+    } finally {
+      // Keep what the call used and give back the rest (all of it if the call failed).
+      if (hold && settings) settle(db, hold, settings, usage);
+    }
+  };
 }
 
 function deleteChunks(db: DB, userId: string, documentId: string) {

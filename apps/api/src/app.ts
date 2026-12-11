@@ -12,7 +12,7 @@ import {
 } from "./chats.js";
 import type { Config } from "./config.js";
 import { type DB, now } from "./db.js";
-import { deleteDocument, HttpError, ingest, listDocuments } from "./documents.js";
+import { deleteDocument, HttpError, type IngestDeps, ingest, listDocuments } from "./documents.js";
 import type { Embedder } from "./embeddings.js";
 import type { Reranker } from "./rerank.js";
 import { folderRoutes, resolveFolderScope } from "./folders.js";
@@ -39,6 +39,8 @@ export interface AppDeps {
   embedder?: Embedder;
   reranker?: Reranker;
   background?: (task: Promise<unknown>) => void;
+  /** See IngestDeps.applyLater: the hosted demo applies an overview's write on its current database copy. */
+  applyLater?: IngestDeps["applyLater"];
 }
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(254);

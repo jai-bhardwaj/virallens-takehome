@@ -58,6 +58,25 @@ vi.mock("../src/embeddings.js", () => ({
   },
 }));
 
+/** Claude stand-in for the hosted entry point: overviews wait for the test to let them go. */
+const summaryGate = vi.hoisted(() => ({ release: undefined as Promise<void> | undefined, calls: 0 }));
+vi.mock("../src/model.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../src/model.js")>();
+  return {
+    ...real,
+    ClaudeModel: class {
+      async answer() {
+        return { status: "not_found", answer: "", citations: [], usage: { inputTokens: 0, outputTokens: 0 } };
+      }
+      async summarize() {
+        summaryGate.calls += 1;
+        await summaryGate.release;
+        return { text: "A test overview.", usage: { inputTokens: 800, outputTokens: 100 } };
+      }
+    },
+  };
+});
+
 type Instance = typeof import("../src/vercel.js");
 const dirs: string[] = [];
 
@@ -78,6 +97,8 @@ beforeEach(() => {
   Object.assign(blob.store, { bytes: undefined, etag: undefined, version: 0, beforePut: undefined });
   gate.started = undefined;
   gate.release = undefined;
+  summaryGate.release = undefined;
+  summaryGate.calls = 0;
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test-token");
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("VOYAGE_API_KEY", "");
@@ -163,5 +184,34 @@ describe("hosted demo: database copy in Blob storage", () => {
     expect(docs.body.documents.map((d: { name: string }) => d.name)).toEqual(["notes.txt"]);
     await a.whenIdle();
     server.close();
+  });
+
+  it("a document overview still being written doesn't hold up the next request, and is saved when it lands", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const a = await instance();
+    const b = await instance();
+    const signup = await request(a.default).post("/api/auth/signup").set(CSRF).send({ email: "a@example.com", password: PASSWORD });
+    const sid = sidOf(signup);
+    let release!: () => void;
+    summaryGate.release = new Promise<void>((r) => (release = r));
+
+    const up = await request(a.default).post("/api/documents").set(CSRF).set("Cookie", sid).attach("file", Buffer.from("Leave is 12 days."), "notes.txt");
+    expect(up.status).toBe(201);
+    expect(summaryGate.calls).toBe(1);
+
+    // Another request on the same instance is answered while the overview is still being written.
+    const started = Date.now();
+    const usage = await request(a.default).get("/api/usage").set(CSRF).set("Cookie", sid);
+    expect(usage.status).toBe(200);
+    expect(Date.now() - started).toBeLessThan(1000);
+    const held = usage.body.usage.credits.left;
+
+    release();
+    await a.whenIdle();
+    // Saved to the shared copy: another instance sees the overview and the unused credits given back.
+    const docs = await request(b.default).get("/api/documents").set(CSRF).set("Cookie", sid);
+    expect(docs.body.documents[0].summary).toBe("A test overview.");
+    const after = await request(b.default).get("/api/usage").set(CSRF).set("Cookie", sid);
+    expect(after.body.usage.credits.left).toBeGreaterThan(held);
   });
 });
