@@ -1154,6 +1154,48 @@ textarea,
 .authbtn {
   height: 42px;
 }
+/* Sign-up password rules: ticked as each is met. Unmet rules stay neutral, not red, so typing isn't scolded. */
+.pwrules {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--c-6e6a64);
+}
+.pwrules ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pwrules li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.pwrules li.ok {
+  color: var(--accent-text);
+}
+.pwr-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-d9d5cd);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.pwrules li.ok .pwr-mark {
+  border-color: var(--accent-text);
+  background: var(--accent-text);
+  color: var(--c-ffffff);
+}
+.pwrules p {
+  margin: 6px 0 0;
+}
 
 /* NotebookLM-style layout (prototype): Sources on the left, the chat panel, History in a dropdown from
    the chat header, the source viewer on the right, and Files / Chat tabs on phones. */
@@ -3017,6 +3059,13 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   .pa-tog {
     height: 50px;
     border-radius: 0 12px 12px 0;
+  }
+  /* Sign-up's password step has a second field and the rules, so it drops the proof card to fit one screen. */
+  .pa-tall .pcard {
+    display: none;
+  }
+  .pa-tall .pa-main > .pa-h {
+    margin-top: 0;
   }
   .pa-btn {
     height: 50px;

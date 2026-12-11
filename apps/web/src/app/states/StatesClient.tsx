@@ -172,6 +172,18 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Sign up, password step (phone layout)",
     render: () => <AuthForm mode="signup" preview={{ email: "sam@company.com", step: "password" }} demoAt={6000} />,
   },
+  "signup-mismatch": {
+    title: "Sign up, passwords don't match (rules ticked as they are met)",
+    render: () => <AuthForm mode="signup" preview={{ email: "sam@company.com", password: "harbor lamp river", confirm: "harbor lamp rivet" }} demoAt={6000} />,
+  },
+  "signup-match": {
+    title: "Sign up, both passwords match",
+    render: () => <AuthForm mode="signup" preview={{ email: "sam@company.com", password: "harbor lamp river", confirm: "harbor lamp river" }} demoAt={6000} />,
+  },
+  "signup-password-mismatch": {
+    title: "Sign up, password step, passwords don't match (phone layout)",
+    render: () => <AuthForm mode="signup" preview={{ email: "sam@company.com", step: "password", password: "harbor lamp river", confirm: "harbor lamp rivet" }} demoAt={6000} />,
+  },
   "signup-email-error": {
     title: "Sign up, email step with an email error (phone layout)",
     render: () => <AuthForm mode="signup" preview={{ email: "sam@company", fields: { email: "Enter an email address like name@company.com." } }} demoAt={6000} />,
@@ -211,6 +223,11 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Phone sign-up, step 2 (create a password) at each phone size",
     note: "Drawn in phone-sized frames; none should scroll.",
     render: () => <PhoneFrames frames={authSizes("signup-password", "Sign up, password")} />,
+  },
+  "phone-signup-mismatch": {
+    title: "Phone sign-up, step 2 with passwords that don't match, at each phone size",
+    note: "Drawn in phone-sized frames; none should scroll.",
+    render: () => <PhoneFrames frames={authSizes("signup-password-mismatch", "Sign up, mismatch")} />,
   },
   "phone-signup-email-error": {
     title: "Phone sign-up with an email error at each phone size",

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError, signOutSettled } from "@/lib/api";
 import { afterExit, MOTION, useReducedMotion } from "@/lib/motion";
+import { checkAuthFields, liveMismatch, MIN_PASSWORD, passwordRules, type AuthField, type FieldErrors } from "@/lib/authChecks";
 import { SERIF, sx } from "@/lib/sx";
 import { CheckIcon, EyeIcon } from "./icons";
 import { deadlineIn, Dots, shortWait, useSecondsLeft, Wordmark } from "./ui";
@@ -103,26 +104,35 @@ export function AuthDemo({ at }: { at?: number }) {
 }
 
 const LABEL = "font-size: 13px; font-weight: 500; color: var(--c-4a4743)";
-const FIELD_NOTE = "display: block; margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-6e6a64)";
 const FIELD_ERROR = "display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--c-a1402e)";
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 10;
-
-type Field = "email" | "password";
-type FieldErrors = Partial<Record<Field, string>>;
+type Field = AuthField;
 /** The phone layout asks for the email first, then the password. */
 type Step = "email" | "password";
 
-/** The form's own checks, so a phone shows a clear line under the field instead of the browser's bubble. */
-export function checkAuthFields(mode: "login" | "signup", email: string, password: string): FieldErrors {
-  const out: FieldErrors = {};
-  const e = email.trim();
-  if (!e) out.email = "Enter your email address.";
-  else if (!EMAIL_RE.test(e)) out.email = "Enter an email address like name@company.com.";
-  if (!password) out.password = mode === "signup" ? "Choose a password." : "Enter your password.";
-  else if (mode === "signup" && [...password].length < MIN_PASSWORD) out.password = `Use at least ${MIN_PASSWORD} characters.`;
-  return out;
+/**
+ * The sign-up password rules, shown before the form is sent and ticked as each is met. The server
+ * also turns down common passwords, which can't be checked here, so the last line says so.
+ */
+function PasswordRules({ id, password, confirm, email, className }: { id: string; password: string; confirm: string; email: string; className?: string }) {
+  return (
+    <div id={id} className={`pwrules ${className ?? ""}`}>
+      <ul aria-label="Password rules">
+        {passwordRules(password, confirm, email).map((r) => (
+          <li key={r.id} className={r.met ? "ok" : undefined}>
+            <span className="pwr-mark" aria-hidden>
+              {r.met && <CheckIcon size={9} />}
+            </span>
+            {r.label}
+            <span className="srOnly">{r.met === true ? ", done" : r.met === false ? ", not yet" : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p>Common passwords like password123 are turned down.</p>
+    </div>
+  );
 }
+
+export { checkAuthFields };
 
 export interface AuthPreview {
   /** Let the phone layout's Continue and Change move between the steps (nothing is ever sent). */
@@ -134,6 +144,9 @@ export interface AuthPreview {
   email?: string;
   /** Phone layout only: which of the two steps to show (the email step if left out). */
   step?: Step;
+  /** Sign up: what the two password fields hold, for the rules and the mismatch line. */
+  password?: string;
+  confirm?: string;
 }
 
 /** Which way the phone layout slides: forward to the password step or to the other form, or back. */
@@ -184,6 +197,13 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const passwordRef = useRef<HTMLInputElement>(null);
   const pEmailRef = useRef<HTMLInputElement>(null);
   const pPasswordRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
+  const pConfirmRef = useRef<HTMLInputElement>(null);
+  // Sign up: the typed values, only to tick the rules and show a mismatch as it happens. What is
+  // sent is read from the form, so autofill that skips the change event still goes through.
+  const [emailValue, setEmailValue] = useState(preview?.email ?? "");
+  const [pwValue, setPwValue] = useState(preview?.password ?? "");
+  const [confirmValue, setConfirmValue] = useState(preview?.confirm ?? "");
   const [error, setError] = useState<string | null>(preview?.error ?? null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>(preview?.fields ?? {});
   const [showPassword, setShowPassword] = useState(false);
@@ -210,10 +230,10 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
     const f = focusAfterStep.current;
     if (!f) return;
     focusAfterStep.current = null;
-    (f === "email" ? pEmailRef : pPasswordRef).current?.focus();
+    (f === "email" ? pEmailRef : f === "confirm" ? pConfirmRef : pPasswordRef).current?.focus();
   }, [step]);
 
-  const focusField = (f: Field) => (f === "email" ? emailRef : passwordRef).current?.focus();
+  const focusField = (f: Field) => (f === "email" ? emailRef : f === "confirm" ? confirmRef : passwordRef).current?.focus();
   const clearField = (f: Field) => {
     if (fieldErrors[f]) setFieldErrors((errs) => ({ ...errs, [f]: undefined }));
   };
@@ -248,10 +268,11 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
-    const problems = checkAuthFields(mode, email, password);
+    const confirm = isSignup ? String(form.get("confirm") ?? "") : undefined;
+    const problems = checkAuthFields(mode, email, password, confirm);
     setFieldErrors(problems);
     setError(null);
-    const first = (["email", "password"] as const).find((f) => problems[f]);
+    const first = (["email", "password", "confirm"] as const).find((f) => problems[f]);
     if (first) {
       focusField(first);
       return;
@@ -288,7 +309,8 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
       return;
     }
     const password = String(form.get("password") ?? "");
-    const problems = checkAuthFields(mode, email, password);
+    const confirm = isSignup ? String(form.get("confirm") ?? "") : undefined;
+    const problems = checkAuthFields(mode, email, password, confirm);
     setFieldErrors(problems);
     if (problems.email) {
       goToStep("email");
@@ -296,6 +318,10 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
     }
     if (problems.password) {
       pPasswordRef.current?.focus();
+      return;
+    }
+    if (problems.confirm) {
+      pConfirmRef.current?.focus();
       return;
     }
     if (preview) return;
@@ -316,6 +342,20 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const passwordNoteId = `${ids}-password-note`;
   const passwordErrId = `${ids}-password-error`;
   const passwordDescribedBy = [fieldErrors.password ? passwordErrId : null, isSignup ? passwordNoteId : null].filter(Boolean).join(" ") || undefined;
+  const confirmId = `${ids}-confirm`;
+  const confirmErrId = `${ids}-confirm-error`;
+  const pConfirmId = `${ids}-p-confirm`;
+  const pConfirmErrId = `${ids}-p-confirm-error`;
+  // The mismatch line: the one the last send found, or the one typing shows.
+  const confirmError = fieldErrors.confirm ?? liveMismatch(pwValue, confirmValue);
+  const onPassword = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setPwValue(e.target.value);
+    clearField("password");
+  };
+  const onConfirm = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setConfirmValue(e.target.value);
+    clearField("confirm");
+  };
 
   const screen = leaving ? "leave" : "screen";
   const onPasswordStep = step === "password";
@@ -334,7 +374,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   return (
     <main style={sx("min-height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-faf9f6)")}>
       {/* Phones (under 768 px). Hidden on desktop by CSS; see .pauth in globals.css. */}
-      <div className={`pauth ${leaving ? "leave" : arrived ? "" : "screen"}`} data-noscroll="">
+      <div className={`pauth ${leaving ? "leave" : arrived ? "" : "screen"}${isSignup && onPasswordStep ? " pa-tall" : ""}`} data-noscroll="">
         <div className={`pa-top ${arrived ? "" : "rise d1"}`}>
           <Wordmark size={24} />
         </div>
@@ -376,11 +416,12 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
-                      enterKeyHint="go"
+                      enterKeyHint={isSignup ? "next" : "go"}
                       placeholder={isSignup ? "At least 10 characters" : "Your password"}
+                      defaultValue={preview?.password}
                       aria-invalid={fieldErrors.password ? true : undefined}
                       aria-describedby={pPasswordDescribedBy}
-                      onChange={() => clearField("password")}
+                      onChange={onPassword}
                     />
                   </label>
                   <button
@@ -388,7 +429,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                     className="pwtog pa-tog"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    aria-controls={pPasswordId}
+                    aria-controls={isSignup ? `${pPasswordId} ${pConfirmId}` : pPasswordId}
                   >
                     <EyeIcon off={showPassword} />
                   </button>
@@ -399,9 +440,36 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                   </span>
                 )}
                 {isSignup && (
-                  <span id={pPasswordNoteId} className="pa-note">
-                    At least 10 characters, and not a common password.
-                  </span>
+                  <>
+                    <label style={sx("display: block; margin-top: 12px")}>
+                      <span className="pa-lab">Confirm password</span>
+                      <input
+                        ref={pConfirmRef}
+                        id={pConfirmId}
+                        className="authin pa-in"
+                        type={showPassword ? "text" : "password"}
+                        name="confirm"
+                        required
+                        maxLength={128}
+                        autoComplete="new-password"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        enterKeyHint="go"
+                        placeholder="Type it again"
+                        defaultValue={preview?.confirm}
+                        aria-invalid={confirmError ? true : undefined}
+                        aria-describedby={[confirmError ? pConfirmErrId : null, pPasswordNoteId].filter(Boolean).join(" ")}
+                        onChange={onConfirm}
+                      />
+                    </label>
+                    {confirmError && (
+                      <span id={pConfirmErrId} className="pa-err">
+                        {confirmError}
+                      </span>
+                    )}
+                    <PasswordRules id={pPasswordNoteId} password={pwValue} confirm={confirmValue} email={phoneEmail} className="pa-rules" />
+                  </>
                 )}
               </div>
             ) : (
@@ -495,7 +563,10 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                     placeholder="you@company.com"
                     aria-invalid={fieldErrors.email ? true : undefined}
                     aria-describedby={fieldErrors.email ? emailErrId : undefined}
-                    onChange={() => clearField("email")}
+                    onChange={(e) => {
+                      setEmailValue(e.target.value);
+                      clearField("email");
+                    }}
                   />
                 </label>
                 {fieldErrors.email && (
@@ -522,11 +593,12 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}
-                      enterKeyHint="go"
+                      enterKeyHint={isSignup ? "next" : "go"}
                       placeholder={isSignup ? "At least 10 characters" : "Your password"}
+                      defaultValue={preview?.password}
                       aria-invalid={fieldErrors.password ? true : undefined}
                       aria-describedby={passwordDescribedBy}
-                      onChange={() => clearField("password")}
+                      onChange={onPassword}
                     />
                   </label>
                   <button
@@ -534,7 +606,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                     className="pwtog"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    aria-controls={passwordId}
+                    aria-controls={isSignup ? `${passwordId} ${confirmId}` : passwordId}
                   >
                     <EyeIcon off={showPassword} />
                   </button>
@@ -544,12 +616,39 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                     {fieldErrors.password}
                   </span>
                 )}
-                {isSignup && (
-                  <span id={passwordNoteId} style={sx(FIELD_NOTE)}>
-                    At least 10 characters, and not a common password.
-                  </span>
-                )}
               </div>
+              {isSignup && (
+                <div>
+                  <label style={sx("display: block")}>
+                    <span style={sx(LABEL)}>Confirm password</span>
+                    <input
+                      ref={confirmRef}
+                      id={confirmId}
+                      className="authin"
+                      type={showPassword ? "text" : "password"}
+                      name="confirm"
+                      required
+                      maxLength={128}
+                      autoComplete="new-password"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="go"
+                      placeholder="Type it again"
+                      defaultValue={preview?.confirm}
+                      aria-invalid={confirmError ? true : undefined}
+                      aria-describedby={[confirmError ? confirmErrId : null, passwordNoteId].filter(Boolean).join(" ")}
+                      onChange={onConfirm}
+                    />
+                  </label>
+                  {confirmError && (
+                    <span id={confirmErrId} style={sx(FIELD_ERROR)}>
+                      {confirmError}
+                    </span>
+                  )}
+                  <PasswordRules id={passwordNoteId} password={pwValue} confirm={confirmValue} email={emailValue} />
+                </div>
+              )}
               <div>
                 {/* Kept in the page, empty, so screen readers announce an error when one appears. */}
                 <div role="alert">
