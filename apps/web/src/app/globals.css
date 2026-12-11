@@ -198,6 +198,10 @@ html,
 body {
   height: 100%;
 }
+/* A backstop: nothing may widen the page past the screen (see .cols on phones). */
+html {
+  overflow-x: clip;
+}
 body {
   margin: 0;
   background: var(--c-faf9f6);
@@ -1355,6 +1359,10 @@ textarea,
      The page that is off screen is hidden once it has slid out, so it can't take focus. */
   .cols {
     position: relative;
+    /* The page that is off screen sits beside this one, moved out with a transform. Without clipping it
+       still widens the page, and Chrome on Android then lays out every fixed sheet across that wider
+       page, so sheets ran off the right edge. clip, not hidden: it makes no scroll container. */
+    overflow: clip;
   }
   .side,
   .side.shut,
