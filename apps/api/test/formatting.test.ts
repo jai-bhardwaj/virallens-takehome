@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ingest } from "../src/documents.js";
 import { buildAnswerPrompt } from "../src/model.js";
+import { ALL_ITEMS, TOP_K, asksAboutAllItems, estimateTokens } from "../src/rag.js";
+import { TARGET_CHARS } from "../src/chunk.js";
+import { loadCreditSettings, loadLimits } from "../src/config.js";
 import { keepCitedSentences } from "../src/sentences.js";
 import { FakeModel, makeApp, signUp } from "./helpers.js";
 
@@ -108,6 +111,49 @@ describe("questions about all of the documents", () => {
     const res = await alice.post("/api/chat").send({ question: "List every offer letter with its CTC" });
     const docs = new Set(model.calls[0].sources.map((s) => s.documentName));
     expect(docs.size).toBeLessThan(70);
-    expect(res.body.messages[1].content).toContain(`This answer is based on ${docs.size} of the 70 documents in scope.`);
+    expect(res.body.messages[1].content).toContain(`This answer is based on ${docs.size} of the 70 matching documents.`);
+  });
+});
+
+describe("which questions count as about all of the documents", () => {
+  it("leaves ordinary questions that happen to use 'list', 'all' or 'each' alone", () => {
+    for (const q of ["Does the lease list a notice period?", "Can I cancel at all?", "Is rent due each month?", "What is in the table on page 3?", "Who signs across from the tenant?"]) {
+      expect(asksAboutAllItems(q), q).toBe(false);
+    }
+  });
+
+  it("recognises questions about every document", () => {
+    for (const q of [
+      "can I get a tabular information about my all the offer letters with their ctc and pay?",
+      "List every offer letter with its CTC",
+      "Give me a table of all my offer letters",
+      "Compare the two contracts",
+      "What does each invoice charge?",
+    ]) {
+      expect(asksAboutAllItems(q), q).toBe(true);
+    }
+  });
+
+  it("does not fill 60 slots from a few long documents", async () => {
+    const model = new FakeModel(({ sources }) => ({ status: "answered", answer: `Offer [${sources[0].label}].`, citations: [{ source: sources[0].label, quote: sources[0].text.slice(0, 20) }] }));
+    const { app, db } = makeApp(model, undefined, { WHOLE_DOCUMENT_MODE: "false" });
+    const alice = await signUp(app, "alice@example.com");
+    const userId: string = (await alice.get("/api/auth/me")).body.user.id;
+    for (let i = 1; i <= 3; i++) {
+      const body = Array.from({ length: 40 }, (_, k) => `Section ${k}. The offer letter ${i} sets the annual CTC and the monthly pay for clause ${k}.`).join("\n\n");
+      await ingest({ db }, userId, file(`offer-letter-${i}.txt`, body.repeat(3)));
+    }
+    const res = await alice.post("/api/chat").send({ question: "Compare all my offer letters" });
+    expect(res.status).toBe(200);
+    expect(model.calls[0].sources.length).toBeLessThanOrEqual(TOP_K);
+    expect(new Set(model.calls[0].sources.map((s) => s.documentName)).size).toBe(3);
+    expect(res.body.messages[1].content).not.toMatch(/is based on \d+ of/);
+  });
+
+  it("holds enough credits for the largest prompt an all-documents question can send", () => {
+    const env = { WHOLE_DOCUMENT_MODE: "false" };
+    const credits = loadCreditSettings(env);
+    const prompt = ALL_ITEMS.total * estimateTokens(TARGET_CHARS * 1.5);
+    expect(credits.reservePerQuestion * credits.tokensPerCredit).toBeGreaterThanOrEqual(prompt + loadLimits(env).maxAnswerTokens);
   });
 });

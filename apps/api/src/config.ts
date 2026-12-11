@@ -196,7 +196,11 @@ export function loadCreditSettings(env: NodeJS.ProcessEnv = process.env, limits 
   // Whole-document mode can send up to WHOLE_DOCUMENT_MAX_TOKENS of passages, plus the
   // instructions and recent turns, so the hold for a question has to cover that prompt.
   const rag = loadRagOptions(env);
-  const questionPrompt = rag.wholeDocument ? Math.max(12_000, rag.wholeDocumentMaxTokens + 4_000) : 12_000;
+  // A question about every document (rag.ts ALL_ITEMS) sends one passage from each of up to
+  // 60 documents: 60 passages of up to ~1,800 characters (TARGET_CHARS plus overlap), at about
+  // 3 characters a token, plus the instructions and recent turns.
+  const allItemsPrompt = 60 * Math.ceil(1_800 / 3) + 4_000;
+  const questionPrompt = Math.max(12_000, allItemsPrompt, rag.wholeDocument ? rag.wholeDocumentMaxTokens + 4_000 : 0);
   return {
     perPeriod: Math.floor(num(env.CREDITS_PER_PERIOD, 2000)),
     period: env.CREDITS_PERIOD === "day" ? "day" : "month",

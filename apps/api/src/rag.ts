@@ -25,8 +25,24 @@ export const CANDIDATES = 50;
  * A question about all or every item ("a table of all my offer letters") needs one passage
  * from many documents, not the eight best passages. These limits apply to such questions.
  */
-export const ALL_ITEMS = { total: 60, perDocument: 1, candidates: 400 };
-const ALL_ITEMS_QUESTION = /\b(?:all|every|each|list|table|tabular|compare|comparison|across)\b/i;
+/**
+ * Retrieval for a question about every document ("a table of all my offer letters"): one
+ * passage from each of up to 60 documents, and no more than TOP_K in all when only a few
+ * documents match, so a few long files can't fill 60 slots.
+ */
+export const ALL_ITEMS = { total: 60, perDocument: 1, candidates: 400, fillTo: TOP_K };
+const DOC_NOUN = "(?:documents?|docs?|files?|letters?|offers?|invoices?|contracts?|agreements?|leases?|policies|policy|reports?|statements?|resumes?|cvs?|pdfs?|records?|receipts?|bills?|quotes?|proposals?)";
+const ALL_ITEMS_QUESTION = new RegExp(
+  [
+    // "all (of) (the/my) offer letters", "every invoice", "each contract"
+    `\\b(?:all|every|each)\\s+(?:of\\s+)?(?:(?:the|my|our|these|those|your)\\s+)*(?:\\w+\\s+){0,2}?${DOC_NOUN}\\b`,
+    // "a table of", "in tabular form", "compare the two contracts"
+    "\\b(?:tabular|in a table|as a table|table of|tabulate|compare|comparison)\\b",
+    // "list all", "list every", "list each"
+    "\\blist\\s+(?:all|every|each)\\b",
+  ].join("|"),
+  "i",
+);
 export const asksAboutAllItems = (question: string) => ALL_ITEMS_QUESTION.test(question);
 const MIN_VECTOR_SCORE = 0.35;
 
@@ -145,6 +161,8 @@ export function selectPassages<T extends { chunkId: string; documentId: string }
   keep: T[] = [],
   total = TOP_K,
   perDocument = MAX_PER_DOCUMENT,
+  /** Passages past the per-document cap only fill free slots up to this many in all. */
+  fillTo = total,
 ): T[] {
   const kept = keep.slice(0, total);
   const picked = new Set(kept.map((c) => c.chunkId));
@@ -165,7 +183,7 @@ export function selectPassages<T extends { chunkId: string; documentId: string }
     }
   }
   for (const c of overflow) {
-    if (picked.size >= total) break;
+    if (picked.size >= Math.min(total, fillTo)) break;
     picked.add(c.chunkId);
     chosen.push(c);
   }
@@ -185,8 +203,8 @@ async function retrieveScored(
   userId: string,
   query: string,
   documentIds?: string[],
-  limits: { total: number; perDocument: number; candidates: number } = { total: TOP_K, perDocument: MAX_PER_DOCUMENT, candidates: CANDIDATES },
-): Promise<{ chunks: RetrievedChunk[]; vectorScores: Map<string, number> }> {
+  limits: { total: number; perDocument: number; candidates: number; fillTo?: number } = { total: TOP_K, perDocument: MAX_PER_DOCUMENT, candidates: CANDIDATES },
+): Promise<{ chunks: RetrievedChunk[]; vectorScores: Map<string, number>; matchedDocuments: Set<string> }> {
   const lists: Hit[][] = [keywordSearch(deps.db, userId, query, documentIds, limits.candidates)];
   const vectorScores = new Map<string, number>();
   if (deps.embedder) {
@@ -200,7 +218,7 @@ async function retrieveScored(
     }
   }
   const ranked = fuse(lists);
-  if (ranked.length === 0) return { chunks: [], vectorScores };
+  if (ranked.length === 0) return { chunks: [], vectorScores, matchedDocuments: new Set() };
   const rows = queryAll(
     deps.db,
     retrievedChunkSchema,
@@ -214,7 +232,12 @@ async function retrieveScored(
   );
   const byId = new Map(rows.map((r) => [r.chunkId, r]));
   const fused = ranked.map((h) => byId.get(h.chunkId)).filter((r): r is RetrievedChunk => !!r);
-  return { chunks: selectPassages(await rerankCandidates(deps, query, fused), [], limits.total, limits.perDocument), vectorScores };
+  return {
+    chunks: selectPassages(await rerankCandidates(deps, query, fused), [], limits.total, limits.perDocument, limits.fillTo),
+    vectorScores,
+    // Every document with a matching passage, sent or not, so an answer can say how many it left out.
+    matchedDocuments: new Set(fused.map((c) => c.documentId)),
+  };
 }
 
 /**
@@ -474,17 +497,21 @@ async function answerFromDocuments(
   // standalone ones only fill free slots, so a short standalone question isn't pulled
   // toward the previous topic.
   const rewrittenFirst = modelRewrote || followUp.cue || ownTerms < 2;
-  const allItems = asksAboutAllItems(question);
+  const allItems = asksAboutAllItems(question) || (!!rewritten && asksAboutAllItems(rewritten));
   const limits = allItems ? ALL_ITEMS : undefined;
   const first = await retrieveScored(deps, userId, question, documentIds, limits);
   let chunks = first.chunks;
   const vectorScores = first.vectorScores;
+  const matchedDocuments = first.matchedDocuments;
   if (rewritten) {
     const extra = await retrieveScored(deps, userId, rewritten, documentIds, limits);
     for (const [id, score] of extra.vectorScores) if (!vectorScores.has(id)) vectorScores.set(id, score);
+    for (const id of extra.matchedDocuments) matchedDocuments.add(id);
     const total = limits?.total ?? TOP_K;
     const perDocument = limits?.perDocument ?? MAX_PER_DOCUMENT;
-    chunks = rewrittenFirst ? selectPassages(chunks, extra.chunks, total, perDocument) : selectPassages(extra.chunks, chunks, total, perDocument);
+    chunks = rewrittenFirst
+      ? selectPassages(chunks, extra.chunks, total, perDocument, limits?.fillTo)
+      : selectPassages(extra.chunks, chunks, total, perDocument, limits?.fillTo);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
@@ -585,8 +612,10 @@ async function answerFromDocuments(
   }
   // A question about every item that hit the passage cap says so plainly, so a table of
   // 40 rows is never read as all 60. (Below the cap, a missing document didn't match.)
-  if (allItems && !whole && sent.length >= ALL_ITEMS.total && coverage.inSources < coverage.inScope) {
-    content += `\n\nThis answer is based on ${coverage.inSources} of the ${coverage.inScope} documents in scope. To cover the rest, ask about one folder or fewer files at a time.`;
+  // Only when the 60-document cap left out documents that did match; documents that simply
+  // didn't match the question aren't "left out".
+  if (allItems && !whole && coverage.inSources < matchedDocuments.size) {
+    content += `\n\nThis answer is based on ${coverage.inSources} of the ${matchedDocuments.size} matching documents. To cover the rest, ask about one folder or fewer files at a time.`;
   }
   return { status: modelAnswer.status, content, sources: verified.sources, usage };
 }

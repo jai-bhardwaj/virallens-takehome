@@ -292,8 +292,15 @@ describe("isolation between users, route by route", () => {
     const bob = await signUp(app, "bob@example.com");
     const doc = (await alice.post("/api/documents").attach("file", txt("The launch code is 4471."), "secret.txt")).body.document;
     await alice.post("/api/chat").send({ question: "What is the launch code?" });
-    await new Promise((r) => setTimeout(r, 20));
-    const aliceUsage = (await alice.get("/api/usage")).body.usage;
+    // The document overview is written in the background and settles its credits when it
+    // finishes, so wait until Alice's usage stops changing (a fixed 20 ms wait was flaky under load).
+    let aliceUsage = (await alice.get("/api/usage")).body.usage;
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      const next = (await alice.get("/api/usage")).body.usage;
+      if (JSON.stringify(next) === JSON.stringify(aliceUsage) && i >= 2) break;
+      aliceUsage = next;
+    }
     const aliceFolder = (await alice.post("/api/folders").send({ name: "Secrets" })).body.folder.id as string;
     await alice.put(`/api/documents/${doc.id}/folder`).send({ folderId: aliceFolder });
     const bobDoc = (await bob.post("/api/documents").attach("file", txt("Bob's grocery list: apples."), "groceries.txt")).body.document;

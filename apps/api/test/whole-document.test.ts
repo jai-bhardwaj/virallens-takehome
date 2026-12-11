@@ -73,8 +73,10 @@ describe("whole-document mode", () => {
   });
 
   it("raises the credit hold so a whole-document prompt is always covered", () => {
-    expect(loadConfig({}).credits.reservePerQuestion).toBe(Math.ceil((16_000 + 34_000) / 1000));
-    expect(loadConfig({ WHOLE_DOCUMENT_MODE: "off" }).credits.reservePerQuestion).toBe(28);
+    // The larger of a whole-document prompt (30,000 + 4,000) and an all-documents question's
+    // 60 passages (40,000) sets the hold, plus the 16,000-token answer budget.
+    expect(loadConfig({}).credits.reservePerQuestion).toBe(Math.ceil((16_000 + 40_000) / 1000));
+    expect(loadConfig({ WHOLE_DOCUMENT_MODE: "off" }).credits.reservePerQuestion).toBe(56);
     expect(loadConfig({ WHOLE_DOCUMENT_MAX_TOKENS: "60000" }).credits.reservePerQuestion).toBe(80);
   });
 });
