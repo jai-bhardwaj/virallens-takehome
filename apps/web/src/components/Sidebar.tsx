@@ -802,7 +802,7 @@ export function Sidebar(p: SidebarProps) {
           </button>
         </div>
         <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
-          <div className={selecting ? "sellist" : undefined} style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
+          <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
             <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>Folders</div>
             <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
               {folderRow({ id: "all", name: "All documents" })}

@@ -87,7 +87,7 @@ function leaves(doc, win) {
 }
 
 // Open layers: anything a person sees on top of the page.
-const LAYER = '[role=dialog], .pop.on, .sv.open, .exp.on, .ov.on, [data-layer="open"]';
+const LAYER = '[role=dialog], .pop.on, .sv.open, .exp.on, .ov.on, .toast.on, [data-layer="open"]';
 
 function describe(el) {
   const t = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ");

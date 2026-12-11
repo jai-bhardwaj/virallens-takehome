@@ -268,6 +268,9 @@ a:hover {
 .toast {
   position: fixed;
   left: 50%;
+  /* left: 50% alone would squeeze the toast into half the window and wrap its text. */
+  width: max-content;
+  max-width: calc(100vw - 24px);
   top: calc(14px + var(--safe-top));
   z-index: 60;
   transform: translate(-50%, -16px);
@@ -400,14 +403,11 @@ a:hover {
 .hdbtn:hover {
   background: #f4f2ee;
 }
-.sellist {
-  padding-bottom: 112px !important;
-}
 .selbar {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 8px;
+  /* Sits below the list, which shrinks to make room, so the bar never covers a file row. */
+  flex: none;
+  position: relative;
+  margin: 6px 10px 8px;
   z-index: 5;
   background: #fff;
   border: 1px solid #e7e4de;
@@ -457,9 +457,6 @@ a:hover {
     margin: -4px 0;
     padding: 0 14px;
     font-size: 13px;
-  }
-  .sellist {
-    padding-bottom: 128px !important;
   }
   .selact {
     height: 44px;
