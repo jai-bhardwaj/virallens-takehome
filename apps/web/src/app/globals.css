@@ -1352,6 +1352,8 @@ h4.md-h { font-size: 14.5px; color: #4A4743; }
 @media (max-width: 767px) {
   .md-table table { font-size: 13px; }
   .md-table th, .md-table td { padding: 8px 10px; }
+}
+
 /* Phone sign-in and sign-up (approved design B): logo row, a proof card, a serif headline and a two-step
    form (email, then password), on one screen from 360 x 640 to 430 x 932. Under 768 px only this layout
    shows; at 768 px and up only the desktop one (.dauth). The proof card loops every 8 s in CSS alone, and
