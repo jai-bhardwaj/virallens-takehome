@@ -316,6 +316,10 @@ function related(chunks: RetrievedChunk[], count: number): StoredSource[] {
   }));
 }
 
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"' };
+/** Undoes escapeXml/escapeAttr in one pass, so "&amp;lt;" becomes "&lt;", not "<". */
+const unescapeXml = (s: string) => s.replace(/&(amp|lt|gt|quot);/g, (_m, e: string) => XML_ENTITIES[e]);
+
 /**
  * The core safety check. The model must back every claim with a quote copied
  * from a source. We keep only citations whose quote really appears in that
@@ -331,9 +335,14 @@ export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, Ret
   for (const c of modelAnswer.citations) {
     const label = String(c.source ?? "").trim().replace(/^\[|\]$/g, "").toUpperCase();
     const chunk = labelled.get(label);
-    const quote = String(c.quote ?? "").trim();
-    if (!chunk || normalizeForMatch(quote).length < 3) continue;
-    if (!normalizeForMatch(chunk.text).includes(normalizeForMatch(quote))) continue;
+    const raw = String(c.quote ?? "").trim();
+    if (!chunk) continue;
+    const text = normalizeForMatch(chunk.text);
+    const found = (q: string) => normalizeForMatch(q).length >= 3 && text.includes(normalizeForMatch(q));
+    // The model reads passages escaped (buildAnswerPrompt), so it may copy "&amp;" where the
+    // document says "&". Either form must still be in the passage; the stored quote is the one that was.
+    const quote = found(raw) ? raw : found(unescapeXml(raw)) ? unescapeXml(raw) : undefined;
+    if (!quote) continue;
     const list = quotesByLabel.get(label) ?? [];
     if (!list.includes(quote)) list.push(quote);
     quotesByLabel.set(label, list);

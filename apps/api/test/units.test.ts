@@ -99,4 +99,29 @@ describe("quote verification", () => {
     expect(out.content).toBe("Beta is two [1]. Alpha is one [2][1].");
     expect(out.sources.map((s) => s.quotes[0])).toEqual(["Beta is two", "alpha is ONE"]);
   });
+
+  it("accepts a quote copied from the escaped prompt text, and stores it as the document says it", () => {
+    // The model reads passages escaped inside <source> tags, so "Terms & Conditions" reaches it as
+    // "Terms &amp; Conditions". Copying exactly what it saw must still verify against the real text.
+    const labelled = new Map([["S1", chunk("All orders follow the Terms & Conditions where fees < INR 5,000.")]]);
+    const out = verifyAnswer(
+      {
+        status: "answered",
+        answer: "Orders follow the terms [S1].",
+        citations: [{ source: "S1", quote: "the Terms &amp; Conditions where fees &lt; INR 5,000" }],
+      },
+      labelled,
+    );
+    expect(out.verified).toBe(true);
+    expect(out.sources[0].quotes).toEqual(["the Terms & Conditions where fees < INR 5,000"]);
+  });
+
+  it("still rejects an escaped quote whose words aren't in the passage", () => {
+    const labelled = new Map([["S1", chunk("All orders follow the Terms & Conditions.")]]);
+    const out = verifyAnswer(
+      { status: "answered", answer: "Refunds are allowed [S1].", citations: [{ source: "S1", quote: "Refunds &amp; returns" }] },
+      labelled,
+    );
+    expect(out.verified).toBe(false);
+  });
 });
