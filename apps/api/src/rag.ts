@@ -53,6 +53,53 @@ const ALL_ITEMS_QUESTION = new RegExp(
   "i",
 );
 export const asksAboutAllItems = (question: string) => ALL_ITEMS_QUESTION.test(question);
+
+/**
+ * Questions about the documents as a whole that share no words with them: a summary or
+ * overview ("tell me short summary"), or a choice between them ("what is best for me?",
+ * "which should I take?"). Keyword search finds nothing for these and the relevance gate would
+ * call them off-topic, so they read the start of every document in scope instead.
+ */
+const BROAD_QUESTION = new RegExp(
+  [
+    "\\b(?:summary|summaries|summari[sz]e|summari[sz]ing|overview|tl;?dr|gist|recap|key\\s+points|main\\s+points|highlights)\\b",
+    "\\bwhat(?:'s|\\s+is|\\s+are)\\s+(?:in\\s+)?(?:these|those|my|the|all)\\s+(?:documents|docs|files|letters|offers)(?:\\s+about)?\\b",
+    "\\b(?:best|better|right|worst)\\s+(?:one\\s+)?(?:for|to)\\s+(?:me|us)\\b",
+    "\\bwhich\\s+(?:one\\s+|offer\\s+|of\\s+(?:these|them|my\\s+\\w+)\\s+)?(?:should|would|do\\s+you\\s+(?:suggest|recommend)|is\\s+(?:the\\s+)?(?:best|better))\\b",
+    "\\bshould\\s+i\\s+(?:take|choose|pick|accept|join|go\\s+with)\\b",
+    "\\b(?:recommend|suggest)\\s+(?:one|which|the\\s+best)\\b",
+    "\\bpros\\s+and\\s+cons\\b",
+    "\\bcompare\\s+(?:them|these|those|all|everything)\\b",
+  ].join("|"),
+  "i",
+);
+export const asksBroadly = (question: string) => BROAD_QUESTION.test(question);
+
+/**
+ * The first passage of each current document in scope (by name, at most `total`), for a broad
+ * question that search can't match. Scoped by user_id like every other read.
+ */
+export function openingPassages(db: DB, userId: string, documentIds: string[] | undefined, total: number): RetrievedChunk[] {
+  const scoped = documentIds && documentIds.length > 0;
+  const filter = scoped ? ` AND c.document_id IN (${documentIds.map(() => "?").join(",")})` : "";
+  const rows = queryAll(
+    db,
+    retrievedChunkSchema,
+    `SELECT c.id AS chunkId, c.document_id AS documentId, d.name AS documentName, c.version AS version,
+            c.page_start AS pageStart, c.page_end AS pageEnd, c.text AS text
+     FROM chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.user_id = ? AND d.user_id = ? AND c.version = d.current_version${filter}
+       AND c.ordinal = (SELECT MIN(c2.ordinal) FROM chunks c2 WHERE c2.document_id = c.document_id AND c2.user_id = ? AND c2.version = d.current_version)
+     ORDER BY d.name
+     LIMIT ?`,
+    userId,
+    userId,
+    ...(scoped ? documentIds : []),
+    userId,
+    total,
+  );
+  return rows;
+}
 const MIN_VECTOR_SCORE = 0.35;
 
 const retrievedChunkSchema = z.object({
@@ -592,7 +639,9 @@ async function answerFromDocuments(
   // that subject, even after a question about every document; a bare or connected
   // follow-up ("and their joining dates?", "add notice period") carries "all documents" over.
   const allItems = asksAboutAllItems(question) || (!!rewritten && (ownTerms < 2 || followUp.cue) && asksAboutAllItems(rewritten));
-  const limits = allItems ? ALL_ITEMS : undefined;
+  // A summary or a choice between the documents is about all of them, whatever its words.
+  const broad = asksBroadly(question);
+  const limits = allItems || broad ? ALL_ITEMS : undefined;
   const first = await retrieveScored(deps, userId, question, documentIds, limits);
   let chunks = first.chunks;
   const vectorScores = first.vectorScores;
@@ -606,6 +655,11 @@ async function answerFromDocuments(
     chunks = rewrittenFirst
       ? selectPassages(chunks, extra.chunks, total, perDocument, limits?.fillTo)
       : selectPassages(extra.chunks, chunks, total, perDocument, limits?.fillTo);
+  }
+  if (broad) {
+    // Whatever search found comes first; then the opening passage of every other document.
+    const seen = new Set(chunks.map((c) => c.documentId));
+    chunks = [...chunks, ...openingPassages(deps.db, userId, documentIds, ALL_ITEMS.total).filter((c) => !seen.has(c.documentId))].slice(0, ALL_ITEMS.total);
   }
   if (chunks.length === 0) return { status: "not_found", content: MESSAGES.notFound, sources: [] };
 
@@ -623,7 +677,10 @@ async function answerFromDocuments(
   // question before paying for a model call. A follow-up made only of words like
   // "and why?", or one that points back ("is it renewable?"), is judged by its standalone form.
   const relevance = deps.relevance ?? DEFAULT_RELEVANCE;
+  // A broad question is about the documents by definition, so it skips this check (the
+  // off-topic screen above still applies, and every quote is still checked below).
   const relevant =
+    broad ||
     isRelevant(deps.db, userId, question, sent, vectorScores, relevance) ||
     (!!rewritten &&
       (ownTerms === 0 || followUp.cue || modelRewrote) &&

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
 import { scopeInfo, scopeItems } from "@/lib/scope";
+import { matchCommands, type SlashCommand, slashQuery } from "@/lib/slash";
 import { sx } from "@/lib/sx";
 import type { Chat, DocumentInfo, Features, Folder, Message, Scope, Usage, User, ChatPage } from "@/lib/types";
 import { MoveSheet, OverviewDialog } from "./Dialogs";
@@ -12,6 +13,7 @@ import { ArrowUpRightIcon, ChatIcon, CheckIcon, ChevronIcon, ClockIcon, ComposeI
 import { type AnswerScope, MessageView, ScopeDivider, Thinking } from "./MessageView";
 import { AvatarButton, initialOf, PhoneHeader } from "./PhoneHeader";
 import { ScopeMenu } from "./ScopeMenu";
+import { SLASH_LIST_ID, SlashMenu } from "./SlashMenu";
 import { SettingsView } from "./Settings";
 import { type BatchView, type FolderSuggestionView, Sidebar, type UploadItem } from "./Sidebar";
 import { SourceViewer } from "./SourceViewer";
@@ -211,6 +213,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const threadEl = useRef<HTMLDivElement>(null);
   const threadBody = useRef<HTMLDivElement>(null);
   const composerAnchor = useRef<HTMLDivElement>(null);
+  // Slash commands: open while the question is "/" plus a word; Escape hides it until the text changes.
+  const [slashHidden, setSlashHidden] = useState<string | null>(null);
+  const [slashActive, setSlashActive] = useState(0);
+  const slashQ = slashQuery(p.question);
+  const slashList = slashQ === null ? [] : matchCommands(slashQ);
+  const slashOpen = slashQ !== null && slashHidden !== p.question;
+  const slashIndex = Math.min(slashActive, Math.max(0, slashList.length - 1));
   // Following the newest message: true while the person is at the bottom of the thread.
   const following = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -324,6 +333,21 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
     setSeenBatch(!!p.batch);
     if (p.batch) setTab("files");
   }
+  // A chat opening (after the loader or from History): its messages rise in, newest first, for a
+  // moment. Keyed by the first message, so a question answered in the same chat never replays it.
+  const head = thread[0];
+  const firstId = head ? (head.kind === "divider" ? head.id : head.message.id) : null;
+  const [seenFirst, setSeenFirst] = useState(firstId);
+  const [opening, setOpening] = useState(firstId !== null);
+  if (firstId !== seenFirst) {
+    setSeenFirst(firstId);
+    if (firstId !== null && firstId !== "pending" && seenFirst !== "pending") setOpening(true);
+  }
+  useEffect(() => {
+    if (!opening) return;
+    const t = setTimeout(() => setOpening(false), 900);
+    return () => clearTimeout(t);
+  }, [opening, firstId]);
   // Another chat on screen: its sources are not the ones the viewer showed.
   const [seenChat, setSeenChat] = useState(p.activeChatId);
   if (p.activeChatId !== seenChat) {
@@ -380,6 +404,21 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const revealing = p.freshId !== null && thread.some((t) => t.kind === "message" && t.message.id === p.freshId);
   const items = scopeItems(scope, documents, folders, scopeQ);
   const scopeSearchOn = documents.length > 8;
+  const pickSlash = (c: SlashCommand) => {
+    setSlashActive(0);
+    if (c.action.kind === "scope") {
+      p.onQuestion("");
+      setScopeMenu("composer");
+      return;
+    }
+    p.onQuestion(c.action.text);
+    requestAnimationFrame(() => {
+      const el = composerAnchor.current?.closest("form")?.querySelector("textarea");
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  };
   const pickScope = (s: Scope) => {
     setScopeMenu(null);
     setScopeQ("");
@@ -739,12 +778,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     )}
                   </div>
                 )}
-                <div ref={threadBody} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
+                <div ref={threadBody} className={opening ? "tbody topen" : "tbody"} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 24px")}>
                   {thread.map((t, i) => {
                     if (t.kind === "divider") return <ScopeDivider key={t.id} text={t.text} dot={t.dot} />;
                     const m = t.message;
                     const before = thread.slice(0, i).reverse().find((x) => x.kind === "message" && x.message.role === "user");
                     const question = before?.kind === "message" ? before.message.content : null;
+                    const latest = m.role === "assistant" && !thread.slice(i + 1).some((x) => x.kind === "message" && x.message.role === "assistant");
                     return (
                       <MessageView
                         key={m.id}
@@ -759,6 +799,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                           p.onSourceOpened();
                         }}
                         onAskAgain={question ? () => ask(question) : undefined}
+                        latest={latest}
                         onRevealed={() => p.onRevealed(m.id)}
                       />
                     );
@@ -817,9 +858,10 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     if (canSend) ask(p.question);
                   }}
                   style={sx(
-                    "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 16px 40px -24px var(--a-29-28-26-0p18)",
+                    "position: relative; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: var(--elev-2)",
                   )}
                 >
+                  <SlashMenu open={slashOpen} commands={slashList} active={slashIndex} onHover={setSlashActive} onPick={pickSlash} />
                   <label style={sx("display: block")}>
                     <span className="srOnly">Your question</span>
                     <textarea
@@ -828,14 +870,41 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       className="ask"
                       value={p.question}
                       maxLength={maxChars}
-                      onChange={(e) => p.onQuestion(e.target.value)}
+                      onChange={(e) => {
+                        p.onQuestion(e.target.value);
+                        setSlashActive(0);
+                      }}
+                      role={slashOpen ? "combobox" : undefined}
+                      aria-expanded={slashOpen ? true : undefined}
+                      aria-controls={slashOpen ? SLASH_LIST_ID : undefined}
+                      aria-activedescendant={slashOpen && slashList[slashIndex] ? `slash-${slashList[slashIndex].name}` : undefined}
                       onKeyDown={(e) => {
+                        if (slashOpen) {
+                          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                            e.preventDefault();
+                            const n = slashList.length;
+                            if (n) setSlashActive((slashIndex + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+                            return;
+                          }
+                          if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+                            if (slashList[slashIndex]) {
+                              e.preventDefault();
+                              pickSlash(slashList[slashIndex]);
+                              return;
+                            }
+                          }
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            setSlashHidden(p.question);
+                            return;
+                          }
+                        }
                         if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
                           if (canSend) ask(p.question);
                         }
                       }}
-                      placeholder={hasDocs ? "Ask about your documents" : "Upload a document first, then ask"}
+                      placeholder={hasDocs ? "Ask about your documents, or type /" : "Upload a document first, then ask"}
                       style={sx(
                         "display: block; width: 100%; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 0; color: var(--c-1d1c1a); min-height: 34px; max-height: 180px; field-sizing: content",
                       )}

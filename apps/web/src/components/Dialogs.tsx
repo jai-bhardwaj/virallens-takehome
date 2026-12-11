@@ -45,7 +45,7 @@ export function MoveSheet({
       labelledBy="mv-title"
       onClose={close}
       panelStyle={sx(
-        "width: min(92vw, 360px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
+        "width: min(92vw, 360px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 18px; box-shadow: var(--elev-3)",
       )}
     >
       <span className="grab" aria-hidden data-sheet-handle="" />
@@ -115,7 +115,7 @@ export function OverviewDialog({ doc, open, onClose }: { doc: DocumentInfo | nul
       labelledBy="ovw-title"
       onClose={onClose}
       panelStyle={sx(
-        "width: min(92vw, 440px); max-height: 80dvh; overflow-y: auto; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
+        "width: min(92vw, 440px); max-height: 80dvh; overflow-y: auto; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: var(--elev-3)",
       )}
     >
       <span className="grab" aria-hidden data-sheet-handle="" />

@@ -48,7 +48,7 @@ export function AuthDemo({ at }: { at?: number }) {
     <div
       aria-hidden
       style={sx(
-        "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; min-height: 330px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 18px 40px -20px var(--a-29-28-26-0p16)",
+        "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; min-height: 330px; box-shadow: var(--elev-2)",
       )}
     >
       <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64)")}>
@@ -72,7 +72,7 @@ export function AuthDemo({ at }: { at?: number }) {
         <p style={sx("margin: 18px 0 0; font-size: 14px; line-height: 1.65")}>
           {d.text}
           {d.caret && <span className="caret" />}
-          {d.pill && <span className={d.pillOn ? "pill on" : "pill"}>1</span>}
+          {d.pill && <span className={d.pillOn ? "cite on" : "cite"}>1</span>}
         </p>
       )}
       <div className={d.open ? "exp on" : "exp"}>

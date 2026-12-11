@@ -224,7 +224,7 @@ export function ConfirmDialog({
       labelledBy={top ? "dlg-top-title" : "dlg-title"}
       onClose={onCancel}
       panelStyle={sx(
-        "width: min(92vw, 400px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
+        "width: min(92vw, 400px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: var(--elev-3)",
       )}
     >
       <h2 id={top ? "dlg-top-title" : "dlg-title"} style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
@@ -400,7 +400,7 @@ export function PopMenu({
           aria-label={title}
           onKeyDown={onKey}
           style={sx(
-            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08)",
+            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 5px; box-shadow: var(--elev-2)",
           )}
         >
           <div data-sheet-handle="">

@@ -83,12 +83,19 @@ export function SmallPlusIcon() {
   );
 }
 
-export type MenuIconName = "chat" | "move" | "up" | "history" | "info" | "del" | "edit" | "out" | "folder" | "newfolder" | "settings";
+export type MenuIconName = "chat" | "move" | "up" | "history" | "info" | "del" | "edit" | "out" | "folder" | "newfolder" | "settings" | "copy";
 
 /** Icons of the file menu (chat, move, up, history, info, del) plus two for the folder and account menus. */
 export function MenuIcon({ name }: { name: MenuIconName }) {
   const common = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8 } as const;
   switch (name) {
+    case "copy":
+      return (
+        <svg {...common} strokeLinejoin="round">
+          <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+          <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+        </svg>
+      );
     case "chat":
       return (
         <svg {...common} strokeLinejoin="round">
@@ -309,3 +316,24 @@ export function UpDownIcon() {
     </svg>
   );
 }
+
+/** Two overlapping sheets: copy. */
+export function CopyIcon() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+      <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+    </svg>
+  );
+}
+
+/** A circular arrow: ask the same question again. */
+export function RetryIcon() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+      <path d="M19.5 4.5v4.2h-4.2" />
+    </svg>
+  );
+}
+

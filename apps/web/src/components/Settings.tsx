@@ -90,7 +90,7 @@ export function SettingsView({
       labelledBy="set-title"
       onClose={onClose}
       panelStyle={sx(
-        "width: min(92vw, 480px); max-height: min(86dvh, 760px); display: flex; flex-direction: column; overflow: hidden; background: var(--c-faf9f6); border: 1px solid var(--c-e7e4de); border-radius: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
+        "width: min(92vw, 480px); max-height: min(86dvh, 760px); display: flex; flex-direction: column; overflow: hidden; background: var(--c-faf9f6); border: 1px solid var(--c-e7e4de); border-radius: 18px; box-shadow: var(--elev-3)",
       )}
     >
       <div className={`sethead${lined ? " lined" : ""}`}>

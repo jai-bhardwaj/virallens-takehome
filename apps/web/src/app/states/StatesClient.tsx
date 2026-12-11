@@ -528,6 +528,12 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
       steps: [true, true, true],
     },
   },
+  "slash-menu": { title: "Slash commands: / opens the command menu over the ask box", fixture: { docs: three, question: "/", steps: [true, false, false] } },
+  "slash-filter": { title: "Slash commands: /co filters to Compare", fixture: { docs: three, question: "/co", steps: [true, false, false] } },
+  "slash-picked": {
+    title: "Slash commands: Compare picked, the question written in the ask box",
+    fixture: { docs: three, question: "Compare these documents: where do they agree, and where do they differ?", steps: [true, false, false] },
+  },
   "composer-typed": { title: "Composer with a question (send active)", fixture: { docs: three, question: "What uptime is promised?", steps: [true, false, false] } },
   "notice-daily-cap": { title: "Daily question cap reached", fixture: { docs: three, usage: F.usage({ questions: 50 }), thread: [F.q1, F.a1], steps: [true, true, true] } },
   "notice-credits": { title: "Out of AI credits", fixture: { docs: three, usage: F.usage({ creditsLeft: 10 }), thread: [F.q1, F.a1], steps: [true, true, true] } },
@@ -615,9 +621,28 @@ export function build(fx: Fixture): AppViewProps {
 }
 
 
+/**
+ * ?slow=N plays every animation and transition N times slower (2 to 20), so screenshots taken one
+ * after another catch the frames in between. For checking motion only; the app never uses it.
+ */
+function SlowMotion({ factor }: { factor: number }) {
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      for (const a of document.getAnimations()) if (a.playbackRate === 1) a.playbackRate = 1 / factor;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [factor]);
+  return null;
+}
+
 export function StatesClient() {
   const params = useSearchParams();
   const name = params.get("s");
+  const slowRaw = Number(params.get("slow"));
+  const slow = Number.isFinite(slowRaw) && slowRaw >= 2 && slowRaw <= 20 ? slowRaw : null;
   // Inside a phone frame the "All states" link is left out.
   const framed = params.get("frame") === "1";
   const state = name ? STATES[name] : undefined;
@@ -643,6 +668,7 @@ export function StatesClient() {
   // Keyed by name so switching states starts each one fresh.
   return (
     <div key={name}>
+      {slow && <SlowMotion factor={slow} />}
       {state.render ? state.render() : <AppView {...build(state.fixture ?? {})} />}
       {!framed && (
         <Link

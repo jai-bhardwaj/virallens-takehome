@@ -1,6 +1,9 @@
 "use client";
 
-import { Fragment, type ReactNode, useState } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { pagesLabel, partUnit } from "@/lib/api";
+import type { Source } from "@/lib/types";
 import { MONO, sx } from "@/lib/sx";
 
 /**
@@ -129,25 +132,77 @@ export function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
+/** The answer's sources, for the preview a citation shows on hover. Set by AnswerText. */
+const CiteContext = createContext<{ sources: Source[]; show: (ns: number[], el: HTMLElement) => void; hide: () => void }>({
+  sources: [],
+  show: () => {},
+  hide: () => {},
+});
+
+/**
+ * One citation, set the way NotebookLM sets them: a small quiet number raised a little off the
+ * line, in a neutral fill. Citations side by side ("[1][19]") are one badge ("1, 19"; "1 +2" for
+ * more), and a source already cited earlier in the same sentence isn't repeated. Hover or focus
+ * shows the file and the quoted words; a click opens the source at the passage.
+ */
+function CiteBadge({ ns, open, onCite }: { ns: number[]; open: number; onCite: (n: number) => void }) {
+  const { show, hide } = useContext(CiteContext);
+  const label = ns.length <= 2 ? ns.join(", ") : `${ns[0]} +${ns.length - 1}`;
+  const on = ns.includes(open);
+  return (
+    <button
+      type="button"
+      className={on ? "cite hit on" : "cite hit"}
+      onClick={() => onCite(on ? open : ns[0])}
+      onMouseEnter={(e) => show(ns, e.currentTarget)}
+      onMouseLeave={hide}
+      onFocus={(e) => show(ns, e.currentTarget)}
+      onBlur={hide}
+      aria-label={ns.length === 1 ? `Show source ${ns[0]}` : `Show sources ${ns.join(", ")}`}
+      aria-pressed={on}
+    >
+      {label}
+    </button>
+  );
+}
+
+const CITE_RUN = /^(?:\[\d+\]\s*)+$/;
+
 function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n: number) => void }) {
-  const parts = text.split(/(\[\d+\]|\*\*[^*]+\*\*|`[^`]+`|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*])|(?<!\w)_[^_\s][^_]*?_(?!\w))/g);
-  // A source pill never starts a line alone or leaves its full stop on the next line:
+  const raw = text.split(/((?:\[\d+\]\s*)*\[\d+\]|\*\*[^*]+\*\*|`[^`]+`|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*])|(?<!\w)_[^_\s][^_]*?_(?!\w))/g);
+  // A run of citations becomes one group; a source already cited earlier in the sentence is dropped.
+  const parts: string[] = [];
+  const groups: (number[] | null)[] = [];
+  let seen = new Set<number>();
+  for (const part of raw) {
+    if (part && CITE_RUN.test(part.trim()) && /\[\d+\]/.test(part)) {
+      const ns = [...new Set([...part.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))].filter((n) => !seen.has(n));
+      for (const n of ns) seen.add(n);
+      parts.push(ns.length ? part : "");
+      groups.push(ns.length ? ns : null);
+      continue;
+    }
+    if (part && /[.!?](?:\s|$)/.test(part)) seen = new Set();
+    parts.push(part);
+    groups.push(null);
+  }
+  // A citation never starts a line alone or leaves its full stop on the next line:
   // the word before it and the punctuation after it wrap together with it.
-  const isCite = (p: string | undefined) => !!p && /^\[\d+\]$/.test(p);
+  const isCite = (i: number) => !!groups[i];
   const lead: string[] = parts.map(() => "");
   const tail: string[] = parts.map(() => "");
   for (let i = 0; i < parts.length; i++) {
-    if (!isCite(parts[i])) continue;
+    if (!isCite(i)) continue;
     const before = parts[i - 1];
-    if (before && !isCite(before) && !/^[*`_]/.test(before)) {
-      const m = /(\S+\s*)$/.exec(before);
+    if (before && !isCite(i - 1) && !/^[*`_]/.test(before)) {
+      const m = /(\S+)\s*$/.exec(before);
       if (m) {
         lead[i] = m[1];
-        parts[i - 1] = before.slice(0, before.length - m[1].length);
+        parts[i - 1] = before.slice(0, m.index);
       }
     }
     const after = parts[i + 1];
-    if (after && !isCite(after) && !/^[*`_]/.test(after)) {
+    if (after && !isCite(i + 1) && !/^[*`_]/.test(after)) {
       const m = /^[.,;:!?)\]]+/.exec(after);
       if (m) {
         tail[i] = m[0];
@@ -158,25 +213,19 @@ function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n
   return (
     <>
       {parts.map((part, i) => {
-        if (!part) return null;
-        const cite = /^\[(\d+)\]$/.exec(part);
-        if (cite) {
-          const n = Number(cite[1]);
-          const pill = (
-            <button type="button" className={open === n ? "pill hit on" : "pill hit"} onClick={() => onCite(n)} aria-label={`Show source ${n}`} aria-pressed={open === n}>
-              {n}
-            </button>
-          );
-          if (!lead[i] && !tail[i]) return <Fragment key={i}>{pill}</Fragment>;
+        const ns = groups[i];
+        if (ns) {
+          const badge = <CiteBadge ns={ns} open={open} onCite={onCite} />;
           return (
             <span key={i} style={sx("white-space: nowrap")}>
               {lead[i]}
-              {pill}
+              {badge}
               {tail[i]}
             </span>
           );
         }
-        // Bold and italic text is rendered through Inline again, so a citation inside it stays a source pill.
+        if (!part) return null;
+        // Bold and italic text is rendered through Inline again, so a citation inside it stays a badge.
         if (part.length > 4 && part.startsWith("**") && part.endsWith("**"))
           return (
             <strong key={i} style={sx("font-weight: 600")}>
@@ -192,6 +241,35 @@ function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n
         return <Fragment key={i}>{part}</Fragment>;
       })}
     </>
+  );
+}
+
+/** The hover preview: each cited file, its page, and the first quoted words, under the badge. */
+function CitePreview({ at, sources }: { at: { ns: number[]; rect: DOMRect } | null; sources: Source[] }) {
+  if (!at || typeof document === "undefined") return null;
+  const items = at.ns.map((n) => sources.find((s) => s.n === n)).filter((s): s is Source => !!s);
+  if (!items.length) return null;
+  const width = 320;
+  const left = Math.max(8, Math.min(window.innerWidth - width - 8, at.rect.left - 12));
+  const below = at.rect.bottom + 8 + 160 < window.innerHeight;
+  const style: React.CSSProperties = below ? { left, top: at.rect.bottom + 8, width } : { left, bottom: window.innerHeight - at.rect.top + 8, width };
+  return createPortal(
+    <div className="citepop" role="tooltip" style={style}>
+      {items.map((s) => {
+        const q = s.quotes[0] ?? "";
+        return (
+          <div key={s.n} className="citepop-item">
+            <div className="citepop-head">
+              <span className="citepop-n">{s.n}</span>
+              <span className="ell">{s.documentName}</span>
+              {partUnit(s.documentName) ? <span className="citepop-page">· {pagesLabel(s, partUnit(s.documentName)!)}</span> : null}
+            </div>
+            {q && <p className="citepop-q">“{q.length > 160 ? `${q.slice(0, 157)}…` : q}”</p>}
+          </div>
+        );
+      })}
+    </div>,
+    document.body,
   );
 }
 
@@ -251,6 +329,8 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
         const vals = b.rows.map((r) => r[c] ?? "").filter((v) => v && !/^not stated$/i.test(v));
         return vals.length > 0 && vals.every((v) => NUMERIC.test(v));
       });
+      // A non-breaking hyphen (U+2011) keeps codes like "SDE-1" whole, so a cell wraps only between words.
+      const keepHyphens = (t: string) => t.replace(/(\w)-(?=\w)/g, "$1\u2011");
       const align = (c: number): Align => b.align[c] && b.align[c] !== "left" ? b.align[c] : numeric[c] ? "right" : "left";
       return (
         <div className="md-table" role="region" aria-label="Table" tabIndex={0}>
@@ -270,8 +350,8 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
               {b.rows.map((r, ri) => (
                 <tr key={ri}>
                   {Array.from({ length: cols }, (_, c) => (
-                    <td key={c} style={{ textAlign: align(c) }} className={numeric[c] ? "num" : (r[c] ?? "").length <= 28 ? "nw" : undefined}>
-                      <Inline text={r[c] ?? ""} open={open} onCite={onCite} />
+                    <td key={c} style={{ textAlign: align(c) }} className={numeric[c] ? "num" : (r[c] ?? "").length <= 16 ? "nw" : undefined}>
+                      <Inline text={numeric[c] ? r[c] ?? "" : keepHyphens(r[c] ?? "")} open={open} onCite={onCite} />
                     </td>
                   ))}
                 </tr>
@@ -299,17 +379,58 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
 }
 
 /** The answer's text, as the prototype sets it (15 px, 1.7), in Markdown. */
-export function AnswerText({ text, open = 0, onCite, caret = false }: { text: string; open?: number; onCite: (n: number) => void; caret?: boolean }) {
+export function AnswerText({
+  text,
+  open = 0,
+  onCite,
+  caret = false,
+  sources = [],
+}: {
+  text: string;
+  open?: number;
+  onCite: (n: number) => void;
+  caret?: boolean;
+  /** The answer's cited sources, for the preview on hover. */
+  sources?: Source[];
+}) {
   const blocks = parseBlocks(text);
   const last = blocks.length - 1;
   const caretEl = caret ? <span aria-hidden className="caret" /> : null;
   const lastTakesCaret = last >= 0 && (blocks[last].kind === "p" || blocks[last].kind === "list" || blocks[last].kind === "h");
+  const [at, setAt] = useState<{ ns: number[]; rect: DOMRect } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cite = useMemo(
+    () => ({
+      sources,
+      show: (ns: number[], el: HTMLElement) => {
+        clearTimeout(timer.current);
+        const rect = el.getBoundingClientRect();
+        timer.current = setTimeout(() => setAt({ ns, rect }), 120);
+      },
+      hide: () => {
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setAt(null), 80);
+      },
+    }),
+    [sources],
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // A scroll moves the badge away from its preview, so the preview closes.
+  useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    window.addEventListener("scroll", close, true);
+    return () => window.removeEventListener("scroll", close, true);
+  }, [at]);
   return (
-    <div className="md">
-      {blocks.map((b, i) => (
-        <BlockView key={i} b={b} open={open} onCite={onCite} caret={i === last && lastTakesCaret ? caretEl : null} />
-      ))}
-      {!lastTakesCaret && caretEl}
-    </div>
+    <CiteContext.Provider value={cite}>
+      <div className="md">
+        {blocks.map((b, i) => (
+          <BlockView key={i} b={b} open={open} onCite={onCite} caret={i === last && lastTakesCaret ? caretEl : null} />
+        ))}
+        {!lastTakesCaret && caretEl}
+      </div>
+      <CitePreview at={at} sources={sources} />
+    </CiteContext.Provider>
   );
 }

@@ -33,6 +33,7 @@
   --dur-msg: 250ms;
   --dur-panel: 360ms;
   --dur-settle: 450ms;
+  --dur-side: 280ms;
   --dur-screen: 400ms;
   --move: 1;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -115,6 +116,19 @@
   --c-fbf3e2: #FBF3E2;
   --c-fbfaf8: #FBFAF8;
   --c-ffffff: #FFFFFF;
+  /* Chat bubbles keep the app's own colours: the person's message in the warm grey it always had,
+     an answer on the panel itself with no fill. The chip above an answer uses the same grey. */
+  --bub-user: var(--c-efece6);
+  --bub-ai: transparent;
+  --bub-chip: var(--c-efece6);
+  /* Elevation: layered, low-opacity shadows in the page's own warm ink. 1 for small things that
+     float a little (the answer's action pill, the composer, the main panel), 2 for menus,
+     popovers, tooltips and toasts, 3 for dialogs and the source viewer, up for sheets that rise
+     from the bottom of a phone. Flat surfaces stay flat. */
+  --elev-1: 0 0 0 0.5px rgba(29, 28, 26, 0.03), 0 1px 2px rgba(29, 28, 26, 0.06), 0 3px 8px -3px rgba(29, 28, 26, 0.08);
+  --elev-2: 0 1px 2px rgba(29, 28, 26, 0.05), 0 4px 12px -4px rgba(29, 28, 26, 0.08), 0 16px 36px -12px rgba(29, 28, 26, 0.18);
+  --elev-3: 0 2px 4px rgba(29, 28, 26, 0.05), 0 12px 28px -10px rgba(29, 28, 26, 0.14), 0 32px 72px -24px rgba(29, 28, 26, 0.3);
+  --elev-up: 0 -1px 2px rgba(29, 28, 26, 0.04), 0 -10px 28px -14px rgba(29, 28, 26, 0.16), 0 -28px 64px -28px rgba(29, 28, 26, 0.26);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -186,6 +200,11 @@
   --c-fbf3e2: #2C2515;
   --c-fbfaf8: #201F1D;
   --c-ffffff: #262523;
+  /* On dark, shadows need more weight to read, plus a faint top light so raised things lift. */
+  --elev-1: inset 0 0.5px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.32), 0 3px 8px -3px rgba(0, 0, 0, 0.3);
+  --elev-2: inset 0 0.5px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px -6px rgba(0, 0, 0, 0.42), 0 18px 40px -14px rgba(0, 0, 0, 0.55);
+  --elev-3: inset 0 0.5px 0 rgba(255, 255, 255, 0.05), 0 2px 6px rgba(0, 0, 0, 0.32), 0 16px 36px -12px rgba(0, 0, 0, 0.5), 0 40px 80px -24px rgba(0, 0, 0, 0.62);
+  --elev-up: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -12px 32px -14px rgba(0, 0, 0, 0.5), 0 -30px 70px -28px rgba(0, 0, 0, 0.6);
 }
 :root[data-theme="dark"] [fill="#17695a" i] { fill: #277A65; }
 :root[data-theme="dark"] [stroke="#17695a" i] { stroke: #277A65; }
@@ -388,45 +407,97 @@ textarea,
   color: transparent;
   animation: shimmer 1.6s linear infinite;
 }
-.pill {
+/* A citation in an answer, set the way NotebookLM sets them: a small quiet number, raised a
+   little off the line, in a neutral fill with no border. Hover darkens it a step; the one whose
+   source is open stays that step darker. */
+.cite {
   position: relative;
+  top: -0.32em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  margin: 0 2px;
-  border-radius: 6px;
-  border: 1px solid var(--c-e7e4de);
-  background: var(--c-f4f2ee);
-  font: 500 10.5px var(--font-mono);
-  color: var(--c-4a4743);
-  vertical-align: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  margin: 0 1px 0 2px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-efece6);
+  color: var(--c-6e6a64);
+  font: 600 10px/1 var(--font-sans, inherit);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  vertical-align: baseline;
+  white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-settle) var(--spring);
-}
-.pill.on {
-  background: var(--c-17695a);
-  border-color: var(--c-17695a);
-  color: var(--on);
-  transform: translateY(calc(-1px * var(--move)));
+    color var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  .pill:hover {
-    background: var(--c-17695a);
-    border-color: var(--c-17695a);
-    color: var(--on);
-    transform: translateY(calc(-1px * var(--move)));
+  .cite:hover {
+    background: var(--c-d9d5cd);
+    color: var(--c-1d1c1a);
   }
 }
-.pill:active {
-  transform: scale(calc(1 - 0.06 * var(--move)));
-  transition-duration: var(--dur-press);
-  transition-timing-function: var(--ease-out);
+.cite.on {
+  background: var(--c-d9d5cd);
+  color: var(--c-1d1c1a);
+}
+.cite:focus-visible {
+  outline: 2px solid var(--c-17695a);
+  outline-offset: 1px;
+}
+/* The preview a citation shows on hover or focus: the file, its page and the quoted words. */
+.citepop {
+  position: fixed;
+  z-index: 90;
+  padding: 6px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 12px;
+  background: var(--c-ffffff);
+  box-shadow: var(--elev-2);
+  pointer-events: none;
+  animation: fade var(--dur-pop) var(--ease-out) both;
+}
+.citepop-item {
+  padding: 6px 8px;
+}
+.citepop-item + .citepop-item {
+  border-top: 1px solid var(--c-efece6);
+}
+.citepop-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--c-1d1c1a);
+}
+.citepop-n {
+  flex: none;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--c-efece6);
+  color: var(--c-6e6a64);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.citepop-page {
+  flex: none;
+  font-weight: 400;
+  color: var(--c-6e6a64);
+}
+.citepop-q {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--c-4a4743);
 }
 .exp {
   display: grid;
@@ -447,7 +518,8 @@ textarea,
   width: 272px;
   flex: none;
   background: var(--side);
-  transition: width var(--dur-settle) var(--spring);
+  /* No spring here: the panel and the chat beside it ease to a stop together, with no overshoot. */
+  transition: width var(--dur-side) var(--ease-ios);
   overflow: hidden;
 }
 .side.shut {
@@ -468,11 +540,9 @@ textarea,
   background: var(--c-faf9f6);
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 10px 28px -18px var(--a-29-28-26-0p14);
+  box-shadow: var(--elev-1);
   overflow: hidden;
-  transition: margin-left var(--dur-settle) var(--spring);
+  transition: margin-left var(--dur-side) var(--ease-ios);
 }
 .side.shut + .panel {
   margin-left: 10px;
@@ -628,9 +698,7 @@ textarea,
   font-size: 12px;
   line-height: 1.5;
   color: var(--c-4a4743);
-  box-shadow:
-    0 12px 32px -12px var(--a-29-28-26-0p28),
-    0 2px 6px -2px var(--a-29-28-26-0p08);
+  box-shadow: var(--elev-2);
   animation: fade var(--dur-pop) var(--ease-out) both;
   pointer-events: none;
 }
@@ -720,9 +788,7 @@ textarea,
   border: 1px solid var(--c-e7e4de);
   border-radius: 14px;
   padding: 10px;
-  box-shadow:
-    0 14px 34px -16px var(--a-29-28-26-0p35),
-    0 2px 6px -2px var(--a-29-28-26-0p08);
+  box-shadow: var(--elev-2);
 }
 .selact {
   height: 36px;
@@ -1377,9 +1443,7 @@ textarea,
   background: var(--c-faf9f6);
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 10px 28px -18px var(--a-29-28-26-0p14);
+  box-shadow: var(--elev-1);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1439,9 +1503,7 @@ textarea,
   .svpanel {
     width: auto;
     margin: 10px;
-    box-shadow:
-      0 1px 2px var(--a-29-28-26-0p05),
-      0 24px 60px -24px var(--a-29-28-26-0p32);
+    box-shadow: var(--elev-3);
   }
   /* Kept in the page so it can fade out with the viewer, not vanish before it. */
   .svscrim {
@@ -1646,7 +1708,7 @@ textarea,
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -12px 40px -16px var(--a-29-28-26-0p3);
+    box-shadow: var(--elev-up);
   }
   .svbody {
     flex: 1 1 auto;
@@ -1719,7 +1781,7 @@ textarea,
     border-radius: 22px 22px 0 0 !important;
     padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
     box-shadow:
-      0 -12px 40px -16px var(--a-29-28-26-0p3),
+      var(--elev-up),
       0 120px 0 0 var(--c-ffffff) !important;
   }
 
@@ -2141,9 +2203,7 @@ textarea,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p14),
-    0 12px 28px -10px var(--a-29-28-26-0p35);
+  box-shadow: var(--elev-2);
   animation: fabin var(--dur-settle) var(--spring) backwards;
 }
 .fab svg {
@@ -2586,9 +2646,7 @@ textarea,
   color: var(--c-1d1c1a);
   font-size: 12.5px;
   font-weight: 500;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p05),
-    0 8px 20px -10px var(--a-29-28-26-0p25);
+  box-shadow: var(--elev-2);
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, calc(8px * var(--move))) scale(calc(1 - 0.06 * var(--move)));
@@ -2768,6 +2826,12 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .md-ol li::marker { font-variant-numeric: tabular-nums; }
 .md em { font-style: italic; }
 .md-code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.88em; background: var(--c-f4f2ee); border: 1px solid var(--c-e7e4de); border-radius: 5px; padding: 0 5px; }
+.srcname {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .md-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--c-e7e4de); border-radius: 12px; background: var(--c-ffffff); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .md-table:focus-visible { outline: 2px solid var(--c-17695a); outline-offset: 2px; }
 .md-table table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
@@ -2778,7 +2842,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .md-table td.num { white-space: nowrap; }
 /* A short cell ("Software Engineer (SDE-1)") stays on one line; the table scrolls sideways on a phone instead. */
 .md-table td.nw { white-space: nowrap; }
-.md-table td .pill, .md-table th .pill { margin-left: 2px; }
+.md-table td .cite, .md-table th .cite { margin-left: 2px; }
 .md-pre { position: relative; background: var(--c-f4f2ee); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 12px 14px; }
 .md-copy { position: absolute; top: 6px; right: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--c-e7e4de); border-radius: 7px; background: var(--c-ffffff); font-size: 12px; color: var(--c-4a4743); }
 @media (max-width: 767px) {
@@ -2827,9 +2891,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   border: 1px solid var(--c-e7e4de);
   border-radius: 16px;
   padding: 12px 14px;
-  box-shadow:
-    0 1px 2px var(--a-29-28-26-0p04),
-    0 14px 30px -20px var(--a-29-28-26-0p22);
+  box-shadow: var(--elev-2);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3242,4 +3304,326 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
       opacity var(--dur-exit) var(--ease-out),
       visibility 0s linear var(--dur-exit) !important;
   }
+}
+
+/* The slash command menu: a popover above the ask box (phones too, since the keyboard is up). It
+   scales and fades from the ask box's corner like the other menus, and its rows come in top to
+   bottom with a short stagger. */
+.slash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 25;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--c-ffffff);
+  border: 1px solid var(--c-e7e4de);
+  box-shadow: var(--elev-2);
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(6px * var(--move))) scale(calc(1 - 0.02 * var(--move)));
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-pop-out) var(--ease-out),
+    visibility 0s linear var(--dur-pop-out);
+}
+.slash.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-pop) var(--ease-ios),
+    visibility 0s;
+}
+.slashrow {
+  min-height: 44px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.slashrow.on {
+  background: var(--c-f1eee8);
+}
+.slash.on .slashrow {
+  animation: rise var(--dur-pop) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* The Files panel's entrance: its parts come in top to bottom, each sliding down into place, 40 ms
+   apart, while the panel itself springs open. Desktop: when the app opens after the loader and every
+   time the panel is opened with its toggle; closing fades the parts out fast, ahead of the width.
+   Phones: each time the Files tab opens. The animation only applies while the panel is open, so
+   each open plays it again. Rows past the ninth come in together, so a long list never drags.
+   Reduced motion: --move is 0, so it only fades. */
+@keyframes stgin {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-12px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stgl > :nth-child(1) { --n: 0; }
+.stgl > :nth-child(2) { --n: 1; }
+.stgl > :nth-child(3) { --n: 2; }
+.stgl > :nth-child(4) { --n: 3; }
+.stgl > :nth-child(5) { --n: 4; }
+.stgl > :nth-child(6) { --n: 5; }
+.stgl > :nth-child(7) { --n: 6; }
+.stgl > :nth-child(8) { --n: 7; }
+.stgl > :nth-child(9) { --n: 8; }
+.stgl > :nth-child(n + 10) { --n: 9; }
+@media (min-width: 768px) {
+  .side:not(.shut) .stg {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(90ms + var(--i, 0) * 40ms);
+  }
+  .side:not(.shut) .stgl > * {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(90ms + (var(--b, 0) + var(--n, 0)) * 40ms);
+  }
+  .side.shut .stg,
+  .side.shut .stgl > * {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--move)));
+    transition:
+      opacity var(--dur-pop-out) var(--ease-out),
+      transform var(--dur-pop-out) var(--ease-out);
+  }
+}
+@media (max-width: 767px) {
+  .t-files .side .stg {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(60ms + var(--i, 0) * 40ms);
+  }
+  .t-files .side .stgl > * {
+    animation: stgin calc(var(--dur-msg) * 1.3) var(--ease-out) both;
+    animation-delay: calc(60ms + (var(--b, 0) + var(--n, 0)) * 40ms);
+  }
+}
+
+/* The chat: when a chat opens (after the loader, or from History) its messages rise in from the
+   newest up, 45 ms apart. The class is on only while the chat opens, so asking never replays it. */
+@keyframes tin {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tbody > :nth-last-child(1) { --t: 0; }
+.tbody > :nth-last-child(2) { --t: 1; }
+.tbody > :nth-last-child(3) { --t: 2; }
+.tbody > :nth-last-child(4) { --t: 3; }
+.tbody > :nth-last-child(5) { --t: 4; }
+.tbody > :nth-last-child(n + 6) { --t: 5; }
+.tbody.topen > * {
+  animation: tin var(--dur-msg) var(--ease-out) backwards;
+  animation-delay: calc(var(--t, 0) * 45ms);
+}
+/* History: each time it opens, its chats come in top to bottom across the day groups, 25 ms
+   apart (--i is the chat's place in the list, capped at 8). */
+.pop.hist.on .crow {
+  animation: stgin var(--dur-msg) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* Chat bubbles, sized from the reference Sujal sent (Claude Duet's own chat at 2x): text and
+   answers at one size, 1.5 line height, 11 px by 16 px padding, 26 px corners (a one-line
+   message becomes a pill), 24 px between messages. Only the sizes come from it; the colours are
+   the app's own. An answer sits under a small chip that says what it was asked about, with Copy,
+   Ask again and its day beside it on hover. */
+.ubub {
+  margin: 0;
+  max-width: 82%;
+  background: var(--bub-user);
+  border-radius: 26px;
+  padding: 11px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.amsg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.arow {
+  position: relative;
+  max-width: 87%;
+  min-width: 0;
+}
+/* An answer with a table uses the whole column, so the table keeps its columns in view. */
+.arow:has(.md-table) {
+  max-width: 100%;
+}
+.abub {
+  background: var(--bub-ai);
+  border-radius: 26px;
+  padding: 11px 16px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.abub .md {
+  font-size: 15px;
+  line-height: 1.5;
+  gap: 10px;
+}
+.abub .md-list {
+  padding-left: 19px;
+}
+.abub .md-list li {
+  margin: 2px 0;
+}
+.abub .chip {
+  background: var(--c-faf9f6);
+}
+/* The chip above an answer, with a short curved line down to the bubble. */
+.ctxchip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  margin: 0 0 4px 22px;
+  padding: 0 11px 0 10px;
+  border-radius: 9px;
+  background: var(--bub-chip);
+  font-size: 13px;
+  color: var(--c-1d1c1a);
+  max-width: calc(100% - 22px);
+  white-space: nowrap;
+}
+.ctxchip::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 14px;
+  width: 9px;
+  height: 16px;
+  border-left: 1.5px solid var(--c-d9d5cd);
+  border-top: 1.5px solid var(--c-d9d5cd);
+  border-top-left-radius: 9px;
+}
+/* Only the text clips, so the curved line outside the chip stays drawn. */
+.ctxchip > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctxchip > span {
+  flex: none;
+}
+.ctxchip > span:nth-child(2) {
+  flex: 0 1 auto;
+}
+/* Copy, Ask again and More, as Claude Duet sets them: a small pill right under the answer, lined up
+   with its text, and the time muted beside it. The newest answer always shows the row; older
+   ones show it on hover, on keyboard focus, or while its menu is open. */
+.msgact {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 4px 0 0 16px;
+  min-height: 32px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.amsg.latest .msgact,
+.amsg:hover .msgact,
+.msgact.open,
+.msgact:focus-within {
+  opacity: 1;
+}
+/* The pill: a hairline border and the smallest shadow, so it sits just above the page. */
+.msgpill {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 1px;
+  border: 1px solid var(--c-e7e4de);
+  border-radius: 10px;
+  background: var(--c-ffffff);
+  box-shadow: var(--elev-1);
+}
+.mact {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-8a857d);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .mact:hover {
+    background: var(--c-efece6);
+    color: var(--c-1d1c1a);
+  }
+}
+.mact:focus-visible {
+  outline: 2px solid var(--c-17695a);
+  outline-offset: 1px;
+}
+.msgtime {
+  margin-left: 10px;
+  font-size: 12px;
+  color: var(--c-8a857d);
+  white-space: nowrap;
+}
+/* Touch screens have no hover: only the newest answer keeps its row. */
+@media (hover: none) {
+  .amsg:not(.latest) .msgact {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .arow {
+    max-width: 94%;
+  }
+  .ubub {
+    max-width: 86%;
+  }
+}
+
+/* A fresh answer's footer: the Sourced badge, then each source chip, rising in 40 ms apart. */
+.chipsin > * {
+  animation: rise var(--dur-pop) var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 40ms);
+}
+/* The quoted words in a source: a short glow when the passage opens, so the eye lands on them. */
+@keyframes markin {
+  from {
+    box-shadow: 0 0 0 calc(4px * var(--move)) var(--c-fbebc3);
+  }
+  to {
+    box-shadow: 0 0 0 0 var(--c-fbebc3);
+  }
+}
+.qmark {
+  animation: markin var(--dur-settle) var(--ease-out) 120ms both;
 }

@@ -85,7 +85,7 @@ export function ScopeMenu({
         role="menu"
         aria-label={heading}
         onKeyDown={onKey}
-        style={sx("background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); box-shadow: 0 16px 40px -16px var(--a-29-28-26-0p25)")}
+        style={sx("background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); box-shadow: var(--elev-2)")}
       >
         <div data-sheet-handle="">
           <span className="grab" aria-hidden />
