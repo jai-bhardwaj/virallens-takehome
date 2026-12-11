@@ -101,7 +101,9 @@ async function save(): Promise<boolean> {
     const result = await put(BLOB_PATH, bytes, {
       access: "private",
       addRandomSuffix: false,
-      allowOverwrite: true,
+      // With no ETag this instance found no copy: create only, so two instances that both
+      // start from nothing can't overwrite each other's first save.
+      allowOverwrite: !!state.etag,
       contentType: "application/vnd.sqlite3",
       ...(state.etag ? { ifMatch: state.etag } : {}),
     });

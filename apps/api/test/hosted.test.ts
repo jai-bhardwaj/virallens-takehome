@@ -32,12 +32,13 @@ vi.mock("@vercel/blob", () => ({
     if (opts.ifNoneMatch && opts.ifNoneMatch === store.etag) return { statusCode: 304 };
     return { statusCode: 200, stream: new Blob([new Uint8Array(store.bytes)]).stream(), blob: { etag: store.etag } };
   },
-  put: async (_path: string, bytes: Buffer, opts: { ifMatch?: string }) => {
+  put: async (_path: string, bytes: Buffer, opts: { ifMatch?: string; allowOverwrite?: boolean }) => {
     const { store } = blob;
     const hook = store.beforePut;
     store.beforePut = undefined;
     hook?.();
     if (opts.ifMatch && opts.ifMatch !== store.etag) throw new blob.BlobPreconditionFailedError("etag mismatch");
+    if (!opts.ifMatch && !opts.allowOverwrite && store.bytes) throw new Error("This blob already exists");
     store.bytes = Buffer.from(bytes);
     store.version += 1;
     store.etag = `"v${store.version}"`;
@@ -125,6 +126,15 @@ describe("hosted demo: database copy in Blob storage", () => {
     blob.store.beforePut = () => (blob.store.etag = '"someone-else"');
     const res = await request(a.default).post("/api/folders").set(CSRF).set("Cookie", sidOf(signup)).send({ name: "Legal" });
     expect(res.status).toBe(503);
+  });
+
+  it("the very first save doesn't overwrite a copy another instance created at the same moment", async () => {
+    const a = await instance();
+    // Another instance creates the shared copy between this instance's load (nothing there) and its upload.
+    blob.store.beforePut = () => Object.assign(blob.store, { bytes: Buffer.from("someone else's copy"), etag: '"theirs"' });
+    const res = await request(a.default).post("/api/auth/signup").set(CSRF).send({ email: "a@example.com", password: PASSWORD });
+    expect(res.status).toBe(503);
+    expect(blob.store.bytes?.toString()).toBe("someone else's copy");
   });
 
   it("sign-out still ends the session when its save loses a race to another instance", async () => {
