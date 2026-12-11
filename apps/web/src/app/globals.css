@@ -128,7 +128,9 @@ a:hover {
 }
 
 .rise {
-  animation: rise 0.55s var(--spring) both;
+  /* backwards, not both: a transform held by fill-mode forwards makes every .rise element a
+     containing block, which traps the phone source sheet (position: fixed) inside one message. */
+  animation: rise 0.55s var(--spring) backwards;
 }
 .fade {
   animation: fade 0.4s var(--ease) both;
@@ -421,7 +423,7 @@ a:hover {
   pointer-events: auto;
 }
 .sug {
-  animation: rise 0.5s var(--spring) both;
+  animation: rise 0.5s var(--spring) backwards;
 }
 .pop {
   position: fixed;

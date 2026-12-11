@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { pagesLabel } from "@/lib/api";
 import { reducedMotionNow, useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
@@ -52,10 +53,10 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
   );
 }
 
-function SourceCard({ s, open, onClose }: { s: Source; open: boolean; onClose: () => void }) {
+function SourceCard({ s, open, onClose, phone }: { s: Source; open: boolean; onClose: () => void; phone: boolean }) {
   const w = where(s);
   const parts = markQuotes(s.excerpt, s.quotes);
-  return (
+  const card = (
     <div className={open ? "exp on" : "exp"} aria-hidden={!open} inert={!open}>
       <div>
         <div
@@ -117,14 +118,17 @@ function SourceCard({ s, open, onClose }: { s: Source; open: boolean; onClose: (
       </div>
     </div>
   );
+  // On phones the card is a bottom sheet (position: fixed). Render it at the end of <body> so no
+  // ancestor's transform, opacity or overflow can trap it under the messages that follow.
+  return phone && typeof document !== "undefined" ? createPortal(card, document.body) : card;
 }
 
 /** Chips for each source, then the open one's card. */
-function Sources({ sources, open, onToggle }: { sources: Source[]; open: number; onToggle: (n: number) => void }) {
+function Sources({ sources, open, onToggle, phone }: { sources: Source[]; open: number; onToggle: (n: number) => void; phone: boolean }) {
   return (
     <>
       {sources.map((s) => (
-        <SourceCard key={`card-${s.n}`} s={s} open={open === s.n} onClose={() => onToggle(s.n)} />
+        <SourceCard key={`card-${s.n}`} s={s} open={open === s.n} onClose={() => onToggle(s.n)} phone={phone} />
       ))}
     </>
   );
@@ -176,10 +180,12 @@ interface Props {
   glow?: boolean;
   onAskAgain?: () => void;
   onRevealed?: () => void;
+  /** Phone layout: the open source shows as a bottom sheet over the page. */
+  phone?: boolean;
 }
 
 /** One assistant message: a sourced answer, or a short "not found / declined" line with any closest passages. */
-export function MessageView({ message, fresh = false, scope, open, onToggleSource, glow, onAskAgain, onRevealed }: Props) {
+export function MessageView({ message, fresh = false, scope, open, onToggleSource, glow, onAskAgain, onRevealed, phone = false }: Props) {
   const reveal = useReveal(message.content, fresh && message.role === "assistant");
   const end = useRef<HTMLSpanElement>(null);
   const revealedRef = useRef(false);
@@ -211,7 +217,7 @@ export function MessageView({ message, fresh = false, scope, open, onToggleSourc
                 <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onToggleSource(s.n)} />
               ))}
             </div>
-            <Sources sources={related} open={open} onToggle={onToggleSource} />
+            <Sources sources={related} open={open} onToggle={onToggleSource} phone={phone} />
           </div>
         )}
       </div>
@@ -270,7 +276,7 @@ export function MessageView({ message, fresh = false, scope, open, onToggleSourc
               <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onToggleSource(s.n)} />
             ))}
           </div>
-          <Sources sources={cited} open={open} onToggle={onToggleSource} />
+          <Sources sources={cited} open={open} onToggle={onToggleSource} phone={phone} />
         </div>
       )}
       <span ref={end} aria-hidden style={sx("display: block; height: 1px")} />

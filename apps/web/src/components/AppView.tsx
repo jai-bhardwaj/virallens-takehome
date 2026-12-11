@@ -445,6 +445,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     scope={p.answerScopes[m.id]}
                     open={openSources[m.id] ?? 0}
                     glow={p.glowId === m.id}
+                    phone={isPhone}
                     onToggleSource={(n) => {
                       setOpenSources((o) => ({ ...o, [m.id]: o[m.id] === n ? 0 : n }));
                       p.onSourceOpened();
