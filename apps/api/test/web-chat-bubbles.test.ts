@@ -30,15 +30,13 @@ describe("chat bubbles match the measured reference", () => {
     expect(view).toContain('<div className="abub">');
   });
 
-  it("has light and dark colours for both bubbles, none of them purple", () => {
-    const tokens = [...css.matchAll(/--bub-(?:user|ai): (#[0-9A-F]{6});/g)].map((m) => m[1]!);
-    expect(tokens).toHaveLength(4);
-    for (const hex of tokens) {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      // Warm or neutral: blue never leads red.
-      expect(b!).toBeLessThanOrEqual(r!);
-      expect(g!).toBeLessThanOrEqual(r! + 2);
-    }
+  it("keeps the app's own colours: only the sizes come from the reference", () => {
+    // Sujal: "why are you changing the color?" The person's bubble keeps its warm grey token and
+    // an answer keeps no fill, in light and dark alike (the tokens are set once, on :root).
+    expect(css).toMatch(/--bub-user: var\(--c-efece6\);/);
+    expect(css).toMatch(/--bub-ai: transparent;/);
+    expect(css.match(/--bub-user:/g)).toHaveLength(1);
+    expect(css.match(/--bub-ai:/g)).toHaveLength(1);
   });
 
   it("gives an answer with a table the whole column, so its columns stay in view", () => {

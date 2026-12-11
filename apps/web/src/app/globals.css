@@ -116,9 +116,11 @@
   --c-fbf3e2: #FBF3E2;
   --c-fbfaf8: #FBFAF8;
   --c-ffffff: #FFFFFF;
-  /* Chat bubbles: the person's own message in a warm sand-peach, an answer in a quiet warm grey. */
-  --bub-user: #F5D6C5;
-  --bub-ai: #F0EDE8;
+  /* Chat bubbles keep the app's own colours: the person's message in the warm grey it always had,
+     an answer on the panel itself with no fill. The chip above an answer uses the same grey. */
+  --bub-user: var(--c-efece6);
+  --bub-ai: transparent;
+  --bub-chip: var(--c-efece6);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -190,8 +192,6 @@
   --c-fbf3e2: #2C2515;
   --c-fbfaf8: #201F1D;
   --c-ffffff: #262523;
-  --bub-user: #48332A;
-  --bub-ai: #272623;
 }
 :root[data-theme="dark"] [fill="#17695a" i] { fill: #277A65; }
 :root[data-theme="dark"] [stroke="#17695a" i] { stroke: #277A65; }
@@ -3390,11 +3390,11 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   animation-delay: calc(var(--i, 0) * 25ms);
 }
 
-/* Chat bubbles, measured from the reference Sujal sent (Claude Duet's own chat at 2x): text and
+/* Chat bubbles, sized from the reference Sujal sent (Claude Duet's own chat at 2x): text and
    answers at one size, 1.5 line height, 11 px by 16 px padding, 26 px corners (a one-line
-   message becomes a pill), 24 px between messages. The person's message sits right in warm
-   sand; an answer sits left in warm grey, under a small chip that says what it was asked about,
-   with Copy, Ask again and its day beside it on hover. */
+   message becomes a pill), 24 px between messages. Only the sizes come from it; the colours are
+   the app's own. An answer sits under a small chip that says what it was asked about, with Copy,
+   Ask again and its day beside it on hover. */
 .ubub {
   margin: 0;
   max-width: 82%;
@@ -3452,7 +3452,7 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   margin: 0 0 4px 22px;
   padding: 0 11px 0 10px;
   border-radius: 9px;
-  background: var(--bub-ai);
+  background: var(--bub-chip);
   font-size: 13px;
   color: var(--c-1d1c1a);
   max-width: calc(100% - 22px);
