@@ -95,10 +95,46 @@ export const pagesLabel = (s: { pageStart: number; pageEnd: number }, unit: Part
   s.pageStart === s.pageEnd ? `${unit} ${s.pageStart}` : `${unit}s ${s.pageStart}–${s.pageEnd}`;
 
 /**
- * Upload one file with progress. fetch() cannot report upload progress, so this uses XHR.
- * onProgress gets 0-1 while the bytes are sent; the promise settles when the server has read the file.
+ * Upload one file with progress. onProgress gets 0-1 while the bytes are sent; the promise
+ * settles when the server has read the file.
+ *
+ * With `direct` (the hosted demo, whose functions take request bodies up to 4.5 MB), the file
+ * goes straight to private storage: the API hands out a slot for this one file, the browser
+ * puts the file there, then the API reads it, indexes it and deletes the stored copy.
  */
-export function uploadFile<T>(path: string, file: File, onProgress: (fraction: number) => void): Promise<T> {
+export async function uploadFile<T>(
+  path: string,
+  file: File,
+  onProgress: (fraction: number) => void,
+  opts: { direct?: boolean; documentId?: string } = {},
+): Promise<T> {
+  if (!opts.direct) return uploadMultipart<T>(path, file, onProgress);
+  const slot = await api<{ pathname: string; token: string }>("/uploads", {
+    method: "POST",
+    body: JSON.stringify({ name: file.name, size: file.size, ...(opts.documentId ? { documentId: opts.documentId } : {}) }),
+  });
+  const { put } = await import("@vercel/blob/client");
+  try {
+    await put(slot.pathname, file, {
+      access: "private",
+      token: slot.token,
+      contentType: file.type || "application/octet-stream",
+      // Parts of 8 MB go up in parallel and are retried on their own.
+      multipart: file.size > 8 * 1024 * 1024,
+      onUploadProgress: (p) => onProgress(Math.min(0.99, p.loaded / Math.max(1, p.total))),
+    });
+  } catch {
+    throw new ApiError(0, "The file didn't finish uploading. Check your connection and try again.");
+  }
+  onProgress(1);
+  return api<T>("/documents/from-upload", {
+    method: "POST",
+    body: JSON.stringify({ pathname: slot.pathname, name: file.name, ...(opts.documentId ? { documentId: opts.documentId } : {}) }),
+  });
+}
+
+/** The multipart upload, through the API. fetch() cannot report upload progress, so this uses XHR. */
+function uploadMultipart<T>(path: string, file: File, onProgress: (fraction: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api${path}`);

@@ -496,6 +496,7 @@ export default function Home() {
               clearTimeout(indexTimer);
               indexTimer = setTimeout(() => setUploads((list) => list.map((x) => (x.id === id && x.stage === "reading" ? { ...x, stage: "indexing" } : x))), 900);
             },
+            { direct: features.directUpload, documentId: target?.id },
           );
           clearTimeout(indexTimer);
           setUsage(res.usage);

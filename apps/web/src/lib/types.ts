@@ -7,6 +7,8 @@ export interface Features {
   answers: boolean;
   semanticSearch: boolean;
   maxUploadMb: number;
+  /** Files go straight to private storage, not through the API (the hosted demo). */
+  directUpload?: boolean;
   fileTypes: string[];
 }
 
