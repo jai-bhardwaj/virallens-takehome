@@ -457,9 +457,11 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                   aria-haspopup="dialog"
                   aria-expanded={!!history}
                   aria-controls="hist-pop"
+                  aria-label="History"
+                  title="History"
                 >
                   <ClockIcon />
-                  <span>History</span>
+                  <span className="hlbl">History</span>
                 </button>
                 <button type="button" className="btn tap hbtn sq" onClick={newChat} aria-label="New chat" title="New chat">
                   <ComposeIcon />

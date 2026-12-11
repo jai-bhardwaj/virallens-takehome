@@ -1156,3 +1156,15 @@ a:hover {
     font-size: 16px !important;
   }
 }
+
+/* Narrow phones: History shows as its icon alone, so the scope name keeps its room. */
+@media (max-width: 479px) {
+  .hlbl {
+    display: none;
+  }
+  .hbtn:not(.sq) {
+    width: 36px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+}

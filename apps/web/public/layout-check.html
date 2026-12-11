@@ -62,6 +62,8 @@ function leaves(doc, win) {
   const out = [];
   for (const el of doc.querySelectorAll(LEAF)) {
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
+    // The Vercel preview toolbar is not part of the app.
+    if (el.closest("vercel-live-feedback")) continue;
     // A scrim is the dim layer behind a sheet: a backdrop, not content.
     if (/scrim/.test(el.className && el.className.baseVal === undefined ? el.className : "")) continue;
     const r = el.getBoundingClientRect();
@@ -115,6 +117,9 @@ function check(doc, win) {
       const field = (x) => /^(input|textarea|label|select)$/i.test(x.el.tagName);
       if ((field(a) && inside(a, b)) || (field(b) && inside(b, a))) continue;
       if (layerOf(a.el) !== layerOf(b.el)) continue;
+      // Inline pieces of one sentence (a bold phrase and its citation number) share line boxes.
+      const para = (x) => x.el.closest("p");
+      if (para(a) && para(a) === para(b)) continue;
       // Page content under an open layer is covered on purpose.
       if (!layerOf(a.el) && topLayer) {
         const lr = topLayer.getBoundingClientRect();
@@ -143,6 +148,7 @@ function check(doc, win) {
     for (const x of xs) for (const y of ys) {
       if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) continue;
       const top = doc.elementFromPoint(x, y);
+      if (top && top.closest && top.closest("vercel-live-feedback")) continue;
       if (top && !layer.contains(top) && !layers.some((l) => l !== layer && l.contains(top) && layers.indexOf(l) > layers.indexOf(layer))) {
         const key = `shows through ${describe(layer)}: ${describe(top)}`;
         if (!seen.has(key)) { seen.add(key); issues.push(key); }
