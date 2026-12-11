@@ -19,22 +19,36 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 .shim{background:linear-gradient(90deg,#6E6A64 0%,#6E6A64 40%,#C9C4BB 50%,#6E6A64 60%,#6E6A64 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin:0 2px;border-radius:6px;border:1px solid #E7E4DE;background:#F4F2EE;font:500 10.5px 'Geist Mono',monospace;color:#4A4743;vertical-align:1px;transition:all .25s var(--spring)}.pill:hover,.pill.on{background:#17695A;border-color:#17695A;color:#fff;transform:translateY(-1px)}
 .exp{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s var(--spring),opacity .25s var(--ease)}.exp.on{grid-template-rows:1fr;opacity:1}.exp>div{overflow:hidden}
-.side{width:272px;flex:none;transition:width .45s var(--spring),transform .45s var(--spring);overflow:hidden}.side.shut{width:0}.scrim{display:none}.panel{margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;transition:margin-left .45s var(--spring)}.side.shut+.panel{margin-left:10px}
+.side{width:272px;flex:none;transition:width .45s var(--spring);overflow:hidden}.side.shut{width:0}.panel{margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;transition:margin-left .45s var(--spring)}.side.shut+.panel{margin-left:10px}
 .row{transition:opacity .3s var(--ease),transform .35s var(--spring),max-height .35s var(--ease);max-height:200px}.row.leaving{opacity:0;transform:translateX(-12px);max-height:0}
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(29,28,26,0);pointer-events:none;transition:background .3s var(--ease)}.ov.on{background:rgba(29,28,26,.28);pointer-events:auto}.ov>div{opacity:0;transform:scale(.96) translateY(6px);transition:all .4s var(--spring)}.ov.on>div{opacity:1;transform:none}
 .toast{position:fixed;left:50%;top:14px;z-index:60;transform:translate(-50%,-16px);opacity:0;transition:all .45s var(--spring);pointer-events:none}.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}.docsel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.scopebtn:hover{background:#F1EEE8}
 .btn{transition:transform .2s var(--spring),background .2s,border-color .2s}.btn:active{transform:scale(.97)}.chip:hover{border-color:#D9D5CD;background:#fff;transform:translateY(-1px)}.chip{transition:all .25s var(--spring)}
 .bar{height:2px;border-radius:2px;background:#1D1C1A;transition:width .2s linear}.screen{animation:fade .5s var(--ease) both}
-@media(max-width:767px){.side{position:fixed;inset:0 auto 0 0;z-index:40;width:284px;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.12)}.side.shut{width:284px}.side.drawer{transform:none}.scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(29,28,26,.25)}.wide{display:none}.panel,.side.shut+.panel{margin:0;border:0;border-radius:0;box-shadow:none}}
+@media(max-width:767px){.wide{display:none}.panel,.side.shut+.panel{margin:0;border:0;border-radius:0;box-shadow:none}}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(23,105,90,.28)}100%{box-shadow:0 0 0 12px rgba(23,105,90,0)}}@keyframes slidein{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}.leave{opacity:0;transform:scale(.985) translateY(-6px);transition:opacity .45s var(--ease),transform .5s var(--spring)}.slidein{animation:slidein .6s var(--spring) backwards}.glow{border-radius:99px;animation:glow 1.4s var(--ease) 2}.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}.d5{animation-delay:.38s}.d6{animation-delay:.5s}.demo{transition:all .5s var(--spring)}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sgbtn{height:24px;border:1px solid #E7E4DE;background:#fff;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#1D1C1A;transition:background .2s}.sgbtn:hover{background:#F4F2EE}.more{opacity:.55;transition:opacity .2s}.rowcard:hover .more,.more:focus-visible{opacity:1}
 .sheetscrim{display:none}.grab{display:none}.fold{transition:background .2s,box-shadow .25s var(--spring)}.fold:hover{background:#ECE9E3}.fold.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.fold.drop{background:#fff;box-shadow:0 0 0 2px #1D1C1A}.menu{opacity:0;transform:translateY(6px) scale(.98);pointer-events:none;transition:all .3s var(--spring)}.menu.on{opacity:1;transform:none;pointer-events:auto}.sug{animation:rise .5s var(--spring) backwards}.pop{position:fixed;z-index:55;width:236px;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity .16s var(--ease),transform .28s var(--spring)}.pop.on{opacity:1;transform:none;pointer-events:auto}.pop.up{transform-origin:bottom left}.popscrim{position:fixed;inset:0;z-index:54;border:0;padding:0;background:transparent}.mi{width:100%;height:34px;border:0;background:transparent;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 9px;font-size:13px;text-align:left}.mi:hover,.mi:focus-visible{background:#F4F2EE;outline:none}.ponly{display:none}.authcol{align-items:center;padding:48px 24px}.authh{margin:48px 0 0;font-size:40px}.authform{margin-top:32px}.authin{display:block;margin-top:6px;width:100%;height:42px;border:1px solid #E7E4DE;background:#fff;border-radius:10px;padding:0 14px;font:inherit;color:#1D1C1A;outline:none}.authin:focus{border-color:#17695A;box-shadow:0 0 0 3px rgba(23,105,90,.14)}.authin[aria-invalid=true]{border-color:#C9806F}.authin[aria-invalid=true]:focus{border-color:#A1402E;box-shadow:0 0 0 3px rgba(161,64,46,.12)}.authin.pw{padding-right:46px}.pwtog{position:absolute;right:0;bottom:0;width:44px;height:42px;border:0;background:transparent;border-radius:0 10px 10px 0;color:#6E6A64;display:inline-flex;align-items:center;justify-content:center}.pwtog:hover{color:#1D1C1A}.authbtn{height:42px}.qbar{height:100%;background:#17695A;transform-origin:left;transition:transform .35s var(--spring)}
 @media(max-width:767px){.exp{display:block;grid-template-rows:none;position:fixed;left:0;right:0;bottom:0;z-index:46;opacity:1;transform:translateY(105%);transition:transform .5s var(--spring);padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}.exp.on{transform:none;pointer-events:auto}.exp>div{max-height:70dvh;overflow:auto;border-radius:20px 20px 16px 16px}.sheetscrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(29,28,26,.25);border:0;padding:0}.grab{display:block;width:36px;height:4px;border-radius:4px;background:#D9D5CD;margin:0 auto 10px}.tap{min-height:44px;min-width:44px}.chip{min-height:44px}.ov.sheet{align-items:flex-end}.ov.sheet>div{width:100%!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;transform:translateY(100%)}.ov.sheet.on>div{transform:none}.steps{grid-template-columns:1fr!important}.starters{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}.starters>*{flex:none}.toast{bottom:auto;top:10px;transform:translate(-50%,-16px)}.toast.on{transform:translate(-50%,0)}.sgbtn{height:32px}.more{opacity:1}.pop{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;transform:translateY(110%);transition:transform .45s var(--spring),opacity .2s}.pop.on{transform:none}.pop>div{border-radius:18px!important;padding:8px!important}.popscrim{background:rgba(29,28,26,.25)}.mi{height:48px;font-size:15px}.ponly{display:block}.authcol{align-items:flex-start;padding:calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}.authh{margin-top:28px;font-size:32px}.authform{margin-top:24px}.authin{height:48px;font-size:16px}.authbtn{height:48px;font-size:15px}.pwtog{height:48px}.authswitch{margin-top:10px!important}.authlink{display:inline-block!important;padding:12px 0!important}}
 .crow{border-radius:9px;display:flex;align-items:center;transition:background .2s,box-shadow .25s var(--spring)}.crow:hover{background:#ECE9E3}.crow.sel{background:#fff;box-shadow:0 0 0 1px #E7E4DE}.crow .more{opacity:0}.crow:hover .more,.crow.sel .more,.crow.mopen .more,.crow .more:focus-visible{opacity:1}.crow.mopen{background:#ECE9E3}.renin{display:block;width:100%;height:34px;border:1px solid #17695A;background:#fff;border-radius:9px;padding:0 9px;font:inherit;font-size:13.5px;color:#1D1C1A;outline:none;box-shadow:0 0 0 3px rgba(23,105,90,.14)}.sbox{width:100%;height:32px;border:1px solid #E7E4DE;background:#fff;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:#1D1C1A;outline:none}.sbox:focus{border-color:#17695A;box-shadow:0 0 0 3px rgba(23,105,90,.12)}.acctrow{transition:background .2s}.acctrow:hover,.acctrow.on{background:#ECE9E3}.pop.acct{width:252px}.ib{width:32px;height:32px;flex:none;border:0;background:transparent;border-radius:8px;color:#6E6A64;display:inline-flex;align-items:center;justify-content:center}.ib:hover{background:#F1EEE8;color:#1D1C1A}
-.files{flex:none;width:350px;height:100%;display:flex;flex-direction:column;overflow:hidden;visibility:visible;transition:width .45s var(--spring),visibility 0s}.files.shut{width:0;visibility:hidden;transition:width .45s var(--spring),visibility 0s linear .45s}.fpanel{flex:1;min-height:0;width:340px;margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;display:flex;flex-direction:column}.fscrim{display:none}
-@media(max-width:1199px){.files,.files.shut{position:fixed;top:0;right:0;bottom:0;z-index:42;width:360px;max-width:100vw;height:auto;transform:translateX(105%);visibility:hidden;transition:transform .45s var(--spring),visibility 0s linear .45s}.files.open{transform:none;visibility:visible;transition:transform .45s var(--spring),visibility 0s}.fpanel{width:auto;margin:10px;background:#FAF9F6;box-shadow:0 1px 2px rgba(29,28,26,.05),0 24px 60px -24px rgba(29,28,26,.32)}.fscrim{display:block;position:fixed;inset:0;z-index:41;border:0;padding:0;background:rgba(29,28,26,.18)}}
-@media(max-width:767px){.side{animation:none!important}.files,.files.shut{top:calc(8px + env(safe-area-inset-top));left:0;right:0;bottom:0;width:auto;max-width:none;z-index:48;transform:translateY(102%)}.files.open{transform:none}.fpanel{margin:0;border-bottom:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 40px -16px rgba(29,28,26,.3)}.fscrim{z-index:47;background:rgba(29,28,26,.25)}.fgrab{padding-top:8px}.fgrab .grab{margin:0 auto}.crow .more{opacity:1}.pop.acct{width:auto}.crow>button:first-child{height:44px!important}.acctrow{height:52px!important}}
+.hbtn{height:32px;flex:none;border:1px solid #E7E4DE;background:#fff;border-radius:9px;padding:0 11px 0 9px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:#4A4743}.hbtn:hover{background:#F4F2EE;color:#1D1C1A}.hbtn.on{border-color:#BFD9CF;background:#EAF3EF;color:#17695A}.hbtn.sq{width:32px;padding:0}.pop.hist{width:320px;transform-origin:top right}.pop.over{z-index:57}.popscrim.over{z-index:56}.ov.top{z-index:58}.pop.hist .crow:hover,.pop.hist .crow.mopen{background:#F4F2EE}.pop.hist .crow.sel{background:#F1EEE8;box-shadow:inset 2px 0 0 #17695A}
+.sv{flex:none;width:0;height:100%;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;transition:width .45s var(--spring),visibility 0s linear .45s}.sv.open{width:370px;visibility:visible;transition:width .45s var(--spring),visibility 0s}.svpanel{flex:1;min-height:0;width:360px;margin:10px 10px 10px 0;background:#FAF9F6;border:1px solid #E7E4DE;border-radius:16px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 10px 28px -18px rgba(29,28,26,.14);overflow:hidden;display:flex;flex-direction:column}.svscrim{display:none}.svgrab{display:none}.tabbar{display:none}
+@media(max-width:1199px){.sv,.sv.open{position:fixed;top:0;right:0;bottom:0;z-index:42;width:380px;max-width:100vw;height:auto;transform:translateX(105%);visibility:hidden;transition:transform .45s var(--spring),visibility 0s linear .45s}.sv.open{transform:none;visibility:visible;transition:transform .45s var(--spring),visibility 0s}.svpanel{width:auto;margin:10px;box-shadow:0 1px 2px rgba(29,28,26,.05),0 24px 60px -24px rgba(29,28,26,.32)}.svscrim{display:block;position:fixed;inset:0;z-index:41;border:0;padding:0;background:rgba(29,28,26,.18)}}
+@media(max-width:767px){.side,.side.shut{flex:1;width:auto;min-width:0;animation:none!important}.sidein{width:100%!important}.t-chat .side{display:none}.t-files .panel{display:none}.tabbar{display:flex;flex:none;height:calc(56px + env(safe-area-inset-bottom));padding:0 calc(8px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(8px + env(safe-area-inset-left));background:#FAF9F6;border-top:1px solid #E7E4DE;position:relative;z-index:30}.tab{flex:1;height:56px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:#6E6A64}.tab[aria-selected=true]{color:#1D1C1A}.tab[aria-selected=true] svg{stroke-width:2.1}.sv,.sv.open{top:calc(8px + env(safe-area-inset-top));left:0;right:0;bottom:0;width:auto;max-width:none;z-index:48;transform:translateY(102%)}.sv.open{transform:none}.svpanel{margin:0;border-bottom:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 40px -16px rgba(29,28,26,.3)}.svscrim{z-index:47;background:rgba(29,28,26,.25)}.svgrab{display:block;padding-top:8px}.svgrab .grab{margin:0 auto}.crow .more{opacity:1}.pop.acct,.pop.hist{width:auto}.crow>button:first-child{height:44px!important}.acctrow{height:52px!important}}
+.sfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}.cmp{padding-bottom:calc(14px + env(safe-area-inset-bottom))}@media(max-width:767px){.sfoot{padding-bottom:10px}.cmp{padding-bottom:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Loader: the Sourced mark reading a document. Three lines of text; the cream highlighter glides down them (top, middle, bottom),
+   matching each line's width, then fades and starts again, while the white lines breathe in width. transform and opacity only.
+   Two pixel-snapped drawings: viewBox 24 for 24 and 48 px (.v24), viewBox 16 for 16 and 32 px (.v16). At rest it is the logo. */
+.ldr{display:block;flex:none}.ldr-l,.ldr-hl{transform-box:fill-box;transform-origin:0 50%}
+.ldr-l{animation:ldr-br 1.2s ease-in-out infinite}.ldr-l2{animation-delay:-.4s}.ldr-l3{animation-delay:-.8s}
+.ldr-hl{animation:ldr-hl24 1.2s ease-in-out infinite}.ldr.v16 .ldr-hl{animation-name:ldr-hl16}
+@keyframes ldr-br{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.8)}}
+@keyframes ldr-hl24{0%,100%{opacity:0;transform:translateY(-5.5px) scale(.2,.6667)}14%,22%{opacity:1;transform:translateY(-5.5px) scale(.6667,.6667)}42%,54%{opacity:1;transform:translateY(0) scale(1,1)}74%,84%{opacity:1;transform:translateY(5.5px) scale(.5,.6667)}96%{opacity:0;transform:translateY(5.5px) scale(.5,.6667)}}
+@keyframes ldr-hl16{0%,100%{opacity:0;transform:translateY(-3.5px) scale(.2,.5)}14%,22%{opacity:1;transform:translateY(-3.5px) scale(.75,.5)}42%,54%{opacity:1;transform:translateY(0) scale(1,1)}74%,84%{opacity:1;transform:translateY(3.5px) scale(.5,.5)}96%{opacity:0;transform:translateY(3.5px) scale(.5,.5)}}
+@keyframes ldr-calm{0%,100%{opacity:1}50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.ldr .ldr-bars{animation:ldr-calm 2.4s ease-in-out infinite!important}}
+.launch{animation:fade .35s var(--ease) both}
 </style>
 </helmet>
 <div style="min-height: 640px; height: 100dvh; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; color: #1D1C1A; font-size: 14px; background: #FAF9F6">
@@ -86,37 +100,97 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 </div>
 </sc-if>
 
+<sc-if value="{{ isLaunch }}" hint-placeholder-val="{{ false }}">
+<div class="launch" role="status" aria-live="polite" style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-bottom: 6vh; background: #FAF9F6">
+  <svg class="ldr v24" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="6" y="5" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="6" y="10" width="12" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="6" y="16" width="6" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="6" y="10" width="12" height="3" rx="1.5" fill="#F3E3B0"></rect></g></svg>
+  <p class="rise d2" style="margin: 0; font-size: 13.5px; color: #6E6A64">Opening your documents</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ isLoaderDemo }}" hint-placeholder-val="{{ false }}">
+<div class="launch" style="min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #FAF9F6">
+  <div style="width: 100%; max-width: 560px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em">Loader</h1><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">1.2 s loop · transform + opacity</span></div>
+    <p style="margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: #6E6A64">The Sourced mark reading a page: the highlight glides down the lines while they breathe. With reduced motion it only pulses slowly.</p>
+    <div role="img" aria-label="Loader at 16, 24, 32 and 48 pixels on a light background" style="margin-top: 20px; border: 1px solid #E7E4DE; background: #fff; border-radius: 16px; padding: 22px 24px; display: flex; align-items: flex-end; justify-content: space-around; gap: 16px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">16</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v24" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="6" y="5" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="6" y="10" width="12" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="6" y="16" width="6" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="6" y="10" width="12" height="3" rx="1.5" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">24</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v16" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">32</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v24" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="6" y="5" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="6" y="10" width="12" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="6" y="16" width="6" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="6" y="10" width="12" height="3" rx="1.5" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">48</span></div>
+    </div>
+    <div role="img" aria-label="Loader at 16, 24, 32 and 48 pixels on a dark background" style="margin-top: 10px; background: #1D1C1A; border-radius: 16px; padding: 22px 24px; display: flex; align-items: flex-end; justify-content: space-around; gap: 16px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #A29D94">16</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v24" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="6" y="5" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="6" y="10" width="12" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="6" y="16" width="6" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="6" y="10" width="12" height="3" rx="1.5" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #A29D94">24</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v16" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #A29D94">32</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><svg class="ldr v24" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="6" y="5" width="8" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l2" x="6" y="10" width="12" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-l ldr-l3" x="6" y="16" width="6" height="2" rx="1" fill="#fff" fill-opacity=".75"></rect><rect class="ldr-hl" x="6" y="10" width="12" height="3" rx="1.5" fill="#F3E3B0"></rect></g></svg><span style="font: 500 11px 'Geist Mono', monospace; color: #A29D94">48</span></div>
+    </div>
+    <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #4A4743">
+      <div style="display: flex; align-items: center; gap: 12px"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span class="shim" style="font-size: 13.5px">Checking every quote against the file</span><span style="margin-left: auto; font: 500 11px 'Geist Mono', monospace; color: #6E6A64">answer, 16 px</span></div>
+      <div style="display: flex; align-items: center; gap: 12px"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span>contract-07.pdf <span style="color: #6E6A64">· Reading and indexing</span></span><span style="margin-left: auto; font: 500 11px 'Geist Mono', monospace; color: #6E6A64">upload row, 16 px</span></div>
+    </div>
+  </div>
+</div>
+</sc-if>
+
 <sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
-<div class="screen" style="height: 100%; display: flex; background: #F4F2EE">
-  <sc-if value="{{ drawer }}" hint-placeholder-val="{{ false }}"><button type="button" class="scrim fade" aria-label="Close sidebar" onClick="{{ closeDrawer }}" style="border: 0; padding: 0"></button></sc-if>
-  <aside class="{{ sideCls }}" aria-label="Chats" style="background: #F4F2EE; animation: slidein .7s var(--spring) .1s backwards; height: 100%">
-    <div style="width: 272px; height: 100%; display: flex; flex-direction: column">
+<div class="{{ appCls }}" style="height: 100%; display: flex; flex-direction: column; background: #F4F2EE">
+  <div class="cols" style="flex: 1; min-height: 0; display: flex">
+  <aside id="tab-files" class="{{ sideCls }}" aria-label="Sources" style="background: #F4F2EE; animation: slidein .7s var(--spring) .1s backwards; height: 100%">
+    <div class="sidein" style="width: 272px; height: 100%; display: flex; flex-direction: column">
       <div style="height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px">
         <div style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 7px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div>
-        <button type="button" class="btn tap ib" onClick="{{ toggleSide }}" aria-label="Close sidebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button>
+        <button type="button" class="btn tap ib wide" onClick="{{ toggleSide }}" aria-label="Close sources panel" title="Close sources panel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button>
       </div>
-      <div style="padding: 4px 10px 0; flex: none">
-        <button type="button" class="btn tap" onClick="{{ newChat }}" style="width: 100%; height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 10px; color: #1D1C1A; font-size: 13.5px; font-weight: 500; box-shadow: 0 1px 2px rgba(29,28,26,.04)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New chat</button>
+      <div style="flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Sources</h2><sc-if value="{{ hasDocCount }}" hint-placeholder-val="{{ true }}"><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ docCount }}</span></sc-if></div>
+      <div style="flex: none; padding: 0 10px; display: flex; gap: 6px">
+        <button type="button" class="btn tap" onClick="{{ pickFile }}" style="flex: 1; height: 34px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>Upload</button>
+        <button type="button" class="btn tap" onClick="{{ bulkUpload }}" style="flex: 1; height: 34px; border: 1px solid #E7E4DE; background: #fff; color: #1D1C1A; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg>Upload a folder</button>
       </div>
-      <sc-if value="{{ showChatSearch }}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 10px 2px; flex: none"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search chats</span><input type="search" class="sbox" value="{{ chatQ }}" onChange="{{ onChatQ }}" placeholder="Search chats"/></label></div></sc-if>
-      <nav aria-label="Chat history" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px">
-        <sc-if value="{{ noChats }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 8px 0; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ chatEmpty }}</p></sc-if>
-        <sc-for list="{{ chatGroups }}" as="g" hint-placeholder-count="3">
-          <div style="padding: 14px 9px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ g.label }}</div>
-          <div style="display: flex; flex-direction: column; gap: 1px">
-            <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="3">
-              <sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chat title</span><input class="renin" ref="{{ c.renameRef }}" value="{{ c.draft }}" onChange="{{ c.onDraft }}" onKeyDown="{{ c.onKey }}" onBlur="{{ c.onCommit }}" maxlength="80"/></label></sc-if>
-              <sc-if value="{{ c.viewing }}" hint-placeholder-val="{{ true }}">
-                <div class="{{ c.cls }}">
-                  <button type="button" class="ell" onClick="{{ c.onOpen }}" aria-current="{{ c.current }}" title="{{ c.title }}" style="flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: #1D1C1A">{{ c.title }}</button>
-                  <button type="button" class="btn more tap" onClick="{{ c.onMenu }}" aria-label="{{ c.menuAria }}" aria-haspopup="menu" aria-expanded="{{ c.menuOpen }}" style="width: 28px; height: 28px; margin-right: 3px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px">
+        <div style="padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">Folders</div>
+        <div style="padding: 0 10px; display: flex; flex-direction: column; gap: 1px">
+          <sc-for list="{{ folders }}" as="f" hint-placeholder-count="4">
+            <button type="button" class="{{ f.cls }}" onClick="{{ f.onClick }}" onDragOver="{{ f.onDragOver }}" onDragLeave="{{ f.onDragLeave }}" onDrop="{{ f.onDrop }}" style="height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left">
+              <span style="{{ f.dotStyle }}"></span><span style="flex: 1">{{ f.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ f.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
+          <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
+            <sc-if value="{{ q.running }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div></sc-if>
+            <sc-if value="{{ q.hasSub }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div></sc-if>
+            <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
+          </div></sc-if>
+          <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" class="sbox" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}"/></label></div></sc-if>
+        <div style="padding: 0 10px">
+            <sc-if value="{{ noDocs }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ emptyList }}</p><sc-if value="{{ showSampleCta }}" hint-placeholder-val="{{ false }}"><div class="ponly" style="margin: 10px 8px 0"><button type="button" class="btn chip" onClick="{{ loadSamples }}" style="height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 99px; padding: 0 16px; font-size: 14px; color: #1D1C1A">Try with sample documents</button></div></sc-if></sc-if>
+            <sc-for list="{{ docs }}" as="d" hint-placeholder-count="2">
+              <div class="{{ d.rowCls }}" style="overflow: hidden">
+                <div class="{{ d.cardCls }}" draggable="true" title="{{ d.dragTitle }}" onDragStart="{{ d.onDragStart }}" onDragEnd="{{ d.onDragEnd }}" onTouchStart="{{ d.onTouchStart }}" onTouchEnd="{{ d.onTouchEnd }}" onTouchMove="{{ d.onTouchEnd }}" style="border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: grab; -webkit-user-select: none; user-select: none">
+                  <span style="width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font: 600 8px 'Geist Mono', monospace; color: #4A4743">{{ d.kind }}</span>
+                  <div style="min-width: 0; flex: 1">
+                    <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
+                    <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
+                    <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
+                    <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
+                    <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
+                    <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
+                      <div class="sug" style="margin-top: 7px; display: flex; align-items: center; min-width: 0">
+                        <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#6E6A64" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg><span style="color: #6E6A64">File in</span><span style="{{ d.sugDot }}"></span><span>{{ d.sugName }}</span></button>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><span title="{{ d.meta }}" style="width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg></span></sc-if>
+                  <sc-if value="{{ d.ready }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn more tap" onClick="{{ d.onMenu }}" aria-label="{{ d.menuAria }}" style="width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button></sc-if>
                 </div>
-              </sc-if>
+              </div>
             </sc-for>
-          </div>
-        </sc-for>
-      </nav>
-      <div style="flex: none; padding: 0 10px calc(10px + env(safe-area-inset-bottom))">
+            <sc-if value="{{ moreDocs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ showMore }}" style="margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743">{{ moreLabel }}</button></sc-if>
+        </div>
+      </div>
+      <div class="sfoot" style="flex: none; padding: 0 10px">
+        <sc-if value="{{ usage.show }}" hint-placeholder-val="{{ true }}"><div style="padding: 10px 8px 12px"><div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64"><span>{{ usage.label }}</span><span style="font-family: 'Geist Mono', monospace">{{ usage.pct }}</span></div><div style="margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div></sc-if>
         <div aria-hidden="true" style="height: 1px; background: #E7E4DE; margin: 0 8px 8px"></div>
         <button type="button" class="{{ acctRowCls }}" ref="{{ acctBtnRef }}" onClick="{{ toggleAcct }}" aria-haspopup="menu" aria-expanded="{{ acctExpanded }}" aria-controls="acct-menu" aria-label="{{ acctAria }}" style="width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: #4A4743">
           <span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743">{{ initial }}</span>
@@ -127,10 +201,10 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
     </div>
   </aside>
 
-  <main class="panel" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+  <main id="tab-chat" class="panel" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
     <div style="height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px">
       <div style="display: flex; align-items: center; gap: 4px; min-width: 0">
-        <sc-if value="{{ showOpener }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ toggleSide }}" aria-label="Open chats" style="flex: none; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button></sc-if>
+        <sc-if value="{{ showOpener }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap ib wide" onClick="{{ toggleSide }}" aria-label="Open sources panel" title="Open sources panel"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M9.5 4.5v15"></path></svg></button></sc-if>
         <div style="position: relative; min-width: 0">
           <button type="button" class="btn scopebtn tap" onClick="{{ toggleScopeTop }}" aria-haspopup="menu" aria-label="{{ scopeAria }}" style="min-width: 0; height: 34px; border: 0; background: transparent; border-radius: 10px; padding: 0 10px; display: inline-flex; align-items: center; gap: 8px; max-width: 62vw">
             <span style="{{ scopeDot }}"></span><span style="font-size: 14px; font-weight: 600; color: #1D1C1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ scopeName }}</span><span style="font-size: 12.5px; color: #6E6A64; white-space: nowrap">{{ scopeCount }}</span>
@@ -143,10 +217,11 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
         </div>
       </div>
       <div style="display: flex; align-items: center; gap: 6px; flex: none">
-        <sc-if value="{{ showHeaderNew }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn fade tap" onClick="{{ newChat }}" aria-label="New chat" style="height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font-size: 12.5px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg><span class="wide">New chat</span></button></sc-if>
-        <button type="button" class="btn tap" onClick="{{ toggleFiles }}" aria-pressed="{{ filesPressed }}" aria-controls="files-panel" aria-label="Files" style="{{ filesBtnStyle }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><path d="M14.5 4.5v15"></path></svg><span class="wide">Files</span><sc-if value="{{ hasDocCount }}" hint-placeholder-val="{{ true }}"><span class="wide" style="font: 500 11px 'Geist Mono', monospace; opacity: .75">{{ docCount }}</span></sc-if></button>
+        <button type="button" class="{{ histBtnCls }}" ref="{{ histBtnRef }}" onClick="{{ toggleHist }}" aria-haspopup="dialog" aria-expanded="{{ histExpanded }}" aria-controls="hist-pop"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.25"></circle><path d="M12 7.5V12l3 2"></path></svg><span>History</span></button>
+        <button type="button" class="btn tap hbtn sq" onClick="{{ newChat }}" aria-label="New chat" title="New chat"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5H7a2 2 0 0 0-2 2V17a2 2 0 0 0 2 2h9.5a2 2 0 0 0 2-2v-5"></path><path d="M17.5 4.5l2 2L13 13l-2.7.7.7-2.7z"></path></svg></button>
       </div>
     </div>
+
 
     <div ref="{{ threadRef }}" style="flex: 1; overflow-y: auto; padding: 0 20px">
       <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
@@ -190,12 +265,12 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
           </div>
         </sc-for>
         <sc-if value="{{ busyThinking }}" hint-placeholder-val="{{ false }}">
-          <div class="rise" style="display: flex; align-items: center; gap: 12px"><span style="display: inline-flex; gap: 4px"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span class="shim" style="font-size: 13.5px">{{ stageText }}</span></div>
+          <div class="rise" role="status" style="display: flex; align-items: center; gap: 10px"><svg class="ldr v16" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="5" fill="#17695A"></rect><g class="ldr-bars"><rect class="ldr-l" x="4" y="4" width="6" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l2" x="4" y="7" width="8" height="2" rx="1" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-l ldr-l3" x="4" y="11" width="4" height="1" rx=".5" fill="#fff" fill-opacity=".85"></rect><rect class="ldr-hl" x="4" y="7" width="8" height="2" rx="1" fill="#F3E3B0"></rect></g></svg><span class="shim" style="font-size: 13.5px">{{ stageText }}</span></div>
         </sc-if>
       </div>
     </div>
 
-    <div style="flex: none; padding: 0 12px calc(14px + env(safe-area-inset-bottom))">
+    <div class="cmp" style="flex: none; padding: 0 12px">
       <div style="max-width: 680px; margin: 0 auto">
         <sc-if value="{{ showStrip }}" hint-placeholder-val="{{ false }}">
           <div class="rise" style="margin-bottom: 10px; display: flex; justify-content: center; gap: 14px; font-size: 12px; color: #6E6A64"><sc-for list="{{ steps }}" as="sp" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="{{ sp.checkStyle }}"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg></span>{{ sp.short }}</span></sc-for></div>
@@ -231,85 +306,61 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
     </div>
   </main>
 
-  <sc-if value="{{ files }}" hint-placeholder-val="{{ false }}"><button type="button" class="fscrim fade" aria-label="Close files" tabindex="-1" onClick="{{ closeFiles }}"></button></sc-if>
-  <aside id="files-panel" class="{{ filesCls }}" aria-label="Files" aria-hidden="{{ filesHidden }}">
-    <div class="fpanel" ref="{{ filesRef }}">
-      <div class="fgrab" style="flex: none"><span class="grab" aria-hidden="true"></span></div>
-      <sc-if value="{{ showFileList }}" hint-placeholder-val="{{ true }}">
-        <div class="fade" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
-          <div style="height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
-            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Files</h2>
-            <span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ docCount }}</span>
-            <button type="button" class="btn tap ib" data-ffocus="1" onClick="{{ closeFiles }}" aria-label="Close files" style="margin-left: auto"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-          </div>
-          <div style="flex: none; padding: 0 12px; display: flex; gap: 6px">
-            <button type="button" class="btn tap" onClick="{{ pickFile }}" style="flex: 1; height: 34px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 500"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>Upload</button>
-            <button type="button" class="btn tap" onClick="{{ bulkUpload }}" style="flex: 1; height: 34px; border: 1px solid #E7E4DE; background: #fff; color: #1D1C1A; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg>Upload a folder</button>
-          </div>
-          <div style="flex: none; padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64">Folders</div>
-          <div style="flex: none; padding: 0 10px; display: flex; flex-direction: column; gap: 1px">
-            <sc-for list="{{ folders }}" as="f" hint-placeholder-count="4">
-              <button type="button" class="{{ f.cls }}" onClick="{{ f.onClick }}" onDragOver="{{ f.onDragOver }}" onDragLeave="{{ f.onDragLeave }}" onDrop="{{ f.onDrop }}" style="height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left">
-                <span style="{{ f.dotStyle }}"></span><span style="flex: 1">{{ f.name }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ f.count }}</span>
-              </button>
-            </sc-for>
-          </div>
-          <div style="flex: none; padding: 16px 18px 6px; display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; color: #6E6A64"><span>{{ listTitle }}</span><span>{{ dragHint }}</span></div>
-          <sc-if value="{{ q.show }}" hint-placeholder-val="{{ false }}"><div class="rise" style="flex: none; margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px"><span style="font-weight: 500">{{ q.title }}</span><span style="font: 500 11px 'Geist Mono', monospace; color: #6E6A64">{{ q.count }}</span></div>
-            <sc-if value="{{ q.running }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ q.barStyle }}"></div></div></sc-if>
-            <sc-if value="{{ q.hasSub }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 7px; font-size: 11.5px; color: #6E6A64">{{ q.sub }}</div></sc-if>
-            <sc-if value="{{ q.finished }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap"><sc-if value="{{ q.canFile }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn tap" onClick="{{ q.onFile }}" style="height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500">{{ q.fileLabel }}</button></sc-if><button type="button" class="btn tap" onClick="{{ q.onDismiss }}" style="height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px">Done</button></div></sc-if>
-          </div></sc-if>
-          <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><div style="flex: none; padding: 0 10px 8px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search files</span><input type="search" class="sbox" value="{{ search }}" onChange="{{ onSearch }}" placeholder="{{ searchHint }}"/></label></div></sc-if>
-          <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px">
-            <sc-if value="{{ noDocs }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ emptyList }}</p></sc-if>
-            <sc-for list="{{ docs }}" as="d" hint-placeholder-count="2">
-              <div class="{{ d.rowCls }}" style="overflow: hidden">
-                <div class="{{ d.cardCls }}" draggable="true" title="{{ d.dragTitle }}" onDragStart="{{ d.onDragStart }}" onDragEnd="{{ d.onDragEnd }}" onTouchStart="{{ d.onTouchStart }}" onTouchEnd="{{ d.onTouchEnd }}" onTouchMove="{{ d.onTouchEnd }}" style="border-radius: 10px; padding: 8px; display: flex; gap: 10px; align-items: flex-start; cursor: grab; -webkit-user-select: none; user-select: none">
-                  <span style="width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font: 600 8px 'Geist Mono', monospace; color: #4A4743">{{ d.kind }}</span>
-                  <div style="min-width: 0; flex: 1">
-                    <button type="button" class="ell" onClick="{{ d.onChat }}" title="{{ d.nameTitle }}" style="display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A">{{ d.name }}</button>
-                    <div class="ell" style="font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px"><sc-if value="{{ d.hasFolder }}" hint-placeholder-val="{{ false }}"><span style="{{ d.dotStyle }}"></span><span>{{ d.folderName }}</span><span aria-hidden="true">·</span></sc-if><span class="ell">{{ d.meta }}</span></div>
-                    <sc-if value="{{ d.busy }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden"><div class="bar" style="{{ d.barStyle }}"></div></div></sc-if>
-                    <sc-if value="{{ d.failed }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E"><span class="ell" style="flex: 1">{{ d.failReason }}</span><button type="button" class="btn" onClick="{{ d.onRemove }}" style="height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none">Remove</button></div></sc-if>
-                    <sc-if value="{{ d.warn }}" hint-placeholder-val="{{ false }}"><div class="ell" title="{{ d.warnTitle }}" style="margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center"><span style="width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E"></span><span class="ell">AI instructions ignored</span></div></sc-if>
-                    <sc-if value="{{ d.suggest }}" hint-placeholder-val="{{ false }}">
-                      <div class="sug" style="margin-top: 7px; display: flex; align-items: center; min-width: 0">
-                        <button type="button" class="btn sgbtn" onClick="{{ d.onAccept }}" title="{{ d.sugTitle }}" aria-label="{{ d.sugAria }}" style="border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#6E6A64" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg><span style="color: #6E6A64">File in</span><span style="{{ d.sugDot }}"></span><span>{{ d.sugName }}</span></button>
-                      </div>
-                    </sc-if>
-                  </div>
-                  <sc-if value="{{ d.ready }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn more tap" onClick="{{ d.onMenu }}" aria-label="{{ d.menuAria }}" style="width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button></sc-if>
-                </div>
-              </div>
-            </sc-for>
-            <sc-if value="{{ moreDocs }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ showMore }}" style="margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743">{{ moreLabel }}</button></sc-if>
-          </div>
-          <sc-if value="{{ usage.show }}" hint-placeholder-val="{{ true }}"><div style="flex: none; padding: 0 18px 14px"><div aria-hidden="true" style="height: 1px; background: #E7E4DE; margin-bottom: 12px"></div><div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64"><span>{{ usage.label }}</span><span style="font-family: 'Geist Mono', monospace">{{ usage.pct }}</span></div><div style="margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden"><div class="qbar" style="{{ usage.barStyle }}"></div></div></div></sc-if>
-        </div>
-      </sc-if>
-      <sc-if value="{{ showSource }}" hint-placeholder-val="{{ false }}">
-        <div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
-          <div style="height: 52px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px">
-            <button type="button" class="btn tap ib" data-ffocus="1" onClick="{{ backToFiles }}" aria-label="Back to files"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6"></path></svg></button>
-            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Source {{ sv.n }}</h2>
-            <button type="button" class="btn tap ib" onClick="{{ closeFiles }}" aria-label="Close files" style="margin-left: auto"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-          </div>
-          <div class="rise" style="flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 16px">
+  <sc-if value="{{ svOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="svscrim fade" aria-label="Close source" tabindex="-1" onClick="{{ closeSource }}"></button></sc-if>
+  <aside id="source-panel" class="{{ svCls }}" aria-label="Source" aria-hidden="{{ svHidden }}">
+    <div class="svpanel" ref="{{ svRef }}">
+      <div class="svgrab" style="flex: none"><span class="grab" aria-hidden="true"></span></div>
+      <div style="height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 600">Source {{ sv.n }}</h2>
+        <button type="button" class="btn tap ib" data-svfocus="1" onClick="{{ closeSource }}" aria-label="Close source" title="Close (Esc)" style="margin-left: auto"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 16px">
+        <div class="rise">
             <div style="border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 10px 28px -22px rgba(29,28,26,.2)">
-              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0"><span style="font: 500 10.5px 'Geist Mono', monospace; background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none">{{ sv.n }}</span><span class="ell" title="{{ sv.name }}" style="font-weight: 500; color: #1D1C1A">{{ sv.name }}</span></div>
-              <div style="margin-top: 4px; font-size: 12px; color: #6E6A64">{{ sv.where }} · version {{ sv.version }}</div>
-              <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>Exact match in the file</div>
-              <sc-if value="{{ sv.outdated }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 8px; padding: 6px 10px">{{ sv.outdatedText }}</p></sc-if>
-              <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"><sc-for list="{{ sv.parts }}" as="p" hint-placeholder-count="3"><sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">{{ p.t }}</sc-if><sc-if value="{{ p.mark }}" hint-placeholder-val="{{ false }}"><mark style="background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px">{{ p.t }}</mark></sc-if></sc-for></p>
-            </div>
-            <p style="margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: #6E6A64">Highlighted words are the exact text the answer quoted. They were checked against this version of the file.</p>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0"><span style="font: 500 10.5px 'Geist Mono', monospace; background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none">{{ sv.n }}</span><span class="ell" title="{{ sv.name }}" style="font-weight: 500; color: #1D1C1A">{{ sv.name }}</span></div>
+            <div style="margin-top: 4px; font-size: 12px; color: #6E6A64">{{ sv.where }} · version {{ sv.version }}</div>
+            <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>Exact match in the file</div>
+            <sc-if value="{{ sv.outdated }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 8px; padding: 6px 10px">{{ sv.outdatedText }}</p></sc-if>
+            <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"><sc-for list="{{ sv.parts }}" as="p" hint-placeholder-count="3"><sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}">{{ p.t }}</sc-if><sc-if value="{{ p.mark }}" hint-placeholder-val="{{ false }}"><mark style="background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px">{{ p.t }}</mark></sc-if></sc-for></p>
           </div>
+          <p style="margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: #6E6A64">Highlighted words are the exact text the answer quoted. They were checked against this version of the file.</p>
         </div>
-      </sc-if>
+      </div>
     </div>
   </aside>
+  </div>
+
+  <nav class="tabbar" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" class="btn tab" aria-selected="{{ tabFilesSel }}" aria-controls="tab-files" onClick="{{ showFilesTab }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"></path></svg><span>Files</span></button>
+    <button type="button" role="tab" class="btn tab" aria-selected="{{ tabChatSel }}" aria-controls="tab-chat" onClick="{{ showChatTab }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 5h14v10H10l-5 4z"></path></svg><span>Chat</span></button>
+  </nav>
+
+  <sc-if value="{{ histOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close history" tabindex="-1" onClick="{{ closeHist }}"></button></sc-if>
+  <div id="hist-pop" class="{{ histCls }}" aria-hidden="{{ histHidden }}" style="{{ histPosStyle }}">
+    <div role="dialog" aria-label="Chat history" ref="{{ histRef }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08); display: flex; flex-direction: column; max-height: min(540px, 74vh)">
+      <span class="grab" aria-hidden="true"></span>
+      <button type="button" class="btn mi" data-hnew="1" onClick="{{ newChatFromHist }}" style="flex: none; color: #1D1C1A; font-weight: 500"><span aria-hidden="true" style="width: 16px; display: inline-flex; justify-content: center; flex: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="flex: 1">New chat</span></button>
+      <sc-if value="{{ showChatSearch }}" hint-placeholder-val="{{ true }}"><div style="flex: none; padding: 4px 3px 2px"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search chats</span><input type="search" class="sbox" data-hsearch="1" value="{{ chatQ }}" onChange="{{ onChatQ }}" placeholder="Search chats"/></label></div></sc-if>
+      <nav aria-label="Past chats" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 4px">
+          <sc-if value="{{ noChats }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 8px 0; font-size: 12.5px; line-height: 1.5; color: #6E6A64">{{ chatEmpty }}</p></sc-if>
+          <sc-for list="{{ chatGroups }}" as="g" hint-placeholder-count="3">
+            <div style="padding: 12px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64">{{ g.label }}</div>
+            <div style="display: flex; flex-direction: column; gap: 1px">
+              <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="3">
+                <sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}"><label style="display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Chat title</span><input class="renin" ref="{{ c.renameRef }}" value="{{ c.draft }}" onChange="{{ c.onDraft }}" onKeyDown="{{ c.onKey }}" onBlur="{{ c.onCommit }}" maxlength="80"/></label></sc-if>
+                <sc-if value="{{ c.viewing }}" hint-placeholder-val="{{ true }}">
+                  <div class="{{ c.cls }}">
+                    <button type="button" class="ell" onClick="{{ c.onOpen }}" aria-current="{{ c.current }}" title="{{ c.title }}" style="flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: #1D1C1A">{{ c.title }}</button>
+                    <button type="button" class="btn more tap" onClick="{{ c.onMenu }}" aria-label="{{ c.menuAria }}" aria-haspopup="menu" aria-expanded="{{ c.menuOpen }}" style="width: 28px; height: 28px; margin-right: 3px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg></button>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+          </sc-for>
+      </nav>
+      <button type="button" class="btn tap ponly" onClick="{{ closeHist }}" style="flex: none; margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743">Close</button>
+    </div>
+  </div>
   <sc-if value="{{ actOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeAct }}"></button></sc-if>
   <div class="{{ actCls }}" aria-hidden="{{ actHidden }}" style="{{ actPosStyle }}">
     <div role="menu" aria-labelledby="act-title" ref="{{ actRef }}" onKeyDown="{{ actKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
@@ -339,7 +390,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
       </div>
     </div>
   </div>
-  <sc-if value="{{ cactOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim" aria-label="Close menu" tabindex="-1" onClick="{{ closeCact }}"></button></sc-if>
+  <sc-if value="{{ cactOpen }}" hint-placeholder-val="{{ false }}"><button type="button" class="popscrim over" aria-label="Close menu" tabindex="-1" onClick="{{ closeCact }}"></button></sc-if>
   <div class="{{ cactCls }}" aria-hidden="{{ cactHidden }}" style="{{ cactPosStyle }}">
     <div role="menu" aria-labelledby="cact-title" ref="{{ cactRef }}" onKeyDown="{{ cactKey }}" style="background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)">
       <span class="grab" aria-hidden="true"></span>
@@ -383,8 +434,8 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, drawer: false, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null,
-      chats: [], chatId: null, chatQ: "", renaming: null, renameDraft: "", cact: null, chatDel: null, acct: false, files: false, fview: "list", src: null, credits: 500, busyChat: null };
+    this.state = { screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null,
+      chats: [], chatId: null, chatQ: "", renaming: null, renameDraft: "", cact: null, chatDel: null, acct: false, hist: false, histPos: null, tab: "files", src: null, credits: 500, busyChat: null };
     this.timers = [];
     this.seq = 1;
     this.thread = null;
@@ -392,21 +443,28 @@ class Component extends DCLogic {
     this.demoStart = Date.now();
   }
   componentDidMount() {
-    // Review shortcut: ?demo=returning opens a signed-in returning account (past chats and files).
-    if (typeof location !== "undefined" && /[?&]demo=returning\b/.test(location.search)) { this.setState({ screen: "app", mode: "signin" }); this.seedReturning(); }
-    this.setState({ files: this.isDesktop() });
+    // Review shortcuts: ?demo=returning opens a signed-in returning account (past chats and files), through the launch state;
+    // ?demo=loader shows only the loader showcase (16 to 48 px, light and dark).
+    const search = typeof location !== "undefined" ? location.search || "" : "";
+    if (/[?&]demo=loader\b/.test(search)) this.setState({ screen: "loader" });
+    else if (/[?&]demo=returning\b/.test(search)) { this.setState({ mode: "signin" }); this.launch(true); }
+    // Escape closes one layer at a time, innermost first: rename, the chat delete confirm, the chat row menu,
+    // other menus and dialogs, then the History dropdown, then the source viewer.
     this.onEsc = (e) => {
       if (e.key !== "Escape") return;
       const st = this.state;
+      const refocus = (el) => { if (el && el.focus) el.focus(); };
       if (st.renaming) { this.setState({ renaming: null }); return; }
-      if (st.actFor || st.moveFor || st.dialog || st.scopeMenu || st.scopeTop || st.cact || st.acct || st.chatDel) {
+      if (st.chatDel) { this.setState({ chatDel: null }); return; }
+      if (st.cact) { this.setState({ cact: null }); return; }
+      if (st.actFor || st.moveFor || st.dialog || st.scopeMenu || st.scopeTop || st.acct) {
         const back = st.acct ? this.acctBtn : null;
-        this.setState({ actFor: null, moveFor: null, dialog: null, scopeMenu: false, scopeTop: false, cact: null, acct: false, chatDel: null });
-        if (back && back.focus) back.focus();
+        this.setState({ actFor: null, moveFor: null, dialog: null, scopeMenu: false, scopeTop: false, acct: false });
+        refocus(back);
         return;
       }
-      if (st.files && !this.isDesktop()) this.setState({ files: false });
-      else if (st.drawer) this.setState({ drawer: false });
+      if (st.hist) { this.setState({ hist: false }); refocus(this.histBtn); return; }
+      if (st.src) this.setState({ src: null });
     };
     document.addEventListener("keydown", this.onEsc);
     const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -457,7 +515,7 @@ class Component extends DCLogic {
     else if (e.key === "ArrowUp") { e.preventDefault(); (items[(i - 1 + items.length) % items.length] || items[0]).focus(); }
     else if (e.key === "Home") { e.preventDefault(); if (items[0]) items[0].focus(); }
     else if (e.key === "End") { e.preventDefault(); if (items.length) items[items.length - 1].focus(); }
-    else if (e.key === "Escape" || e.key === "Tab") close();
+    else if (e.key === "Escape" || e.key === "Tab") { if (e.key === "Escape" && e.stopPropagation) e.stopPropagation(); close(); }
   }
   focusFirst(el, open, flag) {
     if (el && open && !this[flag]) { this[flag] = true; setTimeout(() => { const b = el.querySelector('[role="menuitem"]'); if (b) b.focus(); }, 30); }
@@ -477,14 +535,14 @@ class Component extends DCLogic {
   withMsgs(s, cid, fn) { return s.chatId === cid ? { msgs: fn(s.msgs) } : { chats: s.chats.map((c) => (c.id === cid ? { ...c, msgs: fn(c.msgs) } : c)) }; }
   loadChat(id) {
     this.setState((s) => {
-      if (s.chatId === id) return { drawer: false };
+      if (s.chatId === id) return { hist: false, tab: "chat" };
       const chats = this.stash(s);
       const c = chats.find((x) => x.id === id);
       if (!c) return {};
-      return { chats, chatId: id, msgs: c.msgs, drawer: false, cact: null, renaming: null, src: null, fview: "list", scopeMenu: false, scopeTop: false };
+      return { chats, chatId: id, msgs: c.msgs, hist: false, tab: "chat", cact: null, renaming: null, src: null, scopeMenu: false, scopeTop: false };
     });
   }
-  newChat() { this.setState((s) => ({ chats: this.stash(s), chatId: null, msgs: [], drawer: false, cact: null, src: null, fview: "list" })); }
+  newChat() { this.setState((s) => ({ chats: this.stash(s), chatId: null, msgs: [], hist: false, tab: "chat", cact: null, renaming: null, src: null })); }
   startRename(c) { this.setState({ cact: null, renaming: c.id, renameDraft: c.title }); this.renFocused = false; }
   commitRename() {
     const st = this.state;
@@ -495,12 +553,18 @@ class Component extends DCLogic {
   deleteChat() {
     const c = this.state.chatDel;
     if (!c) return;
-    this.setState((s) => ({ chatDel: null, chats: s.chats.filter((x) => x.id !== c.id), ...(s.chatId === c.id ? { chatId: null, msgs: [], src: null, fview: "list" } : {}) }));
+    this.setState((s) => ({ chatDel: null, chats: s.chats.filter((x) => x.id !== c.id), ...(s.chatId === c.id ? { chatId: null, msgs: [], src: null } : {}) }));
     this.notify("Deleted the chat \u201c" + c.title + "\u201d.");
   }
   signOut() {
-    this.setState({ screen: "signup", mode: "signin", msgs: [], docs: [], drawer: false, chats: [], chatId: null, chatQ: "", renaming: null, cact: null, chatDel: null, acct: false, actFor: null,
-      files: this.isDesktop(), fview: "list", src: null, credits: 500, scope: "all", queue: null, openedSource: false, firstVerified: null, busy: false, busyChat: null });
+    this.setState({ screen: "signup", mode: "signin", msgs: [], docs: [], chats: [], chatId: null, chatQ: "", renaming: null, cact: null, chatDel: null, acct: false, actFor: null,
+      hist: false, tab: "files", src: null, credits: 500, scope: "all", queue: null, openedSource: false, firstVerified: null, busy: false, busyChat: null });
+  }
+  // After sign-in or sign-up: a short launch state (the loader and "Opening your documents"), then the app and its first-visit animation.
+  launch(returning) {
+    this.setState({ screen: "launch", signing: false, leaving: false, pw: "", showPw: false });
+    if (returning) this.seedReturning();
+    this.after(() => { if (this.state.screen === "launch") this.setState({ screen: "app" }); }, 900);
   }
   segTotal(a) { return a.segs.reduce((n, x) => n + (x.c ? 1 : (x.t || x.b).length), 0); }
   seedReturning() {
@@ -524,18 +588,26 @@ class Component extends DCLogic {
       ["week", "Who pays interest on late invoices?", true],
     ];
     const chats = seed.map(([group, q, none]) => ({ id: this.id(), group, title: this.autoTitle(q), msgs: exchange(q, none) }));
-    this.setState({ docs, chats, chatId: null, msgs: [], openedSource: true, firstVerified: "seeded", credits: 412, files: this.isDesktop(), fview: "list", src: null });
+    this.setState({ docs, chats, chatId: null, msgs: [], openedSource: true, firstVerified: "seeded", credits: 412, hist: false, tab: "chat", src: null });
   }
   openSource(mid, n) {
     const firstOpen = !this.state.openedSource;
-    this.setState({ openedSource: true, files: true, fview: "source", src: { mid, n }, drawer: false, actFor: null });
-    this.after(() => { const b = this.filesEl && this.filesEl.querySelector && this.filesEl.querySelector("[data-ffocus]"); if (b && !this.isDesktop()) b.focus(); }, 80);
+    this.setState({ openedSource: true, src: { mid, n }, actFor: null, hist: false, cact: null });
+    // Below desktop the viewer covers the chat, so move focus into it; on desktop it sits beside the chat and focus stays put.
+    this.after(() => { const b = this.svEl && this.svEl.querySelector && this.svEl.querySelector("[data-svfocus]"); if (b && !this.isDesktop()) b.focus(); }, 80);
     if (firstOpen) this.after(() => this.notify("That's the whole loop: upload, ask, check the source."), 600);
   }
-  toggleFiles() {
-    const open = !this.state.files;
-    this.setState({ files: open, fview: "list" });
-    if (open && !this.isDesktop()) this.after(() => { const b = this.filesEl && this.filesEl.querySelector && this.filesEl.querySelector("[data-ffocus]"); if (b) b.focus(); }, 80);
+  // ---- History dropdown (chat header): a popover under its button; a bottom sheet on phones (CSS)
+  toggleHist(e) {
+    if (this.state.hist) { this.setState({ hist: false, cact: null }); return; }
+    const rc = this.rectOf(e, { left: window.innerWidth - 180, right: window.innerWidth - 56, top: 20, bottom: 52 });
+    this.setState({ hist: true, cact: null, acct: false, actFor: null, scopeMenu: false, scopeTop: false,
+      histPos: { right: Math.max(8, Math.round(window.innerWidth - rc.right)), top: Math.round(rc.bottom + 6) } });
+  }
+  histPosStyle() {
+    const p = this.state.histPos;
+    if (this.isPhone()) return "";
+    return p ? "left: auto; right: " + p.right + "px; top: " + p.top + "px" : "left: -999px; top: 0";
   }
 
   folderList() {
@@ -561,10 +633,12 @@ class Component extends DCLogic {
     const f = this.folderOf(sc);
     return { name: f.name, phrase: "the " + f.name + " folder", count, n, dot: this.dot(f.color) };
   }
-  setScope(scope) {
-    if (scope === this.state.scope) { this.setState((s) => ({ scopeMenu: false, scopeTop: false, drawer: false, files: this.isDesktop() ? s.files : false })); return; }
+  // toChat: on phones, choosing a file to chat with switches to the Chat tab (folder picks stay on Files).
+  setScope(scope, toChat) {
+    const tab = toChat ? { tab: "chat" } : {};
+    if (scope === this.state.scope) { this.setState({ scopeMenu: false, scopeTop: false, ...tab }); return; }
     const info = this.scopeInfo(scope);
-    this.setState((s) => ({ scope, scopeMenu: false, scopeTop: false, drawer: false, files: this.isDesktop() ? s.files : false, msgs: s.msgs.length ? [...s.msgs, { id: this.id(), role: "divider", text: "Now asking " + info.phrase, dot: info.dot }] : s.msgs }));
+    this.setState((s) => ({ scope, scopeMenu: false, scopeTop: false, ...tab, msgs: s.msgs.length ? [...s.msgs, { id: this.id(), role: "divider", text: "Now asking " + info.phrase, dot: info.dot }] : s.msgs }));
   }
   dot(color, size) { return "width: " + (size || 8) + "px; height: " + (size || 8) + "px; border-radius: 3px; flex: none; background: " + color; }
   moveDoc(id, folder) {
@@ -587,7 +661,7 @@ class Component extends DCLogic {
         if (!this.sampling) {
           const cur = this.scopeInfo();
           this.notify(doc.name + " is ready.", [
-            { label: "Chat with this file", primary: true, onClick: () => { this.setScope("doc:" + doc.id); this.setState({ toastOn: false }); } },
+            { label: "Chat with this file", primary: true, onClick: () => { this.setScope("doc:" + doc.id, true); this.setState({ toastOn: false }); } },
             { label: "Keep " + cur.name, onClick: () => this.setState({ toastOn: false }) },
           ]);
         } else if (key === "vendor") { this.sampling = false; this.notify("Samples are ready. File them into folders, or just ask."); }
@@ -624,7 +698,7 @@ class Component extends DCLogic {
         sug: { folder: k[1], what: k[2], why: k[3] }, bad: i === 17 ? "Over the 25 MB file limit" : i === 39 ? "Not a real PDF, so it was skipped" : null });
     }
     this.qFiles = files; this.qNext = 0; this.qRunning = 0;
-    this.setState({ drawer: false, search: "", showN: 40, queue: { total, done: 0, failed: 0, skipped: 60 - total, startedAt: Date.now(), finishedAt: 0 } });
+    this.setState({ tab: "files", search: "", showN: 40, queue: { total, done: 0, failed: 0, skipped: 60 - total, startedAt: Date.now(), finishedAt: 0 } });
     this.pump();
   }
   pump() {
@@ -677,7 +751,10 @@ class Component extends DCLogic {
     this.setState({ dialog: null });
     this.setDoc(doc.id, { leaving: true });
     this.after(() => {
-      this.setState((s) => ({ docs: s.docs.filter((d) => d.id !== doc.id), scope: s.scope === "doc:" + doc.id ? "all" : s.scope }));
+      this.setState((s) => {
+        const m = s.src && s.msgs.find((x) => x.id === s.src.mid);
+        return { docs: s.docs.filter((d) => d.id !== doc.id), scope: s.scope === "doc:" + doc.id ? "all" : s.scope, src: m && m.a && m.a.doc === doc.key ? null : s.src };
+      });
       this.notify("Deleted " + doc.name + ". Answers that quoted it are gone too.");
     }, 320);
   }
@@ -790,7 +867,7 @@ class Component extends DCLogic {
       failed: d.status === "failed", failReason: d.failReason || "", onRemove: () => this.setState((s) => ({ docs: s.docs.filter((x) => x.id !== d.id) })),
       cardCls: "rise rowcard" + (st.scope === "doc:" + d.id ? " docsel" : ""),
       chatLabel: st.scope === "doc:" + d.id ? "Chatting with this" : "Chat with this",
-      onChat: () => this.setScope("doc:" + d.id),
+      onChat: () => this.setScope("doc:" + d.id, true),
       hasFolder: !!d.folder, folderName: d.folder ? this.folderOf(d.folder).name : "", dotStyle: this.dot(d.folder ? this.folderOf(d.folder).color : "#ccc", 6),
       suggest: !!d.suggest && d.status === "ready", sugWhat: d.suggest ? d.suggest.what : "", sugWhy: d.suggest ? d.suggest.why : "",
       sugName: d.suggest ? this.folderOf(d.suggest.folder).name : "", sugDot: this.dot(d.suggest ? this.folderOf(d.suggest.folder).color : "#ccc", 7),
@@ -816,7 +893,7 @@ class Component extends DCLogic {
       onVersion: () => this.newVersion(d),
       onDelete: () => this.setState({ dialog: d }),
     }));
-    const shownSrc = (mid, n) => !!(st.files && st.fview === "source" && st.src && st.src.mid === mid && st.src.n === n);
+    const shownSrc = (mid, n) => !!(st.src && st.src.mid === mid && st.src.n === n);
     const msgs = st.msgs.map((m) => {
       if (m.role === "divider") return { isDivider: true, text: m.text, dotStyle: m.dot };
       if (m.role !== "answer") return { isUser: m.role === "user", isNone: m.role === "none", isAnswer: false, text: m.text };
@@ -849,7 +926,7 @@ class Component extends DCLogic {
     const hasDocs = docsReady.length > 0;
     const busyThinking = st.busy && st.busyChat === st.chatId && !st.msgs.some((m) => m.role === "answer" && !m.done);
     const sv = (() => {
-      if (st.fview !== "source" || !st.src) return null;
+      if (!st.src) return null;
       const m = st.msgs.find((x) => x.id === st.src.mid && x.role === "answer");
       if (!m) return null;
       const doc = st.docs.find((d) => d.key === m.a.doc && !d.leaving);
@@ -870,18 +947,20 @@ class Component extends DCLogic {
           cls: "crow" + (active ? " sel" : "") + (open ? " mopen" : ""),
           menuAria: "More actions for " + c.title, menuOpen: open ? "true" : "false",
           onOpen: () => this.loadChat(c.id),
-          onMenu: (e) => this.setState({ cact: c, cactPos: this.popPos(this.rectOf(e, { left: 10, right: 262, top: 200, bottom: 228 }), 140) }),
+          onMenu: (e) => this.setState({ cact: c, cactPos: this.popPos(this.rectOf(e, { left: window.innerWidth - 340, right: window.innerWidth - 40, top: 120, bottom: 148 }), 140) }),
           draft: st.renameDraft || "",
           onDraft: (e) => this.setState({ renameDraft: e.target.value }),
-          onKey: (e) => { if (e.key === "Enter") { e.preventDefault(); this.commitRename(); } else if (e.key === "Escape") { e.preventDefault(); this.setState({ renaming: null }); } },
+          onKey: (e) => { if (e.key === "Enter") { e.preventDefault(); this.commitRename(); } else if (e.key === "Escape") { e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); this.setState({ renaming: null }); } },
           onCommit: () => this.commitRename(),
           renameRef: (el) => { if (el && !this.renFocused) { this.renFocused = true; setTimeout(() => { el.focus(); if (el.select) el.select(); }, 20); } },
         };
       }),
     })).filter((g) => g.items.length);
     const credits = st.credits == null ? 500 : st.credits;
+    if (sv) this.lastSv = sv; // keeps the card filled while the viewer animates shut
+    const tab = st.tab === "chat" ? "chat" : "files";
     return {
-      isSignup: st.screen === "signup", isApp: st.screen === "app", signing: st.signing, email: st.email,
+      isSignup: st.screen === "signup", isApp: st.screen === "app", isLaunch: st.screen === "launch", isLoaderDemo: st.screen === "loader", signing: st.signing, email: st.email,
       initial: (st.email || "y").charAt(0).toUpperCase(),
       authTitle: st.mode === "signup" ? "Create your account" : "Welcome back",
       authButton: st.signing ? (st.mode === "signup" ? "Creating account" : "Signing in") : st.mode === "signup" ? "Create account" : "Sign in",
@@ -897,27 +976,42 @@ class Component extends DCLogic {
       hasEmailErr: !!(st.errs && st.errs.email), emailErr: (st.errs && st.errs.email) || "", emailInvalid: st.errs && st.errs.email ? "true" : "false",
       hasPwErr: !!(st.errs && st.errs.pw), pwErr: (st.errs && st.errs.pw) || "", pwInvalid: st.errs && st.errs.pw ? "true" : "false",
       hasAuthErr: !!st.authErr, authErr: st.authErr || "",
-      submitAuth: (e) => { e.preventDefault(); if (st.signing) return; const errs = this.authErrors(); this.setState({ errs, authErr: "" }); if (errs.email || errs.pw) return; if (typeof navigator !== "undefined" && navigator.onLine === false) { this.setState({ authErr: "You're offline. Check your connection and try again." }); return; } this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); const returning = st.mode === "signin"; this.after(() => { this.setState({ signing: false, leaving: false, screen: "app", pw: "", showPw: false }); if (returning) this.seedReturning(); }, 1250); },
+      submitAuth: (e) => { e.preventDefault(); if (st.signing) return; const errs = this.authErrors(); this.setState({ errs, authErr: "" }); if (errs.email || errs.pw) return; if (typeof navigator !== "undefined" && navigator.onLine === false) { this.setState({ authErr: "You're offline. Check your connection and try again." }); return; } this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); const returning = st.mode === "signin"; this.after(() => this.launch(returning), 1250); },
       signupCls: st.leaving ? "screen leave" : "screen",
       demo: this.demoVals(st.demoT || 0),
       showSteps: !st.msgs.length && !this.allSteps(), showStrip: st.msgs.length > 0 && !this.allSteps() && !st.stripDone,
       steps: this.stepVals(),
       signOut: () => this.signOut(),
-      sideCls: "side" + (st.side ? "" : " shut") + (st.drawer ? " drawer" : ""),
-      drawer: st.drawer, closeDrawer: () => this.setState({ drawer: false }),
-      showOpener: !st.side || this.isPhone(),
-      showHeaderNew: st.msgs.length > 0 && (!st.side || this.isPhone()),
+      appCls: "screen app " + (tab === "files" ? "t-files" : "t-chat"),
+      tab, tabFilesSel: tab === "files" ? "true" : "false", tabChatSel: tab === "chat" ? "true" : "false",
+      showFilesTab: () => this.setState({ tab: "files", hist: false, cact: null }), showChatTab: () => this.setState({ tab: "chat" }),
+      sideCls: "side" + (st.side ? "" : " shut"), sideOpen: !!st.side,
+      showOpener: !st.side,
+      histOpen: !!st.hist, histExpanded: st.hist ? "true" : "false", histHidden: st.hist ? "false" : "true",
+      histCls: "pop hist" + (st.hist ? " on" : ""), histPosStyle: this.histPosStyle(),
+      histBtnCls: "btn tap hbtn" + (st.hist ? " on" : ""),
+      histBtnRef: (el) => { this.histBtn = el; },
+      histRef: (el) => {
+        this.histEl = el;
+        if (el && st.hist && !this.histFocused) {
+          this.histFocused = true;
+          setTimeout(() => { const b = el.querySelector(this.isPhone() ? "[data-hnew]" : "[data-hsearch]") || el.querySelector("[data-hnew]"); if (b) b.focus(); }, 30);
+        }
+        if (!st.hist) this.histFocused = false;
+      },
+      toggleHist: (e) => this.toggleHist(e), closeHist: () => this.setState({ hist: false, cact: null }),
+      newChatFromHist: () => { this.newChat(); if (this.histBtn && this.histBtn.focus) this.histBtn.focus(); },
       showChatSearch: st.chats.length > 0, chatQ: st.chatQ || "", onChatQ: (e) => this.setState({ chatQ: e.target.value }),
       chatGroups, noChats: chatGroups.length === 0,
       chatEmpty: st.chats.length ? "No chats match \u201c" + (st.chatQ || "").trim() + "\u201d." : "No chats yet. Your questions and their sourced answers will be kept here.",
-      cactOpen: !!st.cact, cactCls: "pop" + (st.cact ? " on" : "") + (st.cactPos && st.cactPos.up ? " up" : ""), cactHidden: st.cact ? "false" : "true",
+      cactOpen: !!st.cact, cactCls: "pop over" + (st.cact ? " on" : "") + (st.cactPos && st.cactPos.up ? " up" : ""), cactHidden: st.cact ? "false" : "true",
       cactPosStyle: this.posStyle(st.cact ? st.cactPos : null), cactTitle: st.cact ? st.cact.title : "",
       cactRef: (el) => { this.cactEl = el; this.focusFirst(el, !!st.cact, "cactFocused"); },
       cactKey: (e) => this.menuKey(e, this.cactEl, () => this.setState({ cact: null })),
       closeCact: () => this.setState({ cact: null }),
       startRename: () => st.cact && this.startRename(st.cact),
       askDeleteChat: () => st.cact && this.setState({ cact: null, chatDel: st.cact }),
-      chatDelCls: st.chatDel ? "ov on" : "ov", chatDelHidden: st.chatDel ? "false" : "true",
+      chatDelCls: st.chatDel ? "ov top on" : "ov top", chatDelHidden: st.chatDel ? "false" : "true",
       chatDelText: st.chatDel ? "\u201c" + st.chatDel.title + "\u201d and its answers are removed from your history. Your files are not touched." : "",
       closeChatDel: () => this.setState({ chatDel: null }), confirmDeleteChat: () => this.deleteChat(),
       acctOpen: !!st.acct, acctExpanded: st.acct ? "true" : "false", acctHidden: st.acct ? "false" : "true",
@@ -938,17 +1032,14 @@ class Component extends DCLogic {
         { label: "Settings", icon: "gear", run: () => this.notify("Settings are not part of this prototype.") },
         { label: "Sign out", icon: "out", divider: true, run: () => this.signOut() },
       ].map((o) => ({ label: o.label, divider: !!o.divider, iGear: o.icon === "gear", iOut: o.icon === "out", onClick: () => { this.setState({ acct: false }); o.run(); } })),
-      files: !!st.files, filesPressed: st.files ? "true" : "false", filesHidden: st.files ? "false" : "true",
-      filesCls: "files" + (st.files ? " open" : " shut"),
-      filesRef: (el) => { this.filesEl = el; },
-      toggleFiles: () => this.toggleFiles(), closeFiles: () => this.setState({ files: false }),
-      backToFiles: () => this.setState({ fview: "list" }),
-      filesBtnStyle: "height: 32px; min-width: 32px; border-radius: 9px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; flex: none; transition: background .2s, border-color .2s, color .2s; " + (st.files ? "border: 1px solid #BFD9CF; background: #EAF3EF; color: #17695A" : "border: 1px solid #E7E4DE; background: #fff; color: #4A4743"),
+      svOpen: !!sv, svCls: "sv" + (sv ? " open" : ""), svHidden: sv ? "false" : "true",
+      svRef: (el) => { this.svEl = el; },
+      closeSource: () => this.setState({ src: null }),
       docCount: String(st.docs.length), hasDocCount: st.docs.length > 0,
-      showSource: !!sv, showFileList: !sv, sv: sv || { n: "", name: "", where: "", version: "", outdated: false, outdatedText: "", parts: [] },
-      toggleSide: () => (this.isPhone() ? this.setState({ drawer: !st.drawer }) : this.setState({ side: !st.side })),
+      sv: sv || this.lastSv || { n: "", name: "", where: "", version: "", outdated: false, outdatedText: "", parts: [] },
+      toggleSide: () => this.setState({ side: !st.side }),
       newChat: () => this.newChat(),
-      pickFile: () => { this.setState({ drawer: false }); this.upload(st.docs.some((d) => d.key === "msa") ? "handbook" : "msa"); },
+      pickFile: () => { this.upload(st.docs.some((d) => d.key === "msa") ? "handbook" : "msa"); },
       loadSamples: () => { this.sampling = true; this.upload("msa", 0); this.upload("vendor", 450); },
       docs, noDocs: docs.length === 0,
       moreDocs: filtered.length > showN, moreLabel: "Show " + Math.min(40, filtered.length - showN) + " more of " + filtered.length, showMore: () => this.setState({ showN: showN + 40 }),
@@ -1013,7 +1104,7 @@ class Component extends DCLogic {
       actTitle: st.actFor ? st.actFor.name : "",
       closeAct: () => this.setState({ actFor: null }),
       actItems: !st.actFor ? [] : [
-        { label: "Chat with this file", icon: "chat", run: () => this.setScope("doc:" + st.actFor.id) },
+        { label: "Chat with this file", icon: "chat", run: () => this.setScope("doc:" + st.actFor.id, true) },
         { label: st.actFor.folder ? "Move to another folder" : "Move to a folder", icon: "move", hint: st.actFor.folder ? this.folderOf(st.actFor.folder).name : "", run: () => this.setState({ moveFor: st.actFor }) },
         ...(st.actFor.key === "msa" && st.actFor.version === 1 ? [{ label: "Upload new version", icon: "up", hint: "v2", run: () => this.newVersion(st.actFor) }] : []),
         ...(st.actFor.version > 1 ? [{ label: "v1 replaced, text deleted", icon: "info", hint: "v" + st.actFor.version, info: true }] : []),
