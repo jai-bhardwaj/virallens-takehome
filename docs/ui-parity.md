@@ -48,38 +48,83 @@ Differences:
   the app uses the server's rules and messages.
 - On success the screen plays the prototype's `leave` transition before going to the app.
 
-## 2. App shell
+## 2. App shell (NotebookLM layout)
 
-- [x] Floating main panel: the page is the sidebar tint #F4F2EE, the sidebar sits flush on it with no right
-  border, and the main area (header, thread, composer) is a #FAF9F6 panel inset 10 px from the top, right and
-  bottom, with a 1 px #E7E4DE border, 16 px radius and a very soft shadow; the thread scrolls inside it. With
-  the sidebar collapsed the panel keeps a 10 px left inset (its edge follows the sidebar's width transition).
-  On phones the panel is full width and height with no inset, radius or shadow. [`shell`, `side-collapsed`,
-  `shell-phone`]
-- [x] 272 px sidebar on #F4F2EE: mark + wordmark (22 px) + collapse button, New chat, Upload a document,
-  Upload a folder. [`shell`]
-- [x] Folders list: All documents (outline square) and each folder with its colour dot (Legal #6F86A6,
-  Finance #7E9C74, People #C29466) and a mono count; selected row white with a hairline ring; drop target
-  ringed in ink while dragging.
-- [x] Usage meter "N of 100 documents" with mono percentage and a 3 px accent bar.
+The approved layout has three parts: a **Sources** panel on the left, the floating **chat panel** in the
+middle with History in a dropdown from its header, and a **source viewer** on the right that exists only
+while a source is open. Phones get **Files** and **Chat** tabs instead.
+
+- [x] Floating chat panel: the page is the sidebar tint #F4F2EE, the Sources panel sits flush on it, and the
+  chat (header, thread, composer) is a #FAF9F6 panel inset 10 px, with a 1 px #E7E4DE border, 16 px radius and
+  a very soft shadow. With Sources collapsed the panel keeps a 10 px left inset. On phones it is full width
+  and height with no inset, radius or shadow. [`layout`, `side-collapsed`, `shell-phone`]
+- [x] Sources panel, 272 px on #F4F2EE: mark + wordmark (22 px) and the collapse button (`.ib`); "Sources"
+  (13 px/600) with a mono count; a dark "Upload" and a white "Upload a folder" button side by side (34 px);
+  then one scrolling area with Folders, the Files list, Show more. No chat history and no New chat here.
+  [`shell`]
+- [x] Folders list: All documents (outline square) and each folder with its colour dot and a mono count;
+  selected row white with a hairline ring; drop target ringed in ink while dragging.
+- [x] Footer (`.sfoot`): the usage meter "N of 100 documents" with mono percentage and a 3 px accent bar, a
+  short inset divider (8 px in from each side), then the account row: 28 px #E7E4DE avatar with the initial,
+  the email at 12.5 px and up/down chevrons; it opens the account menu (252 px, `.pop.acct`) above it.
+  [`account-menu`]
 - [x] Files header with "Drag to a folder" (desktop) / "Hold to move" (phone); "Files in Legal" in a folder;
   "· N" past 8 files. [`folder-scope`]
-- [x] Search box "Search N files" past 8 files; "Show N more of M" past 40. [`many-files`]
-- [x] Account row: initial, email, Sign out.
-- [x] Collapse: the sidebar animates to 0 width and the header shows the open button. [`side-collapsed`]
-- [x] Header scope chip "● All documents · N docs ▾" and its "This chat answers from" menu. [`scope-menu-top`]
-- [x] "New chat" button in the header once the chat has messages.
+- [x] Search box (`.sbox`) "Search N files" past 8 files; "Show N more of M" past 40. [`many-files`]
+- [x] Collapse: the panel animates to 0 width and the chat header shows the open button. [`side-collapsed`]
+- [x] Chat header: the scope chip "● All documents · N docs ▾" and its "This chat answers from" menu on the
+  left [`scope-menu-top`]; on the right a "History" button (clock icon, `aria-haspopup="dialog"`,
+  `aria-expanded`; accent-tinted while open) and a square New chat button. Both always show.
 
 Differences:
 - Folders are the user's own, so the list ends with a muted "+ New folder" row that opens a name field in
   place (Enter saves, Esc cancels). [`new-folder`] The prototype has three fixed folders.
 - Rename and delete for a folder sit in a ⋯ button shown on the folder being viewed. [`folder-menu`]
-- The folder list scrolls on its own past 38% of the window height, so an account with many folders doesn't
-  push the files off screen. With the prototype's few folders it looks the same.
-- Clicking the email opens a small account menu with Sign out and "Delete account and all data…"
-  (a real feature the prototype doesn't show). [`account-menu`]
-- Dropping files from the desktop onto the sidebar uploads them (outlined in accent while dragging).
-- "Unfiled" is no longer a row; files outside folders are in All documents, as in the prototype.
+- The account menu also has "N of M questions today", AI credits left and "Delete account and all data…"
+  (real features the prototype doesn't show). [`account-menu`]
+- Questions today, AI credits and storage join the footer meter only once they are 80% used, so the footer
+  is the prototype's single meter until a limit is near.
+- Dropping files from the desktop onto the Sources panel uploads them (outlined in accent while dragging).
+
+## 2a. History dropdown
+
+- [x] A `.pop.hist` dialog (320 px) right-aligned under the History button, no dim layer; a bottom sheet with a
+  grab handle and Close on phones. [`history`, `history-phone`]
+- [x] "New chat" first, then "Search chats" (filters titles; shown once there are chats), then the chats
+  grouped Today / Yesterday / Previous 7 days / Older by when each was last used. The open chat is marked
+  (#F1EEE8 with a 2 px accent edge, `aria-current="page"`). [`history-search`]
+- [x] Each row has a ⋯ menu (over the dropdown, `.pop.over`): Rename, a divider, red "Delete…".
+  [`history-menu`]
+- [x] Rename edits the title in place (`.renin`, up to 80 characters): Enter saves, Escape cancels, leaving
+  the field saves. [`history-rename`]
+- [x] Delete asks "Delete this chat?" ("“title” and its answers are removed from your history. Your files are
+  not touched.") above everything (`.ov.top`). [`history-delete`]
+- [x] No chats: "No chats yet. Your questions and their sourced answers will be kept here." [`history-empty`]
+- [x] Escape closes one layer at a time: the rename, the confirm, the row menu, then the dropdown (focus goes
+  back to the History button), then the source viewer.
+
+Behaviour with the saved-chats API: the most recent chat opens on load (an empty chat when there are none);
+New chat only clears the screen, and the server makes the chat on its first question (the list then
+refreshes); rename and delete update at once and roll back with a toast if the server says no; deleting the
+open chat starts a new, empty one.
+
+## 2b. Source viewer
+
+- [x] Opens from a citation number or a source chip in an answer (the inline source card is gone); styled
+  like the chat panel (radius 16, border, soft shadow, 10 px inset), 360 px inside a 370 px column.
+  [`viewer`, `answer`]
+- [x] Header "Source N" with an X ("Close (Esc)"); body: the source card (accent number, file name,
+  "page 1 · version 2", "Exact match in the file" or "Closest passage, not an answer", the passage with a 2 px
+  rule and amber marks) and the one-line note under it. A quote from an older version adds the amber note
+  "This quote is from version 1. The file is now version 2, so ask again for a current answer."
+  [`viewer-outdated`, `sheet-over-chat`]
+- [x] 1200 px and up: a third column that pushes the chat narrower; 768 to 1199 px: slides over the chat from
+  the right with a light scrim (the scrim or Escape closes it, focus moves into it); under 768 px: a sheet
+  from the bottom with a grab handle and the close button, rendered at the end of `<body>`.
+  [`viewer-laptop`, `viewer-phone`]
+
+Difference: for a closest passage (not an answer) the note under the card says it came closest to the
+question and nothing in it was quoted, since there are no highlighted quotes to explain.
 
 ## 3. File row
 
@@ -120,8 +165,8 @@ Differences:
 
 ## 5. Upload
 
-- [x] Each file is a row with a 2 px progress bar: "Uploading · 45%", then "Reading and indexing".
-  [`upload-single`, `upload-reading`]
+- [x] Each file is a row with a 2 px progress bar: "Uploading · 45%", then "Reading and indexing", and the 16 px
+  logo loader where the ⋯ button will be. [`upload-single`, `upload-reading`]
 - [x] A new version shows its progress on the file's own row. [`upload-version`]
 - [x] Failed rows: "Not uploaded", the reason in red, and Remove. [`upload-failed`]
 - [x] Batch panel: "Uploading 60 files", mono "12 of 60", accent bar, "4 at a time · each file is read,
@@ -154,15 +199,14 @@ demo of fake files.
 ## 7. Chat
 
 - [x] User bubble (#EFECE6, radius 18).
-- [x] Stage line before text: dots and a shimmering "Searching your documents" → "Reading the best passages"
+- [x] Stage line before text: the 16 px logo loader and a shimmering "Searching your documents" → "Reading the best passages"
   → "Checking every quote against the file" (0.8 s and 1.5 s; the last stays until the answer). [`thinking`]
 - [x] Answer text at 15 px/1.7, revealed with a caret; pills never appear half-typed. [`streaming`]
 - [x] "● Answered from all documents · 3 docs" (or "the Legal folder · 1 doc", or a file · "1 file").
 - [x] Citation pills (accent when their source is open), the seal "Sourced · N quotes matched word for word"
   (glows on the first one), source chips "1 northwind-msa.pdf · page 1". [`answer-first`]
-- [x] Source card: accent number, name, page, "· version 2", close button, "Exact match in the file" tag, the
-  passage with a 2 px accent rule and amber (#FBEBC3) marks; one open per answer; a bottom sheet with a scrim
-  on phones. [`answer`]
+- [x] Sources open in the source viewer (section 2b); the citation pill and the chip of the open source turn
+  accent. [`answer`]
 - [x] Not found: grey dot and "I couldn't find this in your documents, so I won't guess." [`not-found`]
 - [x] Declined (off-topic): same style with the server's message. [`declined`]
 - [x] "Now asking vendor-onboarding-notes.txt" divider when the scope changes mid-chat. [`divider`]
@@ -174,8 +218,8 @@ Differences:
 - "Answered from …" is remembered in this browser for answers asked here (the server doesn't store an
   answer's scope); older answers from another browser show without that line.
 - States the prototype doesn't have keep the same look: a partial answer gets an amber seal; unverified, no
-  model and error answers show their message with a dot (amber or red) and "Closest passages" chips and cards
-  tagged "Closest passage, not an answer". [`unverified`]
+  model and error answers show their message with a dot (amber or red) and "Closest passages" chips that open
+  the viewer tagged "Closest passage, not an answer". [`unverified`]
 - The "Copy" button on answers is gone (the prototype has none).
 
 ## 8. Composer
@@ -196,8 +240,8 @@ Differences:
   credits used, rate limit, an empty folder (with "Ask all documents"). [`notice-daily-cap`,
   `notice-credits`, `notice-error`]
 - Near the question length limit, the footnote adds "N of 2000 characters".
-- "New chat" asks first ("Start a new chat?"), because the server keeps one chat per user and starting a new
-  one clears it.
+- The composer's bottom padding includes the safe area on desktop and is 12 px on phones, where the tab bar
+  takes the safe area.
 
 ## 9. Toasts, dialogs, sheets, phone
 
@@ -205,28 +249,34 @@ Differences:
   muted secondary actions; 3.4 s, or 7 s with actions.
 - [x] Dialogs and sheets use the prototype's `.ov` layer (dim #1D1C1A at 28%, spring in); `.ov.sheet` is a
   bottom sheet on phones.
-- [x] Phone drawer: 284 px sidebar sliding over a 25% scrim; Esc or the scrim closes it. [`phone-drawer`]
+- [x] Phones (under 768 px): no drawer. A bottom tab bar (56 px plus the safe area) with "Files" and "Chat"
+  (icon and label; the active tab in ink #1D1C1A, the other muted). Files shows the Sources panel full width,
+  Chat shows the chat. It opens on Chat when there are documents, on Files otherwise; choosing a file to chat
+  with goes to Chat, starting a batch upload goes to Files; the composer's + still uploads.
+  [`phone-tabs`, `tab-files`, `tab-chat`]
 - [x] 44 px tap targets on phones (`.tap`, `.chip`), safe-area padding, 100dvh.
 
 Differences:
 - An error toast carries a small red dot and stays 6 s.
-- The prototype's sidebar slide-in animation runs on desktop only: in the prototype it sits inline and its
-  fill would hold the phone drawer open.
+- The Sources panel's slide-in animation runs on desktop only, as in the prototype's phone rules.
 
 ## 10. Loading and launch
 
-- [x] The launch skeleton has the loaded screen's layout (tinted page, floating panel): 272 px sidebar with the real wordmark and grey bars
-  for actions, folders and files, the header chip, the empty-state heading and step cards, and the composer.
-  [`loading`]
-- [x] A failed launch shows the reason and "Try again" in the same frame. [`loading-error`]
-
-(The prototype has no loading state; this follows its layout.)
+- [x] The prototype's launch state: the 48 px logo loader centred, "Opening your documents" under it, while
+  the session, documents and chats load. [`launch`]
+- [x] The loader: the Sourced mark with its cream highlight gliding down the three lines (1.2 s) while they
+  breathe; with reduced motion only a slow opacity pulse. Pixel-snapped drawings for 16/32 px and 24/48 px
+  (`components/LogoLoader.tsx`). It is also the thinking indicator and the indexing indicator on file rows.
+  [`loader`, `thinking`, `upload-reading`]
+- [x] A failed launch shows the mark, the reason and "Try again" in the same place. [`launch-error`]
 
 ## 11. Credits and daily questions
 
-- [x] Shown under the documents meter in the same style: "4 of 50 questions today" and "140 of 2000 AI credits
-  this month", each with a mono percentage and a 3 px bar; amber from 90%, red when full. Storage gets its own
-  meter from 80%. Reset times are in each meter's title. [`shell`]
+- [x] In the account menu as information rows ("4 of 50 questions today", "1860 AI credits left"). In the
+  footer, under the documents meter in the same style, once 80% used: "45 of 50 questions today" and
+  "1990 of 2000 AI credits this month", each with a mono percentage and a 3 px bar; amber from 90%, red when
+  full. Storage gets its own meter from 80%. Reset times are in each meter's title. [`notice-daily-cap`,
+  `notice-credits`]
 
 ## Other states
 
