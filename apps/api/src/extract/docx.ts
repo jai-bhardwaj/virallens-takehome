@@ -3,6 +3,9 @@ import { ExtractionError, type Extraction } from "./types.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
 
+/** A character for a numeric entity; nothing for a number that is no character. */
+const codePoint = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
+
 /** Converts mammoth's HTML to plain text, keeping table rows as "a | b | c" lines. */
 export function htmlToText(html: string): string {
   return html
@@ -15,8 +18,10 @@ export function htmlToText(html: string): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<li[^>]*>/gi, "- ")
     .replace(/<[^>]+>/g, "")
-    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, e: string) => ENTITIES[e] ?? "")
-    .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)))
+    // One pass, so "&amp;#65;" (the document's own text "&#65;") isn't decoded twice.
+    .replace(/&(?:(amp|lt|gt|quot|#39|nbsp)|#(\d+)|#x([0-9a-f]+));/gi, (_m, named: string, dec: string, hex: string) =>
+      named ? (ENTITIES[named.toLowerCase()] ?? "") : codePoint(dec ? Number(dec) : parseInt(hex, 16)),
+    )
     .split("\n")
     .map((l) => l.replace(/[ \t]+/g, " ").trim())
     .filter((l, i, all) => l.length > 0 || (i > 0 && all[i - 1].length > 0))

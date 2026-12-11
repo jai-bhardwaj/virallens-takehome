@@ -53,6 +53,15 @@ describe("docx html", () => {
       "Fees\nPlan | Fee\nGold | & 5",
     );
   });
+
+  it("decodes entities once, so text that is itself an entity stays as written", () => {
+    // mammoth escapes the document's own "&" as "&amp;"; a second pass turned "&#65;" into "A".
+    expect(htmlToText("<p>Write &amp;#65; or &amp;amp; literally</p>")).toBe("Write &#65; or &amp; literally");
+  });
+
+  it("doesn't fail on a number that is no character", () => {
+    expect(htmlToText("<p>Code &#99999999; and &amp;#99999999;</p>")).toBe("Code and &#99999999;");
+  });
 });
 
 describe("search query", () => {
