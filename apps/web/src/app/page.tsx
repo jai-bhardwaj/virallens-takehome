@@ -8,11 +8,11 @@ import type { AnswerScope } from "@/components/MessageView";
 import { type BatchView, colorFor, type FolderSuggestionView, type UploadItem } from "@/components/Sidebar";
 import { useToasts } from "@/components/Toasts";
 import { deadlineIn, useConfirm, useSecondsLeft } from "@/components/ui";
-import { api, ApiError, uploadFile } from "@/lib/api";
+import { api, ApiError, chatMessages, deleteChat as deleteChatApi, listChats, renameChat as renameChatApi, uploadFile } from "@/lib/api";
 import { afterExit, MOTION } from "@/lib/motion";
 import { sameScope, scopeInfo } from "@/lib/scope";
 import { FOLDER_HEX } from "@/lib/sx";
-import type { DocumentInfo, Features, Folder, FolderList, Message, Scope, Usage, User } from "@/lib/types";
+import type { AskResponse, Chat, DocumentInfo, Features, Folder, FolderList, Message, Scope, Usage, User } from "@/lib/types";
 
 const SAMPLES = [
   { file: "northwind-msa.pdf", as: SAMPLE_CONTRACT },
@@ -75,6 +75,13 @@ export default function Home() {
   const [folderLimit, setFolderLimit] = useState(DEFAULT_FOLDER_LIMIT);
   const [scope, setScope] = useState<Scope>({ kind: "all" });
   const [messages, setMessages] = useState<Message[]>([]);
+  // Saved chats, newest first, and the one on screen: null is a new chat the server makes on its first question.
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  // Bumped whenever another chat comes on screen, so a late answer or load for the old one is not shown here.
+  const viewSeq = useRef(0);
+  const [askingIn, setAskingIn] = useState<number | null>(null);
+  const [view, setView] = useState(0);
   const [dividers, setDividers] = useState<Divider[]>([]);
   const [freshId, setFreshId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
@@ -113,8 +120,29 @@ export default function Home() {
     return res.documents;
   }, []);
 
-  const loadMessages = useCallback(async () => {
-    setMessages((await api<{ messages: Message[] }>("/chat/messages")).messages);
+  /** The list, newest first. A failure leaves the list as it was: chats are a convenience, not the app. */
+  const loadChats = useCallback(async () => {
+    const list = await listChats();
+    setChats(list);
+    return list;
+  }, []);
+
+  /** Puts a chat on screen (or a new, empty one for null). */
+  const showChat = useCallback(async (id: string | null) => {
+    viewSeq.current += 1;
+    const seq = viewSeq.current;
+    setView(seq);
+    setActiveChatId(id);
+    setDividers([]);
+    setFreshId(null);
+    setError(null);
+    if (!id) {
+      setMessages([]);
+      return true;
+    }
+    const list = await chatMessages(id);
+    if (viewSeq.current === seq) setMessages(list);
+    return true;
   }, []);
 
   const loadFolders = useCallback(async () => {
@@ -134,13 +162,22 @@ export default function Home() {
         setUser(me.user);
         setFeatures(me.features);
         setUsage(me.usage);
-        await Promise.all([loadDocuments(), loadMessages(), loadFolders()]);
+        const [, list] = await Promise.all([
+          loadDocuments(),
+          loadChats().catch(() => {
+            toast("Couldn't load your past chats. Questions you ask now still work.", { tone: "error" });
+            return [] as Chat[];
+          }),
+          loadFolders(),
+        ]);
+        // The most recent chat opens; with none, an empty new chat.
+        await showChat(list[0]?.id ?? null).catch(() => showChat(null));
         setReady(true);
       } catch (err) {
         setBootError((err as Error).message);
       }
     })();
-  }, [router, loadDocuments, loadMessages, loadFolders, bootAttempt]);
+  }, [router, loadDocuments, loadChats, showChat, loadFolders, toast, bootAttempt]);
 
   // Overviews are written in the background after an upload; check back a few times.
   const summaryPolls = useRef(0);
@@ -516,7 +553,11 @@ export default function Home() {
     try {
       const [res] = await Promise.all([api<{ usage: Usage }>(`/documents/${doc.id}`, { method: "DELETE" }), afterExit(MOTION.slow)]);
       setUsage(res.usage);
-      await Promise.all([loadDocuments(), loadMessages()]);
+      // Answers that quoted it are gone from the open chat too.
+      const seq = viewSeq.current;
+      const [, list] = await Promise.all([loadDocuments(), activeChatId ? chatMessages(activeChatId).catch(() => null) : Promise.resolve(null)]);
+      if (list && viewSeq.current === seq) setMessages(list);
+      void loadChats().catch(() => {});
       unmark();
       if (scope.kind === "doc" && scope.id === doc.id) setScope({ kind: "all" });
       toast(`Deleted ${doc.name}. Answers that quoted it are gone too.`);
@@ -540,7 +581,11 @@ export default function Home() {
       setError(`${info.name} has no documents yet. Move some in, or ask all documents.`);
       return;
     }
+    const seq = viewSeq.current;
+    const chatId = activeChatId;
+    const askedAt = Date.now();
     setAsking(true);
+    setAskingIn(seq);
     setStage(0);
     stageTimers.current.forEach(clearTimeout);
     stageTimers.current = [setTimeout(() => setStage(1), 800), setTimeout(() => setStage(2), 1500)];
@@ -548,10 +593,34 @@ export default function Home() {
     setQuestion("");
     setFreshId(null);
     setMessages((m) => [...m, { id: "pending", role: "user", content: q, status: null, createdAt: new Date().toISOString(), sources: [] }]);
+    const conv = chatId ? { conversationId: chatId } : {};
     const body =
-      scope.kind === "folder" ? { question: q, folderId: scope.id } : scope.kind === "doc" ? { question: q, documentIds: [scope.id] } : { question: q };
+      scope.kind === "folder"
+        ? { question: q, folderId: scope.id, ...conv }
+        : scope.kind === "doc"
+          ? { question: q, documentIds: [scope.id], ...conv }
+          : { question: q, ...conv };
     try {
-      const res = await api<{ messages: Message[]; usage: Usage }>("/chat", { method: "POST", body: JSON.stringify(body) });
+      const res = await api<AskResponse>("/chat", { method: "POST", body: JSON.stringify(body) });
+      setUsage(res.usage);
+      // The server made the chat on its first question, or moved it to the top: refresh the list.
+      const listed = loadChats().catch(() => null);
+      if (viewSeq.current !== seq) {
+        // Another chat is on screen now; the answer is saved in its own chat.
+        setMessages((m) => m.filter((x) => x.id !== "pending"));
+        stageTimers.current.forEach(clearTimeout);
+        setAsking(false);
+        setAskingIn(null);
+        return;
+      }
+      if (!chatId && res.conversationId) setActiveChatId(res.conversationId);
+      else if (!chatId) {
+        // A server that doesn't name the chat yet: the newest chat, made by this question, is the one on screen.
+        void listed.then((list) => {
+          const made = list?.[0];
+          if (made && viewSeq.current === seq && Date.parse(made.createdAt) >= askedAt - 60_000) setActiveChatId((id) => id ?? made.id);
+        });
+      }
       const answer = res.messages.find((x) => x.role === "assistant");
       if (answer) {
         const folder = scope.kind === "folder" ? folderById.get(scope.id) : undefined;
@@ -564,18 +633,18 @@ export default function Home() {
       }
       setMessages((m) => [...m.filter((x) => x.id !== "pending"), ...res.messages]);
       setFreshId(answer?.id ?? null);
-      setUsage(res.usage);
     } catch (err) {
       setMessages((m) => m.filter((x) => x.id !== "pending"));
-      setQuestion(q);
+      if (viewSeq.current === seq) setQuestion(q);
       if (err instanceof ApiError && err.status === 401) router.replace("/login");
       if (err instanceof ApiError && err.status === 429 && err.retryAfter) setAskWaitUntil(deadlineIn(err.retryAfter));
       if (err instanceof ApiError && err.code === "out_of_credits") void api<{ usage: Usage }>("/usage").then((r) => setUsage(r.usage)).catch(() => {});
       if (err instanceof ApiError && (err.code === "folder_empty" || err.code === "folder_not_found")) void loadFolders().catch(() => {});
-      setError((err as Error).message);
+      if (viewSeq.current === seq) setError((err as Error).message);
     }
     stageTimers.current.forEach(clearTimeout);
     setAsking(false);
+    setAskingIn(null);
     composer.current?.focus();
   }
 
@@ -611,22 +680,45 @@ export default function Home() {
     router.replace("/signup");
   }
 
-  async function newChat() {
-    if (!messages.length) return;
-    const ok = await confirm({
-      title: "Start a new chat?",
-      body: "This chat's questions and answers are cleared. Your documents stay.",
-      confirmLabel: "New chat",
-      danger: false,
-    });
-    if (!ok) return;
+  // ---- Saved chats ----
+
+  /** New chat: an empty screen. Nothing is deleted; the server makes the chat on its first question. */
+  function newChat() {
+    void showChat(null);
+  }
+
+  async function openChat(chat: Chat) {
+    const before = activeChatId;
     try {
-      await api("/chat/messages", { method: "DELETE" });
-      setMessages([]);
-      setDividers([]);
-      setFreshId(null);
+      await showChat(chat.id);
     } catch (err) {
-      toast(`Couldn't clear the chat. ${(err as Error).message}`, { tone: "error" });
+      toast(`Couldn't open “${chat.title}”. ${(err as Error).message}`, { tone: "error" });
+      void showChat(before).catch(() => showChat(null));
+    }
+  }
+
+  async function renameChat(chat: Chat, title: string) {
+    setChats((list) => list.map((c) => (c.id === chat.id ? { ...c, title } : c)));
+    try {
+      const saved = await renameChatApi(chat.id, title);
+      setChats((list) => list.map((c) => (c.id === chat.id ? saved : c)));
+    } catch (err) {
+      setChats((list) => list.map((c) => (c.id === chat.id ? { ...c, title: chat.title } : c)));
+      toast(`Couldn't rename “${chat.title}”. ${(err as Error).message}`, { tone: "error" });
+    }
+  }
+
+  async function deleteChat(chat: Chat) {
+    const wasActive = chat.id === activeChatId;
+    setChats((list) => list.filter((c) => c.id !== chat.id));
+    // Deleting the chat on screen starts a new, empty one.
+    if (wasActive) void showChat(null);
+    try {
+      await deleteChatApi(chat.id);
+      toast(`Deleted the chat “${chat.title}”.`);
+    } catch (err) {
+      setChats((list) => [...list.filter((c) => c.id !== chat.id), chat].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
+      toast(`Couldn't delete “${chat.title}”. ${(err as Error).message}`, { tone: "error" });
     }
   }
 
@@ -712,22 +804,32 @@ export default function Home() {
         leaving={leaving}
         batch={batchView}
         thread={thread}
+        chats={chats}
+        activeChatId={activeChatId}
         freshId={freshId}
         answerScopes={answerScopes}
         glowId={glowId}
         asking={asking}
+        askingHere={askingIn === view}
         stage={stage}
         question={question}
         error={error}
         askWait={askWaitLeft}
-        steps={[documents.length > 0, messages.some((m) => m.role === "assistant" && (m.status === "answered" || m.status === "partial")), openedSource]}
+        steps={[
+          documents.length > 0,
+          chats.length > 0 || messages.some((m) => m.role === "assistant" && (m.status === "answered" || m.status === "partial")),
+          openedSource,
+        ]}
         confirmOpen={confirmOpen}
         confirmDialog={confirmDialog}
         toastView={toastView}
         composerRef={composer}
         onScope={chooseScope}
         onChooseScopeAll={() => chooseScope({ kind: "all" })}
-        onNewChat={() => void newChat()}
+        onNewChat={newChat}
+        onOpenChat={(c) => void openChat(c)}
+        onRenameChat={(c, title) => void renameChat(c, title)}
+        onDeleteChat={(c) => void deleteChat(c)}
         onPickFile={() => fileInput.current?.click()}
         onPickFolder={() => folderInput.current?.click()}
         onQuestion={(q) => {

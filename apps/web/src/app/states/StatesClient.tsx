@@ -12,7 +12,7 @@ import { ToastView } from "@/components/Toasts";
 import { ConfirmDialog } from "@/components/ui";
 import { scopeInfo } from "@/lib/scope";
 import { sx } from "@/lib/sx";
-import type { DocumentInfo, Message, Scope, Usage } from "@/lib/types";
+import type { Chat, DocumentInfo, Message, Scope, Usage } from "@/lib/types";
 import * as F from "./fixtures";
 
 const noop = () => {};
@@ -40,6 +40,8 @@ interface Fixture {
   toast?: { text: string; actions?: { label: string; primary?: boolean }[] };
   answers?: boolean;
   glowId?: string;
+  chats?: Chat[];
+  activeChatId?: string;
 }
 
 const three = [F.msa, F.vendor, F.handbook];
@@ -209,7 +211,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   answer: {
     title: "Sourced answer with the source open",
-    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { openSources: { a1: 1 } } },
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { viewer: { messageId: "a1", n: 1 } } },
   },
   "answer-first": {
     title: "First verified answer (seal glows) and the steps strip",
@@ -219,7 +221,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   declined: { title: "Declined (off-topic)", fixture: { docs: three, thread: [F.q3, F.a3], steps: [true, true, true] } },
   "sheet-over-chat": {
     title: "Earlier answer's source open with a later answer below (phone sheet must cover it)",
-    fixture: { docs: three, thread: [F.q2, F.a5Unverified, F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { openSources: { a5: 1 } } },
+    fixture: { docs: three, thread: [F.q2, F.a5Unverified, F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { viewer: { messageId: "a5", n: 1 } } },
   },
   unverified: { title: "Unverified: closest passages only", fixture: { docs: three, thread: [F.q2, F.a5Unverified], steps: [true, true, true] } },
   outdated: {
@@ -250,7 +252,6 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Phone: main panel full width and height (no inset, radius or shadow)",
     render: () => <PhoneFrames frames={[phone("shell", "Empty chat"), small("answer", "Answer with the source open")]} />,
   },
-  "phone-drawer": { title: "Phone drawer (open below 768 px wide)", note: "Narrow the window under 768 px to see the drawer and scrim.", fixture: { docs: three, suggestions: F.suggestions, initial: { drawer: true } } },
 };
 
 function build(fx: Fixture): AppViewProps {
@@ -274,6 +275,8 @@ function build(fx: Fixture): AppViewProps {
     leaving: new Set(),
     batch: fx.batch ?? null,
     thread,
+    chats: fx.chats ?? [],
+    activeChatId: fx.activeChatId ?? null,
     freshId: fx.freshId ?? null,
     answerScopes: fx.answerScopes ?? {},
     glowId: fx.glowId ?? null,
@@ -290,6 +293,9 @@ function build(fx: Fixture): AppViewProps {
     onScope: noop,
     onChooseScopeAll: noop,
     onNewChat: noop,
+    onOpenChat: noop,
+    onRenameChat: noop,
+    onDeleteChat: noop,
     onPickFile: noop,
     onPickFolder: noop,
     onQuestion: noop,

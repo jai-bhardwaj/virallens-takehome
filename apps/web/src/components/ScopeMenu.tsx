@@ -43,7 +43,9 @@ export function ScopeMenu({
       if (!anchor.current?.contains(e.target as Node)) closeRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      closeRef.current();
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);

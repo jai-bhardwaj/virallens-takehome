@@ -17,17 +17,17 @@ export function PlusIcon({ size = 16, width = 1.8 }: { size?: number; width?: nu
   );
 }
 
-export function UploadIcon() {
+export function UploadIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
       <path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" />
     </svg>
   );
 }
 
-export function FolderIcon({ size = 16 }: { size?: number }) {
+export function FolderIcon({ size = 16, width = 1.8 }: { size?: number; width?: number }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinejoin="round">
       <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
     </svg>
   );
@@ -123,7 +123,8 @@ export function MenuIcon({ name }: { name: MenuIconName }) {
     case "edit":
       return (
         <svg {...common} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 19h4L19 9l-4-4L5 15z" />
+          <path d="M4 20h4L19 9l-4-4L4 16z" />
+          <path d="M13.5 6.5l4 4" />
         </svg>
       );
     case "out":
@@ -151,6 +152,44 @@ export function SignOutIcon() {
     <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14" />
       <path d="M11 12h9m0 0-3.5-3.5M20 12l-3.5 3.5" />
+    </svg>
+  );
+}
+
+/** History: a clock. */
+export function ClockIcon() {
+  return (
+    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8.25" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+/** New chat: a page with a pen. */
+export function ComposeIcon() {
+  return (
+    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 5.5H7a2 2 0 0 0-2 2V17a2 2 0 0 0 2 2h9.5a2 2 0 0 0 2-2v-5" />
+      <path d="M17.5 4.5l2 2L13 13l-2.7.7.7-2.7z" />
+    </svg>
+  );
+}
+
+/** The Chat tab: a speech bubble. */
+export function ChatIcon({ size = 20, width = 1.8 }: { size?: number; width?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinejoin="round">
+      <path d="M5 5h14v10H10l-5 4z" />
+    </svg>
+  );
+}
+
+/** The account row's chevrons: the menu opens above or below. */
+export function UpDownIcon() {
+  return (
+    <svg aria-hidden width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#8A857D" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 8 10 4.5 13.5 8M6.5 12 10 15.5 13.5 12" />
     </svg>
   );
 }

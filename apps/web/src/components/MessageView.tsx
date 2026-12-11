@@ -1,13 +1,12 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { pagesLabel } from "@/lib/api";
 import { reducedMotionNow, useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
 import type { Message, Source } from "@/lib/types";
 import { AnswerText } from "./AnswerText";
-import { CheckIcon, CloseIcon } from "./icons";
+import { CheckIcon } from "./icons";
 import { LogoLoader } from "./LogoLoader";
 
 /** What an answer was asked about, for its "Answered from …" line. Kept per answer in the browser. */
@@ -32,7 +31,7 @@ function markQuotes(excerpt: string, quotes: string[]) {
   return excerpt.split(new RegExp(`(${patterns.join("|")})`, "gi"));
 }
 
-const where = (s: Source) => (s.documentName.toLowerCase().endsWith(".pdf") ? pagesLabel(s) : "");
+export const where = (s: Source) => (s.documentName.toLowerCase().endsWith(".pdf") ? pagesLabel(s) : "");
 
 function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: () => void }) {
   const w = where(s);
@@ -41,7 +40,8 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
       type="button"
       className="btn chip"
       onClick={onClick}
-      aria-expanded={open}
+      aria-pressed={open}
+      aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
       style={sx(
         `max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid ${open ? "#17695A" : "#E7E4DE"}; background: ${open ? "#fff" : "#FAF9F6"}`,
       )}
@@ -53,84 +53,65 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
   );
 }
 
-function SourceCard({ s, open, onClose, phone }: { s: Source; open: boolean; onClose: () => void; phone: boolean }) {
+/**
+ * The source card the viewer shows: number, file, page and version, whether it is an exact match or
+ * only the closest passage, any newer-version note, and the passage with the quoted words marked.
+ */
+export function SourceDetail({ s }: { s: Source }) {
   const w = where(s);
   const parts = markQuotes(s.excerpt, s.quotes);
-  const card = (
-    <div className={open ? "exp on" : "exp"} aria-hidden={!open} inert={!open}>
-      <div>
+  const cited = s.kind === "cited";
+  return (
+    <div
+      style={sx(
+        "border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 10px 28px -22px rgba(29,28,26,.2)",
+      )}
+    >
+      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0")}>
+        <span style={{ ...sx("background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none"), font: `500 10.5px ${MONO}` }}>{s.n}</span>
+        <span className="ell" title={s.documentName} style={sx("font-weight: 500; color: #1D1C1A")}>
+          {s.documentName}
+        </span>
+      </div>
+      <div style={sx("margin-top: 4px; font-size: 12px; color: #6E6A64")}>
+        {w ? `${w} · ` : ""}version {s.version}
+      </div>
+      {cited ? (
         <div
           style={sx(
-            "margin-top: 12px; border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 -12px 40px -24px rgba(29,28,26,.25)",
+            "margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px",
           )}
         >
-          <span className="grab" aria-hidden />
-          <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0")}>
-            <span style={{ ...sx("background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none"), font: `500 10.5px ${MONO}` }}>{s.n}</span>
-            <span className="ell" style={sx("font-weight: 500; color: #1D1C1A")}>
-              {s.documentName}
-            </span>
-            {w && <span style={sx("flex: none")}>{w}</span>}
-            <span style={sx("flex: none")}>· version {s.version}</span>
-            <button
-              type="button"
-              className="btn tap"
-              onClick={onClose}
-              aria-label="Close source"
-              style={sx(
-                "margin-left: auto; width: 28px; height: 28px; flex: none; border: 0; background: transparent; border-radius: 8px; color: #6E6A64; display: inline-flex; align-items: center; justify-content: center",
-              )}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-          {s.kind === "cited" ? (
-            <div
-              style={sx(
-                "margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px",
-              )}
-            >
-              <CheckIcon size={10} />
-              Exact match in the file
-            </div>
-          ) : (
-            <div style={sx("margin-top: 10px; display: inline-flex; font-size: 11px; font-weight: 500; color: #6E6A64; background: #F4F2EE; border-radius: 6px; padding: 2px 8px")}>
-              Closest passage, not an answer
-            </div>
-          )}
-          <p
-            style={{
-              ...sx("margin: 8px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"),
-              borderLeftColor: s.kind === "cited" ? "#17695A" : "#D9D5CD",
-            }}
-          >
-            {parts.map((part, i) =>
-              i % 2 === 1 ? (
-                <mark key={i} style={sx("background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px")}>
-                  {part}
-                </mark>
-              ) : (
-                <Fragment key={i}>{part}</Fragment>
-              ),
-            )}
-          </p>
+          <CheckIcon size={10} />
+          Exact match in the file
         </div>
-      </div>
+      ) : (
+        <div style={sx("margin-top: 10px; display: inline-flex; font-size: 11px; font-weight: 500; color: #6E6A64; background: #F4F2EE; border-radius: 6px; padding: 2px 8px")}>
+          Closest passage, not an answer
+        </div>
+      )}
+      {s.outdated && s.currentVersion && (
+        <p style={sx("margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 8px; padding: 6px 10px")}>
+          This quote is from version {s.version}. The file is now version {s.currentVersion}, so ask again for a current answer.
+        </p>
+      )}
+      <p
+        style={{
+          ...sx("margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"),
+          borderLeftColor: cited ? "#17695A" : "#D9D5CD",
+        }}
+      >
+        {parts.map((part, i) =>
+          i % 2 === 1 ? (
+            <mark key={i} style={sx("background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px")}>
+              {part}
+            </mark>
+          ) : (
+            <Fragment key={i}>{part}</Fragment>
+          ),
+        )}
+      </p>
     </div>
-  );
-  // On phones the card is a bottom sheet (position: fixed). Render it at the end of <body> so no
-  // ancestor's transform, opacity or overflow can trap it under the messages that follow.
-  return phone && typeof document !== "undefined" ? createPortal(card, document.body) : card;
-}
-
-/** Chips for each source, then the open one's card. */
-function Sources({ sources, open, onToggle, phone }: { sources: Source[]; open: number; onToggle: (n: number) => void; phone: boolean }) {
-  return (
-    <>
-      {sources.map((s) => (
-        <SourceCard key={`card-${s.n}`} s={s} open={open === s.n} onClose={() => onToggle(s.n)} phone={phone} />
-      ))}
-    </>
   );
 }
 
@@ -173,19 +154,17 @@ interface Props {
   /** True only for an answer that just arrived: its verified text is revealed with a caret. */
   fresh?: boolean;
   scope?: AnswerScope;
-  /** The open source's number, 0 for none. */
+  /** The number of this answer's source the viewer shows, 0 for none. */
   open: number;
-  onToggleSource: (n: number) => void;
+  onOpenSource: (n: number) => void;
   /** Plays the seal's glow (the first verified answer). */
   glow?: boolean;
   onAskAgain?: () => void;
   onRevealed?: () => void;
-  /** Phone layout: the open source shows as a bottom sheet over the page. */
-  phone?: boolean;
 }
 
 /** One assistant message: a sourced answer, or a short "not found / declined" line with any closest passages. */
-export function MessageView({ message, fresh = false, scope, open, onToggleSource, glow, onAskAgain, onRevealed, phone = false }: Props) {
+export function MessageView({ message, fresh = false, scope, open, onOpenSource, glow, onAskAgain, onRevealed }: Props) {
   const reveal = useReveal(message.content, fresh && message.role === "assistant");
   const end = useRef<HTMLSpanElement>(null);
   const revealedRef = useRef(false);
@@ -214,10 +193,9 @@ export function MessageView({ message, fresh = false, scope, open, onToggleSourc
             <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
               <span style={sx("font-size: 12px; color: #6E6A64; margin-right: 4px")}>Closest passages</span>
               {related.map((s) => (
-                <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onToggleSource(s.n)} />
+                <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
               ))}
             </div>
-            <Sources sources={related} open={open} onToggle={onToggleSource} phone={phone} />
           </div>
         )}
       </div>
@@ -255,7 +233,7 @@ export function MessageView({ message, fresh = false, scope, open, onToggleSourc
           )}
         </div>
       )}
-      <AnswerText text={reveal.text} open={open} onCite={onToggleSource} caret={!reveal.done} />
+      <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
       {reveal.done && (
         <div className={fresh ? "rise" : undefined} style={sx("margin-top: 14px")}>
           <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
@@ -273,10 +251,9 @@ export function MessageView({ message, fresh = false, scope, open, onToggleSourc
                 : `Sourced · ${quotes} quote${quotes === 1 ? "" : "s"} matched word for word`}
             </span>
             {cited.map((s) => (
-              <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onToggleSource(s.n)} />
+              <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
             ))}
           </div>
-          <Sources sources={cited} open={open} onToggle={onToggleSource} phone={phone} />
         </div>
       )}
       <span ref={end} aria-hidden style={sx("display: block; height: 1px")} />
