@@ -42,6 +42,8 @@ const WIDTHS = (params.get("w") || "360,390,430,544,600,768,900,1024,1280,1440")
 const HEIGHT = Number(params.get("h") || 800);
 const SETTLE = Number(params.get("settle") || 1600);
 const SCALE = Number(params.get("scale") || 0.22);
+// ?noscroll=1: also fail a render whose page, or any element marked data-noscroll, scrolls up and down.
+const NOSCROLL = params.get("noscroll") === "1";
 
 const results = [];
 window.layoutCheck = { done: false, results };
@@ -97,6 +99,13 @@ function check(doc, win) {
   const de = doc.documentElement;
   const overflow = Math.max(de.scrollWidth, doc.body ? doc.body.scrollWidth : 0) - win.innerWidth;
   if (overflow > 1) issues.push(`scrolls sideways by ${Math.round(overflow)} px`);
+  if (NOSCROLL) {
+    const tall = Math.max(de.scrollHeight, doc.body ? doc.body.scrollHeight : 0) - win.innerHeight;
+    if (tall > 1) issues.push(`page scrolls down by ${Math.round(tall)} px`);
+    for (const el of doc.querySelectorAll("[data-noscroll]")) {
+      if (el.getClientRects().length && el.scrollHeight - el.clientHeight > 1) issues.push(`${el.className || el.tagName} scrolls down by ${el.scrollHeight - el.clientHeight} px`);
+    }
+  }
 
   const layers = [...doc.querySelectorAll(LAYER)].filter((l) => visible(l, win)).filter((l) => {
     const r = l.getBoundingClientRect();
