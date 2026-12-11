@@ -53,9 +53,22 @@ describe("chat bubbles match the measured reference", () => {
     expect(rule(".ctxchip")).not.toMatch(/overflow: hidden/);
     expect(view).toMatch(/aria-label=\{copied \? "Copied" : "Copy answer"\}/);
     expect(view).toMatch(/aria-label="Ask again"/);
-    expect(rule(".msgact")).toMatch(/left: calc\(100% \+ 8px\)/);
-    // A narrow chat column moves the row under the bubble instead of off the edge.
-    expect(css).toMatch(/@container thread \(max-width: 960px\) \{\s*\.msgact \{\s*position: static;/);
+  });
+
+  it("sets the answer's actions like claude.ai: a plain row under the answer, not a floating pill", () => {
+    // Sujal: "this is bad not right let's fix this like claude" about the bordered pill beside a table.
+    const row = rule(".msgact");
+    expect(row).not.toMatch(/position: absolute/);
+    expect(row).toMatch(/display: flex/);
+    for (const sel of [".msgact", ".msgpill", ".mact"]) {
+      expect(rule(sel)).not.toMatch(/border: 1px|box-shadow/);
+    }
+    expect(rule(".mact")).toMatch(/background: transparent/);
+    expect(rule(".mact")).toMatch(/width: 28px;\s*height: 28px/);
+    expect(rule(".msgtime")).toMatch(/font-size: 12px/);
+    // The newest answer always shows its row; older ones on hover or focus.
+    expect(css).toMatch(/\.amsg\.latest \.msgact,\s*\.amsg:hover \.msgact,\s*\.msgact:focus-within \{\s*opacity: 1;/);
+    expect(css).not.toMatch(/@container thread/);
   });
 });
 

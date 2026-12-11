@@ -3481,95 +3481,62 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .ctxchip > span:nth-child(2) {
   flex: 0 1 auto;
 }
-/* Copy, Ask again and the day: right of the bubble, centred on it, shown on hover or focus. */
+/* Copy, Ask again and the day, as claude.ai sets them: a row right under the answer, lined up with
+   its text, plain icon buttons with no border or fill until hovered, and a small muted time.
+   The newest answer always shows the row; older ones show it on hover or keyboard focus. */
 .msgact {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
+  margin: 2px 0 0 10px;
+  min-height: 28px;
   opacity: 0;
-  pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-out);
 }
+.amsg.latest .msgact,
 .amsg:hover .msgact,
 .msgact:focus-within {
   opacity: 1;
-  pointer-events: auto;
 }
 .msgpill {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--c-e7e4de);
-  background: var(--c-ffffff);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px var(--a-29-28-26-0p04);
 }
 .mact {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--c-4a4743);
+  color: var(--c-8a857d);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
   .mact:hover {
-    background: var(--c-f1eee8);
+    background: var(--c-efece6);
     color: var(--c-1d1c1a);
   }
 }
+.mact:focus-visible {
+  outline: 2px solid var(--c-17695a);
+  outline-offset: 1px;
+}
 .msgtime {
-  font-size: 13px;
-  color: var(--c-6e6a64);
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--c-8a857d);
   white-space: nowrap;
 }
-/* The chat column is too narrow to hold the row beside the bubble: it goes under the bubble. */
-.thread {
-  container: thread / inline-size;
-}
-@container thread (max-width: 960px) {
-  .msgact {
-    position: static;
-    transform: none;
-    margin-top: 6px;
-  }
-  .arow {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-/* Touch screens have no hover: the row shows under the newest answer only. */
+/* Touch screens have no hover: only the newest answer keeps its row. */
 @media (hover: none) {
-  .msgact {
+  .amsg:not(.latest) .msgact {
     display: none;
-  }
-  .amsg.latest .msgact {
-    display: flex;
-    opacity: 1;
-    pointer-events: auto;
-    position: static;
-    transform: none;
-    margin-top: 6px;
-  }
-  .amsg.latest .arow {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .amsg.latest .msgpill {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    padding: 0;
   }
 }
 @media (max-width: 767px) {

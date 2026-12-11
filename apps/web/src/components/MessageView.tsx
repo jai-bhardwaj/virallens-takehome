@@ -208,7 +208,7 @@ function MsgActions({ text, createdAt, onAskAgain }: { text: string; createdAt: 
           </button>
         )}
       </div>
-      <time className="msgtime t13" dateTime={createdAt} title={when.full} suppressHydrationWarning>
+      <time className="msgtime" dateTime={createdAt} title={when.full} suppressHydrationWarning>
         {when.label}
       </time>
       <span className="srOnly" aria-live="polite">
