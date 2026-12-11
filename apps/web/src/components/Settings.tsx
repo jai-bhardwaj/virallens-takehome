@@ -16,6 +16,7 @@ const bytes = (x: number) => formatBytes(x).replace(/\.0 MB$/, " MB");
 /** One limit: its name, "used of limit", and a bar that fills as it is used (amber near the limit, red at it). */
 function Bar({ label, value, fraction }: { label: string; value: string; fraction: number }) {
   const f = Math.max(0, Math.min(1, fraction));
+  // Any use shows a sliver, so 215 KB of 200 MB does not read as an empty bar.
   return (
     <div className="ubar">
       <div className="ubar-top">
@@ -23,7 +24,7 @@ function Bar({ label, value, fraction }: { label: string; value: string; fractio
         <span className="ubar-val">{value}</span>
       </div>
       <div role="meter" aria-label={label} aria-valuetext={value} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(f * 100)} className="ubar-track">
-        <div className={`qbar${f >= 1 ? " full" : f >= 0.9 ? " warn" : ""}`} style={{ transform: `scaleX(${f})` }} />
+        <div className={`qbar${f >= 1 ? " full" : f >= 0.9 ? " warn" : ""}`} style={{ transform: `scaleX(${f > 0 ? Math.max(f, 0.02) : 0})` }} />
       </div>
     </div>
   );

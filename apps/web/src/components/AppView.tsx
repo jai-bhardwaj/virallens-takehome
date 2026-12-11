@@ -608,7 +608,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
               <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px")}>
                 <div style={sx("display: flex; align-items: center; gap: 4px; min-width: 0")}>
                   {!sideOpen && (
-                    <button type="button" className="btn fade tap ib wide" onClick={toggleSide} aria-label="Open sources panel" title="Open sources panel">
+                    <button type="button" className="btn fade tap ib wide" onClick={toggleSide} aria-label="Open files panel" title="Open files panel">
                       <SidebarIcon />
                     </button>
                   )}
@@ -896,7 +896,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       disabled={!canSend}
                       title={p.askWait > 0 ? `You can ask again in ${shortWait(p.askWait)}` : undefined}
                       style={sx(
-                        `width: 34px; height: 34px; flex: none; border: 0; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; color: var(--c-faf9f6); background: ${canSend ? "var(--c-1d1c1a)" : "var(--c-c9c4bb)"}`,
+                        `width: 34px; height: 34px; flex: none; border: 0; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; color: ${canSend ? "var(--c-faf9f6)" : "var(--c-8a857d)"}; background: ${canSend ? "var(--c-1d1c1a)" : "var(--c-e7e4de)"}`,
                       )}
                     >
                       <SendIcon />
