@@ -99,9 +99,32 @@ export function useReveal(text: string, active: boolean, msTotal = Math.min(1600
   return { text: done ? text : safeCut(text, shown), done };
 }
 
-/** Cuts text at n without leaving half a "[12]" marker or an unclosed "**". */
-function safeCut(text: string, n: number): string {
-  let cut = text.slice(0, n);
+/** A Markdown table's separator row (|---|:--:|). */
+const TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+/**
+ * Cuts text near n so the shown part never reflows as it grows: at the end of a word, before a
+ * table row that isn't complete (and before a table's header until its separator row is complete,
+ * so it never shows as a paragraph first), and without half a "[12]" marker or an unclosed "**".
+ */
+export function safeCut(text: string, n: number): string {
+  if (n >= text.length) return text;
+  let end = Math.max(0, n);
+  if (end > 0 && !/\s/.test(text[end])) {
+    const space = Math.max(text.lastIndexOf(" ", end - 1), text.lastIndexOf("\n", end - 1));
+    end = space >= 0 ? space + 1 : 0;
+  }
+  let cut = text.slice(0, end);
+  const lineStart = cut.lastIndexOf("\n") + 1;
+  const partial = cut.slice(lineStart).trimStart();
+  const prevLine = cut.slice(0, Math.max(0, lineStart - 1)).split("\n").pop() ?? "";
+  if (partial.startsWith("|") || (/^[:-]/.test(partial) && prevLine.trimStart().startsWith("|"))) cut = cut.slice(0, lineStart);
+  const nextLine = text.slice(cut.length).split("\n", 1)[0];
+  if (cut.endsWith("\n") && TABLE_RULE.test(nextLine)) {
+    const head = cut.slice(0, -1);
+    const headStart = head.lastIndexOf("\n") + 1;
+    if (head.slice(headStart).trimStart().startsWith("|")) cut = cut.slice(0, headStart);
+  }
   const open = cut.lastIndexOf("[");
   if (open !== -1 && !cut.slice(open).includes("]") && /^\[\d*$/.test(cut.slice(open))) cut = cut.slice(0, open);
   if ((cut.match(/\*\*/g) ?? []).length % 2 === 1) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -197,7 +197,11 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const [creatingFolder, setCreatingFolder] = useState(initial?.creatingFolder ?? false);
   const topAnchor = useRef<HTMLDivElement>(null);
   const threadEl = useRef<HTMLDivElement>(null);
+  const threadBody = useRef<HTMLDivElement>(null);
   const composerAnchor = useRef<HTMLDivElement>(null);
+  // Following the newest message: true while the person is at the bottom of the thread.
+  const following = useRef(true);
+  const [showJump, setShowJump] = useState(false);
 
   const openMenu = (m: Menu) => {
     setMenu(m);
@@ -230,12 +234,68 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const closeOverview = () => setOverviewId(null);
   const closeScopeMenu = () => setScopeMenu(null);
 
-  // As in the prototype, the thread follows new messages and the stage line to the bottom.
-  const threadLength = thread.length;
+  /*
+   * The thread follows the newest message as it grows (a question, the stage line, the answer being
+   * written, its sources), but only while the person is at the bottom. Scrolling up stops it and shows
+   * Jump to latest; scrolling back down, the button, or asking again starts it. Only the person's own
+   * input (wheel, touch, keys) stops it, so the app's own scrolling never does.
+   */
   useEffect(() => {
     const el = threadEl.current;
-    if (el && threadLength) el.scrollTo({ top: el.scrollHeight, behavior: reducedMotionNow() ? "auto" : "smooth" });
-  }, [threadLength, p.asking]);
+    const body = threadBody.current;
+    if (!el || !body) return;
+    let lastInput = -Infinity;
+    const input = () => {
+      lastInput = performance.now();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "PageUp", "Home"].includes(e.key)) input();
+    };
+    const onScroll = () => {
+      const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+      if (gap < 24) {
+        following.current = true;
+        setShowJump(false);
+      } else if (performance.now() - lastInput < 800) {
+        following.current = false;
+        setShowJump(true);
+      }
+    };
+    // Pinned, not smooth-scrolled: a smooth scroll per new line would lag behind and jitter.
+    const ro = new ResizeObserver(() => {
+      if (following.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(body);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("wheel", input, { passive: true });
+    el.addEventListener("touchmove", input, { passive: true });
+    el.addEventListener("keydown", onKey);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("wheel", input);
+      el.removeEventListener("touchmove", input);
+      el.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  // Another chat opens at its newest message.
+  useLayoutEffect(() => {
+    const el = threadEl.current;
+    following.current = true;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [p.activeChatId]);
+  const jumpToLatest = () => {
+    const el = threadEl.current;
+    following.current = true;
+    setShowJump(false);
+    el?.scrollTo({ top: el.scrollHeight, behavior: reducedMotionNow() ? "auto" : "smooth" });
+  };
+  /** Asking always brings the thread down to the new question. */
+  const ask = (q: string) => {
+    following.current = true;
+    setShowJump(false);
+    p.onAsk(q);
+  };
 
   // Phones: choosing a file to chat with goes to the Chat tab; starting a batch upload goes to Files.
   const scopeKeyNow = scope.kind === "doc" ? scope.id : null;
@@ -526,77 +586,85 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
               </div>
             </div>
 
-            <div ref={threadEl} style={sx("flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px")}>
-              {!p.features.answers && (
-                <div
-                  style={sx(
-                    "max-width: 680px; margin: 4px auto 12px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 12px",
-                  )}
-                >
-                  <span style={sx("font-weight: 600")}>Demo mode</span>
-                  No AI key is set on this server, so you&apos;ll see the best-matching passages instead of written answers.
-                </div>
-              )}
-              {empty && (
-                <div className="rise" style={sx("max-width: 640px; margin: 0 auto; padding-top: 16vh; text-align: center")}>
-                  <h2 style={{ ...sx("margin: 0; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>
-                    {hasDocs ? "What would you like to know?" : "Ask your documents anything."}
-                  </h2>
-                  <p style={sx("margin: 12px auto 0; max-width: 460px; color: var(--c-6e6a64); line-height: 1.6; text-wrap: balance")}>
-                    {hasDocs
-                      ? "Answers use only your documents and quote the exact passage."
-                      : `Upload a ${FILE_TYPES_PHRASE} file. Every answer shows the passage it came from, and if your documents don't say, you're told so.`}
-                  </p>
-                  {!allSteps && (
-                    <div className="steps" style={sx("margin: 28px auto 0; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left")}>
-                      {steps.map((sp, i) => (
-                        <div
-                          key={sp.title}
-                          className={`rise d${i + 2}`}
-                          style={sx(
-                            `border-radius: 14px; padding: 12px; transition: all .4s var(--spring); border: 1px solid ${i === next ? "var(--c-1d1c1a)" : "var(--c-e7e4de)"}; background: ${sp.done ? "var(--c-f4f2ee)" : "var(--c-ffffff)"}${i === next ? "; box-shadow: 0 0 0 1px var(--c-1d1c1a)" : ""}`,
-                          )}
-                        >
-                          <div style={sx("display: flex; align-items: center; justify-content: space-between")}>
-                            <span style={sx("font: 500 11px var(--font-mono); color: var(--c-6e6a64)")}>0{i + 1}</span>
-                            <span style={checkStyle(sp.done)}>
-                              <CheckIcon size={10} />
-                            </span>
+            <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
+              <div ref={threadEl} style={sx("flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 0 20px")}>
+                {!p.features.answers && (
+                  <div
+                    style={sx(
+                      "max-width: 680px; margin: 4px auto 12px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 12px",
+                    )}
+                  >
+                    <span style={sx("font-weight: 600")}>Demo mode</span>
+                    No AI key is set on this server, so you&apos;ll see the best-matching passages instead of written answers.
+                  </div>
+                )}
+                {empty && (
+                  <div className="rise" style={sx("max-width: 640px; margin: 0 auto; padding-top: 16vh; text-align: center")}>
+                    <h2 style={{ ...sx("margin: 0; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>
+                      {hasDocs ? "What would you like to know?" : "Ask your documents anything."}
+                    </h2>
+                    <p style={sx("margin: 12px auto 0; max-width: 460px; color: var(--c-6e6a64); line-height: 1.6; text-wrap: balance")}>
+                      {hasDocs
+                        ? "Answers use only your documents and quote the exact passage."
+                        : `Upload a ${FILE_TYPES_PHRASE} file. Every answer shows the passage it came from, and if your documents don't say, you're told so.`}
+                    </p>
+                    {!allSteps && (
+                      <div className="steps" style={sx("margin: 28px auto 0; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left")}>
+                        {steps.map((sp, i) => (
+                          <div
+                            key={sp.title}
+                            className={`rise d${i + 2}`}
+                            style={sx(
+                              `border-radius: 14px; padding: 12px; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); border: 1px solid ${i === next ? "var(--c-1d1c1a)" : "var(--c-e7e4de)"}; background: ${sp.done ? "var(--c-f4f2ee)" : "var(--c-ffffff)"}${i === next ? "; box-shadow: 0 0 0 1px var(--c-1d1c1a)" : ""}`,
+                            )}
+                          >
+                            <div style={sx("display: flex; align-items: center; justify-content: space-between")}>
+                              <span style={sx("font: 500 11px var(--font-mono); color: var(--c-6e6a64)")}>0{i + 1}</span>
+                              <span style={checkStyle(sp.done)}>
+                                <CheckIcon size={10} />
+                              </span>
+                            </div>
+                            <div style={sx("margin-top: 10px; font-size: 13.5px; font-weight: 500")}>{sp.title}</div>
+                            <div style={sx("margin-top: 2px; font-size: 12px; color: var(--c-6e6a64); line-height: 1.45")}>{sp.body}</div>
                           </div>
-                          <div style={sx("margin-top: 10px; font-size: 13.5px; font-weight: 500")}>{sp.title}</div>
-                          <div style={sx("margin-top: 2px; font-size: 12px; color: var(--c-6e6a64); line-height: 1.45")}>{sp.body}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div ref={threadBody} style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
+                  {thread.map((t, i) => {
+                    if (t.kind === "divider") return <ScopeDivider key={t.id} text={t.text} dot={t.dot} />;
+                    const m = t.message;
+                    const before = thread.slice(0, i).reverse().find((x) => x.kind === "message" && x.message.role === "user");
+                    const question = before?.kind === "message" ? before.message.content : null;
+                    return (
+                      <MessageView
+                        key={m.id}
+                        message={m}
+                        fresh={m.id === p.freshId}
+                        scope={p.answerScopes[m.id]}
+                        open={viewerSource && viewer?.messageId === m.id ? viewer.n : 0}
+                        glow={p.glowId === m.id}
+                        onOpenSource={(n) => {
+                          setViewer({ messageId: m.id, n });
+                          setHistory(null);
+                          p.onSourceOpened();
+                        }}
+                        onAskAgain={question ? () => ask(question) : undefined}
+                        onRevealed={() => p.onRevealed(m.id)}
+                      />
+                    );
+                  })}
+                  {p.asking && (p.askingHere ?? true) && !revealing && <Thinking text={STAGES[Math.min(p.stage, STAGES.length - 1)]} />}
                 </div>
-              )}
-              <div style={sx("max-width: 680px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 28px")}>
-                {thread.map((t, i) => {
-                  if (t.kind === "divider") return <ScopeDivider key={t.id} text={t.text} dot={t.dot} />;
-                  const m = t.message;
-                  const before = thread.slice(0, i).reverse().find((x) => x.kind === "message" && x.message.role === "user");
-                  const question = before?.kind === "message" ? before.message.content : null;
-                  return (
-                    <MessageView
-                      key={m.id}
-                      message={m}
-                      fresh={m.id === p.freshId}
-                      scope={p.answerScopes[m.id]}
-                      open={viewerSource && viewer?.messageId === m.id ? viewer.n : 0}
-                      glow={p.glowId === m.id}
-                      onOpenSource={(n) => {
-                        setViewer({ messageId: m.id, n });
-                        setHistory(null);
-                        p.onSourceOpened();
-                      }}
-                      onAskAgain={question ? () => p.onAsk(question) : undefined}
-                      onRevealed={() => p.onRevealed(m.id)}
-                    />
-                  );
-                })}
-                {p.asking && (p.askingHere ?? true) && !revealing && <Thinking text={STAGES[Math.min(p.stage, STAGES.length - 1)]} />}
               </div>
+              <button type="button" className={`jump hit${showJump ? " on" : ""}`} onClick={jumpToLatest} inert={!showJump} aria-hidden={!showJump}>
+                <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
+                Jump to latest
+              </button>
             </div>
 
             <div className="cmp" style={sx("flex: none; padding-left: 12px; padding-right: 12px")}>
@@ -639,7 +707,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (canSend) p.onAsk(p.question);
+                    if (canSend) ask(p.question);
                   }}
                   style={sx(
                     "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 16px 40px -24px var(--a-29-28-26-0p18)",
@@ -657,7 +725,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
-                          if (canSend) p.onAsk(p.question);
+                          if (canSend) ask(p.question);
                         }
                       }}
                       placeholder={hasDocs ? "Ask about your documents" : "Upload a document first, then ask"}
@@ -735,7 +803,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         type="button"
                         className="btn chip"
                         disabled={blocked}
-                        onClick={() => p.onAsk(label)}
+                        onClick={() => ask(label)}
                         style={sx("height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 14px; font-size: 13px; color: var(--c-4a4743)")}
                       >
                         {label}

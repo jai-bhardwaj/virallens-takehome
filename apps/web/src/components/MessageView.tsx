@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { pagesLabel, partUnit } from "@/lib/api";
-import { reducedMotionNow, useReveal } from "@/lib/motion";
+import { useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
 import type { Message, Source } from "@/lib/types";
 import { AnswerText } from "./AnswerText";
@@ -152,7 +152,7 @@ const NONE_DOT: Partial<Record<NonNullable<Message["status"]>, string>> = { erro
 
 export function UserBubble({ text, pending }: { text: string; pending?: boolean }) {
   return (
-    <div className={pending ? "rise" : undefined} style={sx("display: flex; justify-content: flex-end")}>
+    <div className={pending ? "msgin" : undefined} style={sx("display: flex; justify-content: flex-end")}>
       <p style={sx("margin: 0; max-width: 80%; background: var(--c-efece6); border-radius: 18px; padding: 10px 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere")}>{text}</p>
     </div>
   );
@@ -173,7 +173,7 @@ export function ScopeDivider({ text, dot }: { text: string; dot: React.CSSProper
 /** The line before an answer arrives: the logo loader and a shimmering stage. */
 export function Thinking({ text }: { text: string }) {
   return (
-    <div className="rise" role="status" aria-live="polite" style={sx("display: flex; align-items: center; gap: 10px")}>
+    <div className="msgin" role="status" aria-live="polite" style={sx("display: flex; align-items: center; gap: 10px")}>
       <LogoLoader size={16} />
       <span className="shim" style={sx("font-size: 13.5px")}>
         {text}
@@ -199,14 +199,16 @@ interface Props {
 /** One assistant message: a sourced answer, or a short "not found / declined" line with any closest passages. */
 export function MessageView({ message, fresh = false, scope, open, onOpenSource, glow, onAskAgain, onRevealed }: Props) {
   const reveal = useReveal(message.content, fresh && message.role === "assistant");
-  const end = useRef<HTMLSpanElement>(null);
   const revealedRef = useRef(false);
+  // The thread (AppView) keeps the newest text in view while the person is at the bottom; nothing
+  // here scrolls, so a person who has scrolled up to read is never pulled back down.
   useEffect(() => {
     if (!fresh || !reveal.done || revealedRef.current) return;
     revealedRef.current = true;
-    end.current?.scrollIntoView({ block: "nearest", behavior: reducedMotionNow() ? "auto" : "smooth" });
     onRevealed?.();
   }, [fresh, reveal.done, onRevealed]);
+  // Only a message that just arrived rises in; a chat opened from History shows at once.
+  const enter = fresh ? "msgin" : undefined;
 
   if (message.role === "user") return <UserBubble text={message.content} pending={message.id === "pending"} />;
 
@@ -216,7 +218,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
 
   if (!isAnswer) {
     return (
-      <div className="rise">
+      <div className={enter}>
         <div style={sx("display: flex; gap: 10px; align-items: flex-start; color: var(--c-4a4743); line-height: 1.6")}>
           <span style={{ ...sx("width: 7px; height: 7px; border-radius: 9px; background: var(--c-b8b2a8); margin-top: 9px; flex: none"), background: (message.status && NONE_DOT[message.status]) || "var(--c-b8b2a8)" }} />
           <p style={sx("margin: 0; white-space: pre-wrap")}>{message.content}</p>
@@ -239,7 +241,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   const outdated = cited.find((s) => s.outdated && s.currentVersion);
   const partial = message.status === "partial";
   return (
-    <div className="fade">
+    <div className={enter}>
       {scope && (
         <div style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-6e6a64)")}>
           <span style={scopeDot(scope)} />
@@ -248,7 +250,6 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
       )}
       {outdated && (
         <div
-          className="rise"
           style={sx(
             "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 8px 7px 12px",
           )}
@@ -268,7 +269,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
       )}
       <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
       {reveal.done && (
-        <div className={fresh ? "rise" : undefined} style={sx("margin-top: 14px")}>
+        <div className={enter} style={sx("margin-top: 14px")}>
           <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
             <span
               className={glow ? "glow" : undefined}
@@ -287,7 +288,6 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
           </div>
         </div>
       )}
-      <span ref={end} aria-hidden style={sx("display: block; height: 1px")} />
     </div>
   );
 }
