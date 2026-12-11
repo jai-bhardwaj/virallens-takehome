@@ -1,73 +1,83 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fileKind } from "@/lib/api";
-import { afterExit, MOTION, usePresence } from "@/lib/motion";
-import type { FolderColor } from "@/lib/types";
+import { MONO, SERIF, sx } from "@/lib/sx";
+import { MenuIcon, type MenuIconName } from "./icons";
 
 /** The Sourced mark: a page with one highlighted line, the passage an answer came from. */
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ size = 24 }: { size?: 24 | 26 }) {
+  const big = size === 26;
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 flex-col justify-center rounded-lg bg-accent-600 shadow-sm"
-      style={{ width: size, height: size, gap: Math.max(2, size * 0.11), padding: `0 ${size * 0.22}px` }}
+      style={sx(
+        `width: ${size}px; height: ${size}px; flex: none; border-radius: ${big ? 8 : 7}px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box`,
+      )}
     >
-      <span className="block rounded-full bg-white/75" style={{ height: Math.max(1.5, size * 0.07), width: "70%" }} />
-      <span className="block rounded-full bg-[#f3e3b0]" style={{ height: Math.max(3, size * 0.15), width: "100%" }} />
-      <span className="block rounded-full bg-white/75" style={{ height: Math.max(1.5, size * 0.07), width: "50%" }} />
+      <span style={sx("height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%")} />
+      <span style={sx(`height: ${big ? 4 : 3}px; border-radius: 2px; background: #F3E3B0; width: 100%`)} />
+      <span style={sx("height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%")} />
     </span>
   );
 }
 
-export function Wordmark({ size = 28 }: { size?: number }) {
+/** Mark and name. 26/24 px on the sign-in page, 24/22 px in the sidebar. */
+export function Wordmark({ size = 24 }: { size?: 24 | 26 }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <div style={sx("display: flex; align-items: center; gap: 9px")}>
       <Logo size={size} />
-      <span className="font-serif leading-none tracking-[-0.01em]" style={{ fontSize: size * 0.86 }}>
-        Sourced
-      </span>
+      <span style={{ fontFamily: SERIF, fontSize: size === 26 ? 24 : 22, letterSpacing: "-0.01em", lineHeight: 1 }}>Sourced</span>
+    </div>
+  );
+}
+
+/** Three pulsing dots, as the prototype's thinking indicator. */
+export function Dots({ color }: { color?: string }) {
+  const s = color ? { background: color } : undefined;
+  return (
+    <span aria-hidden style={sx("display: inline-flex; gap: 4px")}>
+      <span className="dot" style={s} />
+      <span className="dot" style={s} />
+      <span className="dot" style={s} />
     </span>
   );
 }
 
-export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg className={`animate-spin text-current ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
+/** A placeholder block with a moving sheen. */
+export function Skeleton({ style }: { style?: React.CSSProperties }) {
+  return <span aria-hidden className="skel" style={style} />;
 }
 
-export function FileBadge({ name }: { name: string }) {
-  const kind = fileKind(name);
+export { FOLDER_HEX } from "@/lib/sx";
+
+/** The type badge on a file row: a small page with the kind at its foot. */
+export function KindBadge({ kind }: { kind: string }) {
   return (
     <span
       aria-hidden
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-semibold ring-1 ring-inset ${kind.tone}`}
+      style={{
+        ...sx(
+          "width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #4A4743",
+        ),
+        font: `600 8px ${MONO}`,
+      }}
     >
-      {kind.label}
+      {kind}
     </span>
   );
 }
 
-export function CheckIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-      <path
-        fillRule="evenodd"
-        d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-}
+export const fileKind = (name: string) => {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  if (ext === "pdf") return "PDF";
+  if (ext === "docx" || ext === "doc") return "DOC";
+  if (ext === "csv") return "CSV";
+  if (ext === "md" || ext === "markdown") return "MD";
+  return "TXT";
+};
 
 /** Whole seconds left until `until` (a Date.now() value), updated once a second; 0 once it has passed. */
 export function useSecondsLeft(until: number | null): number {
-  // No clock read while the page is prerendered on the server: Next.js refuses Date.now() there,
-  // and the value only matters once `until` is set, which happens in the browser.
   const [now, setNow] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   useEffect(() => {
     if (!until) return;
@@ -93,241 +103,305 @@ export const deadlineIn = (seconds: number) => Date.now() + seconds * 1000;
 export const shortWait = (seconds: number) =>
   seconds < 90 ? `${seconds}s` : seconds < 90 * 60 ? `${Math.ceil(seconds / 60)} min` : `${Math.ceil(seconds / 3600)} h`;
 
-interface ConfirmOptions {
+/** A ref that always holds the latest value, for handlers read inside effects. */
+export function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  useEffect(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The prototype's .ov layer: a centred dialog, or (with `sheet`) a bottom sheet on phones.
+ * It stays mounted so it can fade out; while closed it is inert. Focus moves in on open,
+ * Tab stays inside, Escape closes, and focus returns to where it was.
+ */
+export function Overlay({
+  open,
+  sheet = false,
+  labelledBy,
+  onClose,
+  panelStyle,
+  children,
+}: {
+  open: boolean;
+  sheet?: boolean;
+  labelledBy: string;
+  onClose: () => void;
+  panelStyle: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useLatest(onClose);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => {
+      const el = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+      el?.focus();
+    }, 30);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
+  }, [open, closeRef]);
+  return (
+    <div
+      className={`ov${sheet ? " sheet" : ""}${open ? " on" : ""}`}
+      aria-hidden={!open}
+      inert={!open}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={labelledBy} style={panelStyle}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export interface ConfirmOptions {
   title: string;
   body: string;
   confirmLabel: string;
   danger?: boolean;
 }
 
-/** Accessible confirm dialog on the native <dialog> element: focus is trapped and Escape cancels. A bottom sheet on phones. */
+/** The prototype's delete dialog, used for every confirm in the app. */
+export function ConfirmDialog({
+  open,
+  request,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  request: ConfirmOptions | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Overlay
+      open={open}
+      labelledBy="dlg-title"
+      onClose={onCancel}
+      panelStyle={sx(
+        "width: min(92vw, 400px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)",
+      )}
+    >
+      <h2 id="dlg-title" style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
+        {request?.title ?? ""}
+      </h2>
+      <p style={sx("margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743; white-space: pre-line")}>{request?.body ?? ""}</p>
+      <div style={sx("margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px")}>
+        <button
+          type="button"
+          className="btn tap"
+          onClick={onCancel}
+          style={sx("height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font-size: 13px; color: #1D1C1A")}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn tap"
+          data-autofocus
+          onClick={onConfirm}
+          style={sx(
+            `height: 36px; border: 0; background: ${request?.danger === false ? "#1D1C1A" : "#B42318"}; border-radius: 10px; padding: 0 14px; font-size: 13px; font-weight: 500; color: #fff`,
+          )}
+        >
+          {request?.confirmLabel ?? "Delete"}
+        </button>
+      </div>
+    </Overlay>
+  );
+}
+
+/** Promise-based confirm: `await confirm({...})` is true when the person confirms. */
 export function useConfirm() {
   const [request, setRequest] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
-  const [closing, setClosing] = useState(false);
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (request && !ref.current?.open) ref.current?.showModal();
-  }, [request]);
+  const [open, setOpen] = useState(false);
 
   const confirm = useCallback(
     (options: ConfirmOptions) =>
       new Promise<boolean>((resolve) => {
-        setClosing(false);
         setRequest({ ...options, resolve });
+        setOpen(true);
       }),
     [],
   );
 
-  function close(ok: boolean) {
-    if (!request || closing) return;
-    request.resolve(ok);
-    setClosing(true);
-    void afterExit(MOTION.base).then(() => {
-      ref.current?.close();
-      setRequest(null);
-      setClosing(false);
-    });
-  }
-
-  const dialog = (
-    <dialog
-      ref={ref}
-      data-state={closing ? "closed" : "open"}
-      onCancel={(e) => {
-        e.preventDefault();
-        close(false);
-      }}
-      onClick={(e) => {
-        // A click on the backdrop (the dialog element itself, outside its content) cancels.
-        if (e.target === e.currentTarget) close(false);
-      }}
-      aria-labelledby="confirm-title"
-      className="dialog m-auto w-[min(92vw,26rem)] rounded-2xl border border-sand-200 bg-white p-0 text-sand-900 shadow-xl"
-    >
-      {request && (
-        <div className="p-5">
-          <span aria-hidden className="mx-auto mb-3 block h-1 w-9 rounded-full bg-sand-300 md:hidden" />
-          <h2 id="confirm-title" className="text-base font-semibold">
-            {request.title}
-          </h2>
-          <p className="mt-2 whitespace-pre-line text-sm text-sand-600">{request.body}</p>
-          <div className="mt-5 flex justify-end gap-2 max-md:flex-col-reverse">
-            <button type="button" onClick={() => close(false)} className="btn-secondary tap">
-              Cancel
-            </button>
-            <button type="button" autoFocus onClick={() => close(true)} className={`${request.danger ? "btn-danger" : "btn-primary"} tap`}>
-              {request.confirmLabel}
-            </button>
-          </div>
-        </div>
-      )}
-    </dialog>
+  const close = useCallback(
+    (ok: boolean) => {
+      if (!open) return;
+      request?.resolve(ok);
+      setOpen(false);
+    },
+    [open, request],
   );
+  const cancel = useCallback(() => close(false), [close]);
+  const accept = useCallback(() => close(true), [close]);
 
-  return { confirm, dialog };
+  return { confirm, confirmOpen: open, confirmDialog: <ConfirmDialog open={open} request={request} onCancel={cancel} onConfirm={accept} /> };
 }
 
-/** A grey placeholder block with a moving sheen. */
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <span aria-hidden className={`skeleton block ${className}`} />;
-}
-
-export const FOLDER_HEX: Record<FolderColor, string> = {
-  blue: "#6F86A6",
-  sage: "#7E9C74",
-  tan: "#C29466",
-  clay: "#B5715B",
-  teal: "#4F8F87",
-  ochre: "#C9A23F",
-  rose: "#B87C8A",
-  stone: "#8A857D",
-};
-
-export function FolderDot({ color, size = 8 }: { color: FolderColor; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-block shrink-0 rounded-[3px]"
-      style={{ width: size, height: size, background: FOLDER_HEX[color] }}
-    />
-  );
-}
-
-interface MenuButtonProps {
-  /** Accessible name of the button that opens the menu. */
+export interface PopItem {
   label: string;
-  trigger: React.ReactNode;
-  triggerClassName?: string;
-  /** Width and extras for the menu, e.g. "w-56". On desktop it opens under the button (or above it near the
-   * bottom of the window), in a fixed layer so scrolling lists don't clip it; phones show it as a bottom sheet. */
-  menuClassName?: string;
-  /** Which edge of the button the menu lines up with. */
-  align?: "left" | "right";
-  title?: string;
+  icon: MenuIconName;
+  hint?: string;
+  danger?: boolean;
+  /** Shown as information: muted and not pressable. */
+  info?: boolean;
+  /** Draw a divider above this item. */
+  divider?: boolean;
   disabled?: boolean;
-  children: (close: () => void) => React.ReactNode;
+  onSelect?: () => void;
 }
 
-/** A button with a pop-up menu: Escape and outside clicks close it, arrow keys move between items. */
-export function MenuButton({ label, trigger, triggerClassName = "", menuClassName = "w-56", align = "right", title, disabled, children }: MenuButtonProps) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<React.CSSProperties>({});
-  const { mounted, state } = usePresence(open, MOTION.fast);
-  const wrap = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+export type PopPos = { left: number; top: number; up?: false } | { left: number; bottom: number; up: true };
 
+/** Where the prototype opens the file menu: beside the button, or below it when there's no room, above when near the bottom. */
+export function popPosition(rc: DOMRect): PopPos {
+  const beside = rc.right + 250 < window.innerWidth;
+  const left = beside ? rc.right + 6 : Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
+  const top = beside ? rc.top - 6 : rc.bottom + 6;
+  const up = top + 230 > window.innerHeight;
+  return up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)) } : { left, top };
+}
+
+/**
+ * The prototype's .pop menu: a 236 px popover beside its button with no dim layer (a
+ * transparent click-catcher closes it), arrow keys and Escape; a bottom sheet with a
+ * grab handle and Cancel on phones.
+ */
+export function PopMenu({
+  open,
+  pos,
+  title,
+  items,
+  onClose,
+}: {
+  open: boolean;
+  pos: PopPos | null;
+  title: string;
+  items: PopItem[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useLatest(onClose);
   useEffect(() => {
     if (!open) return;
-    const first = menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), input');
-    first?.focus();
-    const onDown = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
+    const el = ref.current;
+    const before = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => el?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        button.current?.focus();
-      }
+      if (e.key === "Escape") closeRef.current();
     };
-    // The menu is fixed to where the button was; if what's behind it scrolls, close it.
-    const onScroll = (e: Event) => {
-      if (!menu.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
     return () => {
-      document.removeEventListener("pointerdown", onDown);
+      clearTimeout(t);
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
+      // Back to the button that opened it, unless the menu's action moved focus somewhere on purpose.
+      if (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement)) before?.focus?.();
     };
-  }, [open]);
+  }, [open, closeRef]);
 
-  function toggle() {
-    if (open) {
-      setOpen(false);
-      return;
+  const onKey = (e: React.KeyboardEvent) => {
+    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')] : [];
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      (list[(i + 1) % list.length] ?? list[0])?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      (list[(i - 1 + list.length) % list.length] ?? list[0])?.focus();
+    } else if (e.key === "Tab") {
+      onClose();
     }
-    const r = button.current?.getBoundingClientRect();
-    if (r) {
-      const below = window.innerHeight - r.bottom;
-      const horizontal = align === "right" ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) };
-      setPos(below < 280 && r.top > below ? { ...horizontal, bottom: window.innerHeight - r.top + 4 } : { ...horizontal, top: r.bottom + 4 });
-    }
-    setOpen(true);
-  }
+  };
 
-  function onMenuKey(e: React.KeyboardEvent) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
-    if (!items.length) return;
-    e.preventDefault();
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    const next = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
-    items[next].focus();
-  }
+  const posStyle: React.CSSProperties = pos
+    ? pos.up
+      ? { left: pos.left, top: "auto", bottom: pos.bottom }
+      : { left: pos.left, top: pos.top }
+    : { left: -999, top: 0 };
 
   return (
-    <div ref={wrap} className="relative">
-      <button
-        ref={button}
-        type="button"
-        aria-label={label}
-        title={title ?? label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={disabled}
-        onClick={toggle}
-        className={triggerClassName}
-      >
-        {trigger}
-      </button>
-      {mounted && (
-        <>
-          <div className="menu-scrim" data-state={state} aria-hidden onClick={close} />
-          <div
-            ref={menu}
-            role="menu"
-            aria-label={label}
-            data-state={state}
-            onKeyDown={onMenuKey}
-            style={{ position: "fixed", ...pos }}
-            className={`menu z-50 max-h-[min(70dvh,420px)] overflow-y-auto rounded-xl border border-sand-200 bg-white py-1 text-sm shadow-lg ${menuClassName}`}
-          >
-            {children(close)}
+    <>
+      {open && <button type="button" className="popscrim" aria-label="Close menu" tabIndex={-1} onClick={onClose} />}
+      <div className={`pop${open ? " on" : ""}${pos?.up ? " up" : ""}`} aria-hidden={!open} inert={!open} style={posStyle}>
+        <div
+          ref={ref}
+          role="menu"
+          aria-label={title}
+          onKeyDown={onKey}
+          style={sx(
+            "background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)",
+          )}
+        >
+          <span className="grab" aria-hidden />
+          <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
+            {title}
           </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** One row in a MenuButton menu. */
-export function MenuItem({
-  onSelect,
-  children,
-  danger,
-  disabled,
-}: {
-  onSelect: () => void;
-  children: React.ReactNode;
-  danger?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      disabled={disabled}
-      onClick={onSelect}
-      className={`tap flex w-full items-center gap-2.5 px-3 py-2 text-left outline-none hover:bg-sand-100 focus-visible:bg-sand-100 disabled:opacity-40 max-md:py-3 ${
-        danger ? "text-red-700 hover:bg-red-50 focus-visible:bg-red-50" : "text-sand-900"
-      }`}
-    >
-      {children}
-    </button>
+          {items.map((o) => (
+            <div key={o.label}>
+              {o.divider && <div role="separator" style={sx("height: 1px; background: #EFECE6; margin: 4px 6px")} />}
+              <button
+                type="button"
+                role="menuitem"
+                className="btn mi"
+                disabled={o.disabled}
+                aria-disabled={o.info || undefined}
+                onClick={() => {
+                  if (o.info || !o.onSelect) return;
+                  onClose();
+                  o.onSelect();
+                }}
+                style={{ color: o.danger ? "#B42318" : o.info ? "#6E6A64" : "#1D1C1A", cursor: o.info ? "default" : undefined }}
+              >
+                <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
+                  <MenuIcon name={o.icon} />
+                </span>
+                <span style={sx("flex: 1")}>{o.label}</span>
+                {o.hint && <span style={{ font: `500 11px ${MONO}`, color: "#8A867F" }}>{o.hint}</span>}
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn tap ponly"
+            onClick={onClose}
+            style={sx("margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743")}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
