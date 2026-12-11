@@ -1,5 +1,5 @@
 import type { FolderSuggestionView, UploadItem } from "@/components/Sidebar";
-import type { DocumentInfo, Features, Folder, Message, Source, Usage, User } from "@/lib/types";
+import type { Chat, DocumentInfo, Features, Folder, Message, Source, Usage, User } from "@/lib/types";
 
 /** Made-up data for the /states page. Nothing here is real, and nothing is sent anywhere. */
 
@@ -175,3 +175,22 @@ export const a5Unverified: Message = {
   createdAt: at,
   sources: [source({ kind: "related", quotes: [] })],
 };
+
+/** Saved chats, placed around the moment the page loads so each History group shows. */
+const NOW = Date.now();
+const MIDNIGHT = new Date(NOW).setHours(0, 0, 0, 0);
+const iso = (t: number) => new Date(t).toISOString();
+function chat(id: string, title: string, at: number): Chat {
+  return { id, title, createdAt: iso(at), updatedAt: iso(at) };
+}
+export const historyNow = NOW;
+export const chats: Chat[] = [
+  chat("c1", "Notice period for termination", NOW - 60_000),
+  chat("c2", "Where should invoices be sent?", NOW - 120_000),
+  chat("c3", "What uptime does the SLA promise?", MIDNIGHT - 2 * 3600_000),
+  chat("c4", "Annual fee for the Business plan", MIDNIGHT - 5 * 3600_000),
+  chat("c5", "Can we end the contract after a material breach?", MIDNIGHT - 3 * 86400_000),
+  chat("c6", "Which vendor code goes on purchase orders?", MIDNIGHT - 4 * 86400_000),
+  chat("c7", "Who pays interest on late invoices?", MIDNIGHT - 6 * 86400_000),
+  chat("c8", "Summarise the pricing table", MIDNIGHT - 21 * 86400_000),
+];

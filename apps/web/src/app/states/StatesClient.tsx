@@ -101,6 +101,10 @@ function LoaderShowcase() {
 
 const phone = (s: string, label: string) => ({ s, w: 390, h: 844, label: `${label} · 390 × 844` });
 const small = (s: string, label: string) => ({ s, w: 360, h: 740, label: `${label} · 360 × 740` });
+const sized = (s: string, w: number, h: number, label: string) => ({ s, w, h, label: `${label} · ${w} × ${h}` });
+/** Where the History button sits in a 1440 px window, for fixtures that open the dropdown. */
+const HIST_POS = { right: 61, top: 59 };
+const CHAT = { chats: F.chats, activeChatId: "c1" };
 const POP = { left: 284, top: 236 };
 
 /** Every state the prototype shows, drawn by the real components with made-up data. */
@@ -131,16 +135,87 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     render: () => <PhoneFrames frames={[phone("auth-errors", "Sign up, field errors"), small("login-error", "Sign in, wrong password")]} />,
   },
   "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
-  loading: { title: "Launch: loader and \"Opening your documents\"", render: () => <LaunchScreen /> },
+  launch: { title: "Launch: the loader and \"Opening your documents\"", render: () => <LaunchScreen /> },
+  "launch-error": { title: "Launch: could not reach the server", render: () => <LaunchScreen error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
   loader: { title: "Loader at 16, 24, 32 and 48 px, light and dark", render: () => <LoaderShowcase /> },
-  "loading-error": { title: "Launch: could not reach the server", render: () => <LaunchScreen error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
+  layout: {
+    title: "Layout: Sources, the chat panel with History and New chat (open a source for the viewer)",
+    fixture: { docs: three, suggestions: F.suggestions, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT },
+  },
+  history: {
+    title: "History dropdown: New chat, search, chats by day, the open chat marked",
+    note: "Positioned for a 1440 px window.",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { history: { pos: HIST_POS, now: F.historyNow } } },
+  },
+  "history-search": {
+    title: "History: search filters titles",
+    fixture: { docs: three, thread: [F.q1, F.a1], steps: [true, true, true], ...CHAT, initial: { history: { pos: HIST_POS, now: F.historyNow, query: "invoice" } } },
+  },
+  "history-menu": {
+    title: "History: a chat's menu (Rename, Delete…)",
+    note: "Positioned for a 1440 px window.",
+    fixture: {
+      docs: three,
+      thread: [F.q1, F.a1],
+      steps: [true, true, true],
+      ...CHAT,
+      initial: { history: { pos: HIST_POS, now: F.historyNow, menuFor: { chatId: "c2", pos: { left: 1139, top: 176 } } } },
+    },
+  },
+  "history-rename": {
+    title: "History: renaming a chat inline (Enter saves, Esc cancels)",
+    fixture: { docs: three, thread: [F.q1, F.a1], steps: [true, true, true], ...CHAT, initial: { history: { pos: HIST_POS, now: F.historyNow, renaming: "c2" } } },
+  },
+  "history-delete": {
+    title: "History: delete-chat confirm",
+    fixture: { docs: three, thread: [F.q1, F.a1], steps: [true, true, true], ...CHAT, initial: { history: { pos: HIST_POS, now: F.historyNow, deleting: "c2" } } },
+  },
+  "history-empty": {
+    title: "History: no chats yet",
+    fixture: { docs: three, steps: [true, false, false], initial: { history: { pos: HIST_POS, now: F.historyNow } } },
+  },
+  "history-phone": {
+    title: "Phone: History as a bottom sheet",
+    render: () => <PhoneFrames frames={[phone("history", "History"), small("history-empty", "No chats yet")]} />,
+  },
+  viewer: {
+    title: "Source viewer: a third column at 1200 px and up, over the chat with a scrim below",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { viewer: { messageId: "a1", n: 1 } } },
+  },
+  "viewer-outdated": {
+    title: "Source viewer: a quote from an older version",
+    fixture: { docs: three, thread: [F.q1, F.a1Outdated], answerScopes: { a1old: LEGAL }, steps: [true, true, true], ...CHAT, initial: { viewer: { messageId: "a1old", n: 1 } } },
+  },
+  "viewer-laptop": {
+    title: "Source viewer on a laptop and a tablet (overlays the chat with a scrim)",
+    note: "Drawn in 1024 and 900 px frames.",
+    render: () => <PhoneFrames frames={[sized("viewer", 1024, 720, "Laptop"), sized("viewer", 900, 700, "Tablet"), sized("viewer", 1200, 760, "Desktop, three columns")]} />,
+  },
+  "viewer-phone": {
+    title: "Phone: the source viewer as a full-height sheet",
+    render: () => <PhoneFrames frames={[phone("viewer", "Exact match"), small("sheet-over-chat", "Closest passage over a later answer")]} />,
+  },
+  "tab-files": {
+    title: "Files tab (phones; the Sources panel full width)",
+    note: "Narrow the window under 768 px, or see phone-tabs.",
+    fixture: { docs: three, suggestions: F.suggestions, ...CHAT, initial: { tab: "files" } },
+  },
+  "tab-chat": {
+    title: "Chat tab (phones)",
+    note: "Narrow the window under 768 px, or see phone-tabs.",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
+  },
+  "phone-tabs": {
+    title: "Phone: Files and Chat tabs",
+    render: () => <PhoneFrames frames={[phone("tab-files", "Files tab"), phone("tab-chat", "Chat tab"), small("empty-new", "No documents: Files first")]} />,
+  },
   "empty-new": { title: "Empty: no documents yet", fixture: { docs: [], usage: F.usage({ docs: 0, questions: 0, creditsLeft: 2000 }), steps: [false, false, false] } },
   "empty-docs": {
     title: "Empty: documents, starter questions",
     fixture: { docs: [F.msaV1, F.vendor], suggestions: new Map([["d-msa", { name: "Legal", reason: 'the file name says "msa"', folderId: null, color: null }], ...F.suggestions]), steps: [true, false, false] },
   },
-  shell: { title: "App shell: sidebar, folders, files, meters", fixture: { docs: three, suggestions: F.suggestions, steps: [true, false, false] } },
-  "side-collapsed": { title: "Sidebar collapsed", fixture: { docs: three, suggestions: F.suggestions, initial: { sideOpen: false } } },
+  shell: { title: "Sources panel: upload buttons, folders, files, meter, account row", fixture: { docs: three, suggestions: F.suggestions, steps: [true, false, false] } },
+  "side-collapsed": { title: "Sources panel collapsed (the opener shows in the chat header)", fixture: { docs: three, suggestions: F.suggestions, initial: { sideOpen: false } } },
   "folder-scope": { title: "Viewing a folder: Files in Legal", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: undefined } } },
   "file-scope": { title: "Chatting with one file (row selected)", fixture: { docs: three, suggestions: F.suggestions, scope: { kind: "doc", id: "d-vendor" } } },
   "new-folder": { title: "New folder field", fixture: { docs: three, suggestions: F.suggestions, initial: { creatingFolder: true } } },
@@ -150,7 +225,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "file-menu-unfiled": { title: "File menu, file not in a folder", fixture: { docs: three, suggestions: F.suggestions, initial: { fileMenu: { docId: "d-vendor", pos: { left: 284, top: 290 } } } } },
   "folder-menu": { title: "Folder menu (rename, delete)", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: { folderId: "f-legal", pos: { left: 250, top: 180 } } } } },
-  "account-menu": { title: "Account menu", fixture: { docs: three, initial: { accountMenu: { up: true, left: 10, bottom: 56 } } } },
+  "account-menu": { title: "Account menu, above the account row", fixture: { docs: three, initial: { accountMenu: { up: true, left: 10, bottom: 60 } } } },
   "move-sheet": { title: "Move to a folder (a bottom sheet on phones)", fixture: { docs: three, suggestions: F.suggestions, initial: { moveFor: "d-msa" } } },
   "delete-dialog": {
     title: "Delete confirm",
@@ -165,7 +240,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     fixture: { docs: [F.msaV1], uploads: [{ id: "u1", name: "vendor-onboarding-notes.txt", stage: "sending", progress: 0.45, message: "Uploading" }] },
   },
   "upload-reading": {
-    title: "Reading and indexing",
+    title: "Reading and indexing (the loader on the row)",
     fixture: { docs: [F.msaV1], uploads: [{ id: "u1", name: "vendor-onboarding-notes.txt", stage: "reading", progress: 1, message: "Reading and indexing" }] },
   },
   "upload-version": {
@@ -181,6 +256,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
       uploads: [...F.runningUploads, F.failedUploads[0]],
       batch: { total: 60, done: 11, failed: 1, skipped: 0, limit: 100, finished: false, pendingSuggestions: 11 },
       usage: F.usage({ docs: 11 }),
+      initial: { tab: "files" },
     },
   },
   "batch-done": {
@@ -204,13 +280,13 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   "many-files": { title: "Many files: search box, Show more, scope menu search", fixture: { docs: F.bulkDocs, usage: F.usage({ docs: 58 }), initial: { scopeMenu: "composer" } } },
   "scope-menu-top": { title: "Header scope menu: This chat answers from", fixture: { docs: three, initial: { scopeMenu: "top" } } },
   "scope-menu-composer": { title: "Composer scope menu: Ask within", fixture: { docs: three, initial: { scopeMenu: "composer" } } },
-  thinking: { title: "Answer stages before text appears", fixture: { docs: three, thread: [{ ...F.q1, id: "pending" }], asking: true, stage: 2, steps: [true, false, false] } },
+  thinking: { title: "Answer stages with the loader, before text appears", fixture: { docs: three, thread: [{ ...F.q1, id: "pending" }], asking: true, stage: 2, steps: [true, false, false] } },
   streaming: {
     title: "Answer streaming in with a caret (reload to replay)",
     fixture: { docs: three, thread: [F.q1, F.a1], freshId: "a1", answerScopes: { a1: ALL3 }, steps: [true, true, false] },
   },
   answer: {
-    title: "Sourced answer with the source open",
+    title: "Sourced answer with its source in the viewer",
     fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { viewer: { messageId: "a1", n: 1 } } },
   },
   "answer-first": {
@@ -220,7 +296,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   "not-found": { title: "Not found", fixture: { docs: three, thread: [F.q2, F.a2], steps: [true, true, true] } },
   declined: { title: "Declined (off-topic)", fixture: { docs: three, thread: [F.q3, F.a3], steps: [true, true, true] } },
   "sheet-over-chat": {
-    title: "Earlier answer's source open with a later answer below (phone sheet must cover it)",
+    title: "Earlier answer's closest passage in the viewer, a later answer below (the viewer covers it below 1200 px)",
     fixture: { docs: three, thread: [F.q2, F.a5Unverified, F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { viewer: { messageId: "a5", n: 1 } } },
   },
   unverified: { title: "Unverified: closest passages only", fixture: { docs: three, thread: [F.q2, F.a5Unverified], steps: [true, true, true] } },
@@ -249,12 +325,12 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "toast-undo": { title: "Toast after filing a batch", fixture: { docs: F.bulkDocs, usage: F.usage({ docs: 58 }), toast: { text: "Filed 58 files into 3 folders.", actions: [{ label: "Undo", primary: true }] } } },
   "shell-phone": {
-    title: "Phone: main panel full width and height (no inset, radius or shadow)",
-    render: () => <PhoneFrames frames={[phone("shell", "Empty chat"), small("answer", "Answer with the source open")]} />,
+    title: "Phone: main panel full width and height (no inset, radius or shadow), tabs below",
+    render: () => <PhoneFrames frames={[phone("tab-chat", "Chat tab"), small("batch-running", "Uploading a batch (Files tab)")]} />,
   },
 };
 
-function build(fx: Fixture): AppViewProps {
+export function build(fx: Fixture): AppViewProps {
   const docs = fx.docs ?? [];
   const scope = fx.scope ?? { kind: "all" };
   const thread: ThreadItem[] = (fx.thread ?? []).map((t, i) =>
