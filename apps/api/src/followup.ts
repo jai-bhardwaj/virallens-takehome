@@ -10,6 +10,12 @@ import type { Turn } from "./model.js";
 const CONNECTIVE = /^(?:(?:and|or|but|also|so|then|plus)\b[\s,]*)?(?:(?:what|how) about\b|same (?:for|with)\b|and\b|or\b|but\b|also\b|plus\b)[\s,]*/i;
 /** Words that point back at something named earlier. */
 const ANAPHOR = /\b(?:it|its|it's|that|this|they|them|their|those|these|there|the same|he|she|his|her)\b/i;
+/**
+ * A question that picks among things named earlier, with no subject of its own: "Which will
+ * give me the most in hand?", "Which one pays better?", "Who offers the highest bonus?".
+ * "Which law governs disputes?" names its own subject, so it is not one.
+ */
+const SELECTOR = /^\s*(?:(?:so|then|ok(?:ay)?|and|now)[\s,]+)?(?:which|who)\s+(?:one|ones|of them|of these|of those|among them|will|would|should|is|are|pays?|gives?|has|have|offers?|comes?)\b/i;
 
 export interface FollowUp {
   /** The user's previous question, when there is one. */
@@ -26,7 +32,7 @@ export function detectFollowUp(question: string, history: Turn[]): FollowUp {
   const q = question.trim();
   const words = q.split(/\s+/).length;
   const connective = CONNECTIVE.test(q) && q.replace(CONNECTIVE, "").length < q.length;
-  const cue = connective || (ANAPHOR.test(q) && words <= 12);
+  const cue = connective || (ANAPHOR.test(q) && words <= 12) || (SELECTOR.test(q) && words <= 16);
   return { previous, isFollowUp: cue || words <= 6, cue };
 }
 
