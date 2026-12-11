@@ -59,7 +59,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 @keyframes pc-show{0%,34%{opacity:0;transform:translateY(4px)}42%,92%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes pc-mark{0%,46%{background-size:0% 100%}58%,100%{background-size:100% 100%}}
 @keyframes pc-ok{0%,62%{opacity:0;transform:translateY(3px)}68%,92%{opacity:1;transform:none}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.pc-qt,.pc-a,.pc-m,.pc-ok{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.pc-qt,.pc-a,.pc-m,.pc-ok{animation:none!important}}html.still .pc-qt,html.still .pc-a,html.still .pc-m,html.still .pc-ok,html.still .rise{animation:none!important}
 @media(max-width:767px){.root{min-height:0!important}.dauth{display:none!important}
 .pauth{display:flex;flex-direction:column;height:100%;box-sizing:border-box;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
 .pa-top{height:32px;display:flex;align-items:center;flex:none}
@@ -502,6 +502,8 @@ class Component extends DCLogic {
     else if (/[?&]demo=empty\b/.test(search)) { this.setState({ mode: "signup", tab: "files" }); this.launch(false); }
     // Phone sign-in review: ?auth=a (minimal) or b (with the sourced-answer card, default), &mode=signin, &step=pw, &fresh=1 (empty email), &err=1.
     if (/[?&]auth=a\b/.test(search)) this.authA = true;
+    // &still=1 shows the last frame of every animation, for screenshots.
+    if (/[?&]still=1\b/.test(search) && typeof document !== "undefined") document.documentElement.classList.add("still");
     if (/[?&]auth=[ab]\b/.test(search)) {
       const signin = /[?&]mode=signin\b/.test(search), pw = /[?&]step=pw\b/.test(search), err = /[?&]err=1\b/.test(search), fresh = /[?&]fresh=1\b/.test(search);
       const next = { mode: signin ? "signin" : "signup", pstep: pw ? "pw" : "email", email: fresh ? "" : this.state.email, pw: pw && err && !signin ? "abc123" : "" };
