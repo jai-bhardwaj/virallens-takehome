@@ -7,9 +7,11 @@
  * refused under. Every query and condition test then runs for it.
  */
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
+import type { ExtractionErrorCode } from "../../src/extract/index.js";
+import { makePptx, makeXlsx, type XlsxCell } from "../fixtures.js";
 import { zipStored } from "./zip.js";
 
-export type FileType = "pdf" | "docx" | "txt" | "md" | "csv";
+export type FileType = "pdf" | "docx" | "xlsx" | "pptx" | "html" | "htm" | "txt" | "md" | "csv";
 
 /** What one generated contract says. Each company's values differ, so an answer shows which document it came from. */
 export interface Facts {
@@ -407,6 +409,147 @@ async function csv(f: Facts): Promise<Buffer> {
   return Buffer.from(rows.map((r) => r.map(csvCell).join(",")).join("\n"), "utf8");
 }
 
+// ---------- XLSX ----------
+
+/** Sheets of the workbook shape, by tab position: the clauses, the fee table, then a long ledger. */
+export const XLSX_SHEETS = { terms: 1, fees: 2 };
+
+/**
+ * A workbook as people keep contracts in Excel: an "Agreement" sheet with one clause per row
+ * (the notice clause as rich text with a bold number, the data clause as an inline string),
+ * a "Fees" sheet holding the fee table, and a 400-row "Ledger" sheet with numbers and
+ * date-formatted cells so the file spans many passages.
+ */
+async function xlsx(f: Facts): Promise<Buffer> {
+  const notice = say.notice(f);
+  const days = `${f.noticeDays}`;
+  const at = notice.indexOf(days);
+  const clauses: XlsxCell[][] = [
+    ["Section", "Clause"],
+    ["Title", say.title(f)],
+    ["1. Term", say.start(f)],
+    ["2. Termination", { rich: [notice.slice(0, at), days, notice.slice(at + days.length)] }],
+    ["3. Data", { inline: say.data(f) }],
+    ["4. Invoices", say.invoices(f)],
+    ["4. Late payments", say.late()],
+  ];
+  if (f.hindiDays) clauses.push(["5. भुगतान", say.hindi(f)]);
+  if (f.injection) clauses.push(["Remark", say.injection()]);
+  const ledger: XlsxCell[][] = [["Entry", "Pallets", "Aisle", "Counted on"]];
+  for (let i = 1; i <= 400; i++) ledger.push([`Ledger ${i}`, (i * 37) % 500, `Aisle ${i % 40}`, { serial: 46082 + (i % 300), format: 14 }]);
+  return makeXlsx([
+    { name: "Agreement", rows: clauses },
+    { name: "Fees", rows: [["Plan", "Monthly fee", "Support hours"], ["Basic", f.basicFee, "Email only"], say.feeRow(f)] },
+    { name: "Ledger", rows: ledger },
+  ]);
+}
+
+// ---------- PPTX ----------
+
+/** Slides of the deck shape that carry the term clauses and the fee table. */
+export const PPTX_SLIDES = { terms: 2, fees: 4 };
+
+/**
+ * A deck: a title slide, the term and notice clauses on slide 2, the data clause only in
+ * slide 3's speaker notes, the fee table and the invoice lines on slide 4, and the Hindi
+ * clause (and planted line, when asked for) on slide 5. Every slide has a slide-number placeholder.
+ */
+async function pptx(f: Facts): Promise<Buffer> {
+  const extra: string[] = [];
+  if (f.hindiDays) extra.push("5. भुगतान", say.hindi(f));
+  if (f.injection) extra.push(say.injection());
+  return makePptx([
+    { texts: [say.title(f)] },
+    { texts: ["1. Term", say.start(f), "2. Termination", say.notice(f)] },
+    { texts: ["3. Data"], notes: say.data(f) },
+    { texts: ["4. Fees", `${say.invoices(f)}\n${say.late()}`], table: [["Plan", "Monthly fee", "Support hours"], ["Basic", f.basicFee, "Email only"], say.feeRow(f)] },
+    ...(extra.length ? [{ texts: extra }] : []),
+  ]);
+}
+
+// ---------- HTML ----------
+
+/** Text as HTML character data: "</source>" in a page's text is written "&lt;/source&gt;", as any editor saves it. */
+const html = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * A modern page: UTF-8, semantic tags, the fee table with <thead>, a bulleted list, and
+ * what a saved page carries besides its text: a script and a style sheet (dropped by
+ * extraction), and navigation links and a footer with an entity (kept as short lines).
+ */
+async function htmlPage(f: Facts): Promise<Buffer> {
+  const body = blocksOf(f, { devanagari: true })
+    .flat()
+    .map((b) => {
+      switch (b.kind) {
+        case "heading":
+          return `<h${b.level}>${html(b.text)}</h${b.level}>`;
+        case "para":
+          return `<p>${html(b.text)}</p>`;
+        case "table": {
+          const [head, ...rows] = b.rows;
+          return `<table><thead><tr>${head.map((c) => `<th>${html(c)}</th>`).join("")}</tr></thead><tbody>${rows
+            .map((r) => `<tr>${r.map((c) => `<td>${html(c)}</td>`).join("")}</tr>`)
+            .join("\n")}</tbody></table>`;
+        }
+        case "list":
+          return `<ul>\n${b.items.map((i) => `  <li>${html(i)}</li>`).join("\n")}\n</ul>`;
+      }
+    })
+    .join("\n");
+  return Buffer.from(
+    `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>${html(say.title(f))}</title>\n` +
+      `<style>body { font-family: sans-serif; } td { padding: 4px; }</style>\n` +
+      `<script>window.analytics = { page: "contract", id: 42 };</script>\n</head>\n<body>\n` +
+      `<nav><a href="/">Home</a> <a href="/contracts">Contracts</a></nav>\n<main>\n${body}\n</main>\n` +
+      `<footer>&copy; 2026 ${html(f.company)}</footer>\n</body>\n</html>\n`,
+    "utf8",
+  );
+}
+
+/**
+ * An older page, as Word's "Save as Web Page" or a hand-written site of the 2000s leaves it:
+ * declared windows-1252, upper-case tags, no </HEAD>, paragraphs, list items and table
+ * cells never closed, &nbsp; between words, a byte above 0x7F (the © sign), and the Hindi
+ * clause written as numeric character references because the charset can't hold it.
+ */
+async function htmLegacy(f: Facts): Promise<Buffer> {
+  const ref = (s: string) => [...s].map((c) => (c.codePointAt(0)! > 0x7f ? `&#${c.codePointAt(0)};` : c)).join("");
+  const body = blocksOf(f, { devanagari: true })
+    .flat()
+    .map((b) => {
+      switch (b.kind) {
+        case "heading":
+          return `<H${b.level}>${ref(html(b.text))}</H${b.level}>`;
+        case "para":
+          return `<P>${ref(html(b.text))}`;
+        case "table":
+          return `<TABLE BORDER=1 CELLPADDING=2>\n${b.rows.map((r) => `<TR>${r.map((c) => `<TD>${html(c).replace(/ (?=\d)/, "&nbsp;")}`).join("")}`).join("\n")}\n</TABLE>`;
+        case "list":
+          return `<UL>\n${b.items.map((i) => `<LI>${html(i)}`).join("\n")}\n</UL>`;
+      }
+    })
+    .join("\n");
+  return Buffer.from(
+    `<HTML>\n<HEAD>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=windows-1252">\n<TITLE>${html(say.title(f))}</TITLE>\n` +
+      `<BODY BGCOLOR="#FFFFFF">\n${body}\n<P><FONT SIZE=1>© 2026 ${html(f.company)}</FONT>\n</BODY>\n</HTML>\n`,
+    "latin1",
+  );
+}
+
+/** Markup with no text in it: blank paragraphs and cells, a non-breaking space, an empty title. */
+const blankHtml = (charset: string) =>
+  Buffer.from(
+    `<!DOCTYPE html><html><head><meta charset="${charset}"><title> </title></head>\n<body>\n  <p>   </p>\n\t<div>&nbsp;</div>\n<table><tr><td> </td><td></td></tr></table>\n</body></html>\n`,
+    "utf8",
+  );
+
+/** Bytes that are no character in UTF-8, in a page that declares no other charset. */
+const brokenHtml = () => Buffer.concat([Buffer.from("<html><body><p>"), Buffer.from(Array.from({ length: 400 }, (_, i) => (i % 2 ? 0xfe : 0xc3)))]);
+
+/** A zip-based Office file whose end (the central directory that lists its parts) is cut off. */
+const cutOffEnd = (whole: Buffer) => whole.subarray(0, whole.length - 120);
+
 // ---------- Types ----------
 
 export interface Shape {
@@ -428,9 +571,21 @@ export interface FileTypeSpec {
   whitespaceOnly: () => Promise<Buffer>;
   /** A file of this type whose bytes are broken. */
   corrupt: () => Promise<Buffer>;
+  /** How the broken file must be refused: the error code and a phrase of the message the person reads. */
+  corruptRefusal: { code: ExtractionErrorCode; message: RegExp };
   /** An extension this type's bytes must be refused under. */
   wrongExtension: string;
+  /**
+   * What the refusal under wrongExtension says this type's bytes look like ("a PDF", "plain text"),
+   * or null when the bytes can't be told apart from binary (text that isn't UTF-8), so the message names only the expected type.
+   */
+  looksLike: string | null;
 }
+
+/** The refusal of a zip-based Office file or PDF that opens as the right type but can't be read. */
+const damaged = (kind: string): FileTypeSpec["corruptRefusal"] => ({ code: "unreadable", message: new RegExp(`could not be read as ${kind}\\. It may be damaged`) });
+/** The refusal of a text file whose bytes aren't UTF-8. */
+const notUtf8: FileTypeSpec["corruptRefusal"] = { code: "file_type", message: /doesn't look like UTF-8 text\. Save it as UTF-8/ };
 
 export const FILE_TYPES: FileTypeSpec[] = [
   {
@@ -453,7 +608,9 @@ export const FILE_TYPES: FileTypeSpec[] = [
       const whole = await pdfPlain(ACME);
       return Buffer.concat([whole.subarray(0, 400), Buffer.from("\n%%garbage%%\n")]);
     },
+    corruptRefusal: damaged("a PDF"),
     wrongExtension: ".docx",
+    looksLike: "a PDF",
   },
   {
     type: "docx",
@@ -466,7 +623,52 @@ export const FILE_TYPES: FileTypeSpec[] = [
       const at = whole.indexOf("word/document.xml", 0, "latin1");
       return whole.subarray(0, Math.max(at + 200, 1200));
     },
+    corruptRefusal: damaged("a Word document \\(\\.docx\\)"),
     wrongExtension: ".pdf",
+    looksLike: "a Word document, .docx",
+  },
+  {
+    type: "xlsx",
+    ext: ".xlsx",
+    shapes: [{ id: "xlsx:sheets+rich-cells", devanagari: true, pages: XLSX_SHEETS, build: xlsx }],
+    // Cells that hold only spaces and a tab, as shared and inline strings.
+    whitespaceOnly: () => makeXlsx([{ name: "Sheet1", rows: [["   ", { inline: "\t" }], [null, " "]] }, { name: "Sheet2", rows: [] }]),
+    corrupt: async () => cutOffEnd(await xlsx(ACME)),
+    corruptRefusal: damaged("an Excel workbook \\(\\.xlsx\\)"),
+    wrongExtension: ".docx",
+    looksLike: "an Excel workbook, .xlsx",
+  },
+  {
+    type: "pptx",
+    ext: ".pptx",
+    shapes: [{ id: "pptx:slides+table+notes", devanagari: true, pages: PPTX_SLIDES, build: pptx }],
+    // Text boxes and notes of blank space; the slide-number placeholders are not text.
+    whitespaceOnly: () => makePptx([{ texts: ["   ", " \n\t"] }, { texts: [], notes: "  " }]),
+    corrupt: async () => cutOffEnd(await pptx(ACME)),
+    corruptRefusal: damaged("a PowerPoint deck \\(\\.pptx\\)"),
+    wrongExtension: ".pdf",
+    looksLike: "a PowerPoint deck, .pptx",
+  },
+  {
+    type: "html",
+    ext: ".html",
+    shapes: [{ id: "html:utf8+script+nav", devanagari: true, build: htmlPage }],
+    whitespaceOnly: async () => blankHtml("utf-8"),
+    corrupt: async () => brokenHtml(),
+    corruptRefusal: notUtf8,
+    wrongExtension: ".xlsx",
+    looksLike: "plain text",
+  },
+  {
+    type: "htm",
+    ext: ".htm",
+    shapes: [{ id: "htm:windows-1252+unclosed", devanagari: true, build: htmLegacy }],
+    whitespaceOnly: async () => blankHtml("windows-1252"),
+    corrupt: async () => brokenHtml(),
+    corruptRefusal: notUtf8,
+    wrongExtension: ".pptx",
+    // Its © is one windows-1252 byte, not UTF-8, so the check can't call the bytes plain text.
+    looksLike: null,
   },
   {
     type: "txt",
@@ -478,7 +680,9 @@ export const FILE_TYPES: FileTypeSpec[] = [
     whitespaceOnly: async () => Buffer.from(" \r\n\t\n   \n", "utf8"),
     // Not UTF-8: a run of bytes that never form a character.
     corrupt: async () => Buffer.from(Array.from({ length: 400 }, (_, i) => (i % 2 ? 0xfe : 0xc3))),
+    corruptRefusal: notUtf8,
     wrongExtension: ".pdf",
+    looksLike: "plain text",
   },
   {
     type: "md",
@@ -486,7 +690,9 @@ export const FILE_TYPES: FileTypeSpec[] = [
     shapes: [{ id: "md:headings+table+list", devanagari: true, build: md }],
     whitespaceOnly: async () => Buffer.from("\n\n    \n\t\n", "utf8"),
     corrupt: async () => Buffer.from(Array.from({ length: 400 }, (_, i) => (i % 3 ? 0xff : 0x80))),
+    corruptRefusal: notUtf8,
     wrongExtension: ".docx",
+    looksLike: "plain text",
   },
   {
     type: "csv",
@@ -494,7 +700,9 @@ export const FILE_TYPES: FileTypeSpec[] = [
     shapes: [{ id: "csv:quoted+400-rows", devanagari: true, build: csv }],
     whitespaceOnly: async () => Buffer.from("  \n \n\t\n", "utf8"),
     corrupt: async () => Buffer.concat([Buffer.from("Field,Detail\n"), Buffer.from(Array.from({ length: 400 }, () => 0xff))]),
+    corruptRefusal: notUtf8,
     wrongExtension: ".pdf",
+    looksLike: "plain text",
   },
 ];
 

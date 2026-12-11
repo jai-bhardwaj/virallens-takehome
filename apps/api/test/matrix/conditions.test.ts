@@ -4,7 +4,7 @@
  * named "type × condition: what it checks".
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { SUPPORTED_EXTENSIONS } from "../../src/extract/index.js";
+import { type ExtractionErrorCode, SUPPORTED_EXTENSIONS } from "../../src/extract/index.js";
 import { buildAnswerPrompt } from "../../src/model.js";
 import { MESSAGES } from "../../src/rag.js";
 import { signUp } from "../helpers.js";
@@ -52,20 +52,22 @@ describe.each(FILE_TYPES.map((t) => [t.type, t] as const))("%s", (_type, t: File
     return { ...ctx, agent, owner: userId(ctx.db, "erin@example.com") };
   };
 
-  const refused = (c: Condition, what: string, bytes: () => Promise<Buffer>, codes: string[], message: RegExp) =>
+  /** Refused with 422, this code and a message that says this; nothing of it is kept. */
+  const refused = (c: Condition, what: string, bytes: () => Promise<Buffer>, code: ExtractionErrorCode, message: RegExp) =>
     cellOf(c, what, async () => {
       const { db, agent, owner } = await fresh();
       const res = await upload(agent, await bytes(), name(ACME));
       expect(res.status, JSON.stringify(res.body)).toBe(422);
-      expect(codes).toContain(res.body.code);
+      expect(res.body.code).toBe(code);
       expect(res.body.error).toMatch(message);
       expectNothingStored(db, owner);
       expect((await agent.get("/api/documents")).body.documents).toEqual([]);
     });
 
-  refused("empty", "a 0-byte file is refused and nothing is stored", async () => Buffer.alloc(0), ["unreadable"], /empty/i);
-  refused("whitespace-only", "a file of blank space is refused as having no text", t.whitespaceOnly, ["unreadable"], /empty|no text/i);
-  refused("corrupt", "a broken file is refused with a reason, not a crash", t.corrupt, ["unreadable", "file_type"], /could not be read|UTF-8/i);
+  refused("empty", "a 0-byte file is refused as empty and nothing is stored", async () => Buffer.alloc(0), "no_text", /^This file is empty\.$/);
+  // The same message as a scanned page: the file opened, and there was no text in it. Never "damaged".
+  refused("whitespace-only", "a file of blank space is refused as having no readable text", t.whitespaceOnly, "no_text", /^No readable text was found in this file\./);
+  refused("corrupt", "a broken file is refused with a reason, not a crash", t.corrupt, t.corruptRefusal.code, t.corruptRefusal.message);
 
   cellOf("wrong-extension", `its bytes under ${t.wrongExtension}, or an unsupported extension, are refused`, async () => {
     const { db, agent, owner } = await fresh();
@@ -73,10 +75,14 @@ describe.each(FILE_TYPES.map((t) => [t.type, t] as const))("%s", (_type, t: File
     const renamed = await upload(agent, bytes, `acme${t.wrongExtension}`);
     expect(renamed.status, JSON.stringify(renamed.body)).toBe(422);
     expect(renamed.body.code).toBe("file_type");
-    const unsupported = await upload(agent, bytes, "acme.xlsx");
+    // Names the extension it was given and what the bytes really are.
+    expect(renamed.body.error).toContain(`This file is named ${t.wrongExtension} but isn't `);
+    if (t.looksLike) expect(renamed.body.error).toContain(`(it looks like ${t.looksLike})`);
+    else expect(renamed.body.error).not.toContain("it looks like");
+    const unsupported = await upload(agent, bytes, "acme.rtf");
     expect(unsupported.status).toBe(422);
     expect(unsupported.body).toMatchObject({ code: "file_type" });
-    expect(unsupported.body.error).toMatch(/Unsupported file type/);
+    expect(unsupported.body.error).toMatch(/^Unsupported file type\. Upload a PDF, Word \(\.docx\), Excel \(\.xlsx\), PowerPoint \(\.pptx\), HTML/);
     expectNothingStored(db, owner);
   });
 
