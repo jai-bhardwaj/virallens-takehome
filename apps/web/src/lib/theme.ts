@@ -28,13 +28,29 @@ function resolved(pref: ThemePref): "light" | "dark" {
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
-function apply(pref: ThemePref): void {
+/**
+ * Swaps the colour tokens. Every colour changes in the same frame: transitions are off for that one
+ * style change (.theme-swap in globals.css), so buttons and rows that ease their own colours on hover
+ * don't fade one by one behind the rest. When the person picks a theme, the whole page cross-fades
+ * once, as a single short View Transition, where the browser has them.
+ */
+function apply(pref: ThemePref, crossFade = false): void {
+  const root = document.documentElement;
   const mode = resolved(pref);
-  document.documentElement.dataset.theme = mode;
-  // The browser bar on phones follows the page, also when the choice differs from the device setting.
-  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
-    m.content = PAGE[mode];
-  });
+  const swap = () => {
+    root.classList.add("theme-swap");
+    root.dataset.theme = mode;
+    // The browser bar on phones follows the page, also when the choice differs from the device setting.
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+      m.content = PAGE[mode];
+    });
+    // Reading layout applies the new colours now, with transitions off; then they come back on.
+    void document.body.offsetHeight;
+    root.classList.remove("theme-swap");
+  };
+  if (root.dataset.theme === mode) return swap();
+  if (crossFade && typeof document.startViewTransition === "function") document.startViewTransition(swap);
+  else swap();
 }
 
 const listeners = new Set<() => void>();
@@ -45,7 +61,7 @@ export function setThemePref(pref: ThemePref): void {
   } catch {
     // Private mode: the choice still applies to this page.
   }
-  apply(pref);
+  apply(pref, true);
   listeners.forEach((l) => l());
 }
 
