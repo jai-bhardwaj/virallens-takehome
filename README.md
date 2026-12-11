@@ -104,7 +104,6 @@ The answer-quality steps added on top of this (reranking, whole-document mode, t
 - **Email verification, password reset, OAuth, two-factor sign-in.** Needed before a public launch, but they don't change how the product answers questions. Password rules, hashing, session expiry and rotation, CSRF protection and rate limits are in (see [Threat model](#threat-model)).
 - **An admin web UI for credits.** Credits are granted from the command line (`npm --prefix apps/api run credits`) or by env; see [Credits](#credits).
 - **Answer streaming.** See decision 7.
-- **Multiple chat threads.** One running conversation per user; "New chat" clears it. Per-topic threads are UI work, not a change to how answers are grounded.
 - **Background job queue.** Upload processing runs in the request, one file per request. Fine for files up to 25 MB on one server and for batches of about 100 files (see Scaling to 100+ documents); a queue is the first thing to add beyond that.
 - **Docker image.** `npm install && npm start` is the one command, and there's a hosted demo on Vercel. A container wasn't needed on top of those.
 - **Large uploads on the hosted demo.** Vercel limits function request bodies to 4.5 MB, so the hosted demo caps uploads at 4 MB. Uploading straight to Blob storage from the browser would lift that; locally the limit is 25 MB.
@@ -161,7 +160,7 @@ Every limit is set in `apps/api/src/config.ts` and can be changed with the envir
 | Failed sign-ins before lockout | 5 per account, 30 per IP | `LOGIN_LOCKOUT_AFTER`, `LOGIN_IP_LOCKOUT_AFTER` | After that, each further failure locks the account or IP for twice as long as the last: 30 s, 1 min, 2 min and so on, up to 15 min (`LOGIN_LOCKOUT_BASE_SECONDS`, `LOGIN_LOCKOUT_MAX_MINUTES`). A locked account is refused even with the right password. Counts are kept for an email whether or not it has an account, so the answer doesn't reveal which emails exist. A successful sign-in clears the account's count. |
 | Uploads | 60 per minute per user, 120 per IP | `UPLOADS_PER_MINUTE`, `UPLOADS_PER_IP_PER_MINUTE` | Paces big batches; the browser waits out the 429 and carries on. |
 | Questions | 10 per minute per user, 30 per IP | `QUESTIONS_PER_MINUTE`, `QUESTIONS_PER_IP_PER_MINUTE` | Each question can call Claude, so bursts cost money. |
-| Questions per day | 200 per user (UTC day) | `QUESTIONS_PER_DAY` | Bounds how many questions reach search and the model per account, whatever they cost. Clearing the chat doesn't reset it. |
+| Questions per day | 200 per user (UTC day) | `QUESTIONS_PER_DAY` | Bounds how many questions reach search and the model per account, whatever they cost. Deleting a chat doesn't reset it. |
 | AI credits | 2,000 per user per month | `CREDITS_PER_PERIOD`, `CREDITS_PERIOD` | Bounds model spend in tokens. See [Credits](#credits). |
 | Signed-in sessions | 10 per user | `MAX_SESSIONS_PER_USER` | Old sessions end when new ones start. |
 | Question length | 2,000 characters | `MAX_QUESTION_CHARS` | Keeps prompts small and predictable. |
@@ -171,6 +170,8 @@ Every limit is set in `apps/api/src/config.ts` and can be changed with the envir
 | Embedding call | 30 s per batch | `EMBEDDING_TIMEOUT_SECONDS` | On timeout the document or question falls back to keyword search. |
 | Folders per user | 20 | `MAX_FOLDERS_PER_USER` | Keeps the sidebar and the folder picker usable; a name is 1 to 40 characters. |
 | Folder changes | 120 per minute per user | `FOLDER_CHANGES_PER_MINUTE` | Creates, renames, deletes and moves are cheap, but each one is a database write. |
+| Saved chats per user | 500 | `MAX_CHATS_PER_USER` | Bounds what one account stores; at the cap, starting a chat answers 409 `chat_limit` until one is deleted. The list returns the newest 200. |
+| Chat changes | 120 per minute per user | `CHAT_CHANGES_PER_MINUTE` | Creating, renaming and deleting saved chats. Questions have their own limit above. |
 | Duplicate uploads | none | none | The same file uploaded twice by the same user returns the existing document (matched by a SHA-256 of the bytes, scoped to the user). A retried upload never creates a copy. "Upload new version" with a different file still makes a new version. |
 
 `GET /api/usage` returns the signed-in user's documents, storage and questions today against their limits, and upload, delete and chat responses carry the same `usage` object. The document panel shows it as "42 of 100 documents", turns uploads off at the cap with a one-line reason, and the chat box shows the daily count and when asking opens again.
@@ -354,6 +355,7 @@ apps/api            Express API (TypeScript)
   src/documents.ts    ingest, versions, delete, per-user quotas
   src/usage.ts        daily question cap and the usage numbers
   src/folders.ts      folders, moves, folder-scoped questions, suggestions
+  src/chats.ts        saved chats: list, create, rename, delete, read
   src/lib/            rate limits, sign-in lockout, credits, off-topic gate,
                       CSRF and security headers, validation, file names, logging
   src/cli/credits.ts  admin tool to show, grant or change a user's credits
@@ -382,8 +384,12 @@ All routes are under `/api` and use the session cookie. POST, PUT, PATCH and DEL
 | POST | `/documents` | multipart `file`; same name becomes a new version; a file you already have returns the existing document |
 | POST | `/documents/:id/versions` | multipart `file`; replace this document |
 | DELETE | `/documents/:id` | delete document and everything derived from it |
-| GET / DELETE | `/chat/messages` | history / clear |
-| POST | `/chat` | `{ question, documentIds?, folderId? }` (`folderId` asks only that folder's documents); returns the two new messages, `creditsCharged` and `usage`. 402 `out_of_credits` when credits are too low. |
+| GET | `/chats` | `{ chats: [{ id, title, createdAt, updatedAt }] }`, most recently used first, up to 200 |
+| POST | `/chats` | no body; 201 `{ chat }`, an empty chat titled "New chat". 409 `chat_limit` at 500 chats |
+| PATCH / DELETE | `/chats/:id` | rename `{ title }` (1 to 80 characters after trimming) → `{ chat }` / delete the chat and all its messages → `{ ok: true }` |
+| GET | `/chats/:id/messages` | `{ messages }` of that chat, oldest first, with outdated-source flags |
+| POST | `/chat` | `{ question, documentIds?, folderId?, conversationId? }` (`folderId` asks only that folder's documents). Without `conversationId` the question starts a new chat titled from it (first 60 characters, cut on a word); with one it is added to that chat, and a chat still called "New chat" takes its title from the question. Follow-ups use that chat's earlier turns only. Returns the two new messages, `conversationId`, `chat`, `creditsCharged` and `usage` as one JSON response (no streaming). 404 `chat_not_found` for a chat that isn't yours; 409 `chat_limit` when a new chat won't fit; 402 `out_of_credits` when credits are too low. |
+| GET / DELETE | `/chat/messages` | kept for older web builds: the messages of the most recently used chat / delete that chat only |
 | GET / POST | `/folders` | list (with counts, Unfiled count and the limit) / create `{ name, color? }` |
 | PATCH / DELETE | `/folders/:id` | rename or recolour `{ name?, color? }` / delete (its documents move to Unfiled) |
 | PUT | `/documents/:id/folder` | `{ folderId }`, or `null` for Unfiled |
