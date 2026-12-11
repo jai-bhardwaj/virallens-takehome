@@ -1,6 +1,7 @@
 # UI parity with the approved prototype
 
-The source of truth is the approved clickable prototype, `Prototype.dc.html` (outside this repo). This page checks the
+The source of truth is the approved clickable prototype, `Prototype.dc.html` (a copy is kept at
+`apps/web/public/prototype/Prototype.dc.html`). This page checks the
 real app against it screen by screen. A box is ticked only when the real markup, inline styles, CSS, icons
 and copy were compared with the prototype's and match, apart from the differences written under it.
 
