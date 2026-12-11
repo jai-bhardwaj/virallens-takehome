@@ -17,6 +17,12 @@ const ANAPHOR = /\b(?:it|its|it's|that|this|they|them|their|those|these|there|th
  */
 const SELECTOR = /^\s*(?:(?:so|then|ok(?:ay)?|and|now)[\s,]+)?(?:which|who)\s+(?:one|ones|of them|of these|of those|among them|will|would|should|is|are|pays?|gives?|has|have|offers?|comes?)\b/i;
 
+/**
+ * A message that hands over a figure for the previous answer to use: "Use 1 SGD = 64 INR",
+ * "Assume rent of INR 40,000 a month in Bengaluru".
+ */
+const GIVES_FIGURE = /^\s*(?:(?:ok(?:ay)?|now|then|and|so)[\s,]+)?(?:use|using|take|assume|assuming|consider|convert|with a rate)\b/i;
+
 export interface FollowUp {
   /** The user's previous question, when there is one. */
   previous?: string;
@@ -32,7 +38,7 @@ export function detectFollowUp(question: string, history: Turn[]): FollowUp {
   const q = question.trim();
   const words = q.split(/\s+/).length;
   const connective = CONNECTIVE.test(q) && q.replace(CONNECTIVE, "").length < q.length;
-  const cue = connective || (ANAPHOR.test(q) && words <= 12) || (SELECTOR.test(q) && words <= 16);
+  const cue = connective || (ANAPHOR.test(q) && words <= 12) || (SELECTOR.test(q) && words <= 16) || (GIVES_FIGURE.test(q) && words <= 20);
   return { previous, isFollowUp: cue || words <= 6, cue };
 }
 

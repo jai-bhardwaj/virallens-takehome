@@ -7,8 +7,11 @@
 /** A number as answers write them: 48,40,000 or 1,36,000.50 or 30%. Bold markers are removed first. */
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?%?`;
 const OP = String.raw`\s*(?:[+\-−–×x*/÷]|of)\s*`;
-/** One expression: numbers joined by operators, then "=" and the result. */
-const EXPRESSION = new RegExp(String.raw`(?<![\d.,])(${NUM}(?:${OP}${NUM})+)\s*=\s*(${NUM})(?![\d])`, "gi");
+/** A currency written before or after a figure in working: "SGD 136,000 × 64 = INR 87,04,000". */
+const CUR = String.raw`(?:INR|SGD|USD|EUR|GBP|AED|HKD|Rs\.?|₹|S\$|US\$|\$|€|£)`;
+const FIG = String.raw`(?:${CUR}\s*)?${NUM}(?:\s*${CUR}(?![A-Za-z]))?`;
+/** One expression: figures joined by operators, then "=" and the result. */
+const EXPRESSION = new RegExp(String.raw`(?<![\d.,])(${FIG}(?:${OP}${FIG})+)\s*=\s*(?:${CUR}\s*)?(${NUM})(?![\d])`, "gi");
 
 const value = (raw: string): number => {
   const pct = raw.endsWith("%");
@@ -18,7 +21,7 @@ const value = (raw: string): number => {
 
 /** Evaluates numbers and operators with × and ÷ before + and −. "30% of 10,000" is 30% × 10,000. */
 function evaluate(expr: string): number | undefined {
-  const tokens = expr.match(new RegExp(`${NUM}|[+\\-−–×x*/÷]|of`, "gi"));
+  const tokens = expr.replace(new RegExp(CUR, "gi"), " ").match(new RegExp(`${NUM}|[+\\-−–×x*/÷]|of`, "gi"));
   if (!tokens || tokens.length < 3 || tokens.length % 2 === 0) return undefined;
   const nums: number[] = [value(tokens[0])];
   const ops: string[] = [];
@@ -59,3 +62,13 @@ export function wrongWorking(text: string): string[] {
 }
 
 export const workingAddsUp = (text: string) => wrongWorking(text).length === 0;
+
+/** Each piece of working in a text: its operands and its stated result, as written. */
+export function workings(text: string): { text: string; operands: string[]; result: string }[] {
+  const plain = text.replace(/\*\*|__/g, "");
+  return [...plain.matchAll(EXPRESSION)].map((m) => ({
+    text: m[0],
+    operands: m[1].replace(new RegExp(CUR, "gi"), " ").match(new RegExp(NUM, "g")) ?? [],
+    result: m[2],
+  }));
+}

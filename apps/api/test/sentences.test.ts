@@ -51,9 +51,11 @@ describe("sentence check", () => {
     expect(r.status).toBe("answered");
     expect(r.content).toBe("Either party can terminate with thirty days notice [1].");
     expect(r.content).not.toContain("10,000");
-    // With the check off, the uncited sentence is shown as before.
+    // With the sentence check off, the amount check still runs: no document states a
+    // INR 10,000 fee, so that sentence is dropped either way.
     const off = await answerQuestion({ db, model, options: { sentenceCheck: false } }, alice, "How do I terminate the agreement?", []);
-    expect(off.content).toContain("10,000");
+    expect(off.content).toContain("thirty days notice");
+    expect(off.content).not.toContain("10,000");
   });
 
   it("shows only the closest passages when no sentence carries a citation, even though a quote verified", async () => {

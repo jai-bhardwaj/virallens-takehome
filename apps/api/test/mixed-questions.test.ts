@@ -293,3 +293,135 @@ describe("table column names with a note in brackets", () => {
     expect(kept.split("\n")[0]).not.toContain("highest");
   });
 });
+
+describe("figures the documents don't hold: exchange rates and living costs", () => {
+  const RATE_TURNS: Turn[] = [
+    ...TABLE_TURNS,
+    { role: "user", content: "Which will give me most amount of in-hand after taxes" },
+    {
+      role: "assistant",
+      content: "Granite Infra pays the most fixed pay, INR 44,00,000 [1].\n\nYour documents don't state an SGD to INR rate.\n\nTo compare them in INR, ask again with your SGD to INR rate.",
+    },
+  ];
+
+  /** A model that converts Harbor Data's SGD pay with the rate in `rate` and shows the working. */
+  const converts = (rate: string, result: string) => ({ sources }: { sources: SourceForModel[] }): ModelAnswer => {
+    const g = label(sources, "offer-granite-infra.txt");
+    const h = label(sources, "offer-harbor-data.txt");
+    return {
+      status: "partial",
+      answer: [
+        `Harbor Data pays the most: SGD 136,000 × ${rate} = **INR ${result}** a year (your rate) [${h}].`,
+        `Granite Infra is next at INR 44,00,000 [${g}].`,
+        "Your documents don't state tax rates or living costs for these cities.",
+        "To compare pay across cities, upload a cost-of-living sheet or ask again with your own figures.",
+      ].join("\n\n"),
+      citations: [
+        { source: h, quote: "Fixed pay: SGD 136,000 per annum" },
+        { source: g, quote: "Fixed pay: INR 44,00,000 per annum" },
+      ],
+    };
+  };
+
+  it("reads a message that gives a rate as a follow-up to the last answer", () => {
+    expect(detectFollowUp("Use 1 SGD = 64 INR", RATE_TURNS)).toMatchObject({ isFollowUp: true, cue: true });
+    expect(detectFollowUp("Assume rent of INR 40,000 a month in Bengaluru and rank them again", RATE_TURNS).cue).toBe(true);
+  });
+
+  it("converts with the rate the user gave, showing the working", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(converts("64", "87,04,000"));
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Use 1 SGD = 64 INR", RATE_TURNS);
+    expect(r.status).toBe("partial");
+    expect(r.content).toContain("SGD 136,000 × 64 = **INR 87,04,000**");
+    expect(r.content).toContain("Granite Infra is next at INR 44,00,000");
+    expect(r.content).toContain("Your documents don't state tax rates or living costs for these cities.");
+    expect(r.content).toContain("To compare pay across cities, upload a cost-of-living sheet or ask again with your own figures.");
+  });
+
+  it("drops a conversion whose rate the user never gave, keeping the rest", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(converts("63.5", "86,36,000"));
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Which will give me most amount of in-hand after taxes", TABLE_TURNS);
+    expect(r.content).not.toContain("86,36,000");
+    expect(r.content).not.toContain("63.5");
+    expect(r.content).toContain("Granite Infra is next at INR 44,00,000");
+  });
+
+  it("drops a converted amount written without working", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel((input) => {
+      const a = converts("64", "87,04,000")(input);
+      return { ...a, answer: a.answer.replace("SGD 136,000 × 64 = **INR 87,04,000**", "SGD 136,000 (about **INR 1,02,00,000**)") };
+    });
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Use 1 SGD = 64 INR", RATE_TURNS);
+    expect(r.content).not.toContain("1,02,00,000");
+    expect(r.content).toContain("Granite Infra is next");
+  });
+
+  it("drops a conversion with the user's rate but wrong arithmetic", async () => {
+    const { db, alice } = await seed();
+    const model = new FakeModel(converts("64", "88,04,000"));
+    const r = await answerQuestion({ db, model, options: { wholeDocument: false } }, alice, "Use 1 SGD = 64 INR", RATE_TURNS);
+    expect(r.content).not.toContain("88,04,000");
+    expect(r.content).toContain("Granite Infra is next");
+  });
+
+  it("uses a living cost the user gave and drops one the model supplied", async () => {
+    const { db, alice } = await seed();
+    const answer = (rent: string, result: string) =>
+      new FakeModel(({ sources }) => {
+        const g = label(sources, "offer-granite-infra.txt");
+        return {
+          status: "partial",
+          answer: `After rent, Granite Infra leaves 44,00,000 - ${rent} = INR ${result} a year [${g}].`,
+          citations: [{ source: g, quote: "Fixed pay: INR 44,00,000 per annum" }],
+        };
+      });
+    const given = await answerQuestion(
+      { db, model: answer("4,80,000", "39,20,000"), options: { wholeDocument: false } },
+      alice,
+      "Assume my rent is INR 4,80,000 a year. How much does Granite Infra leave after rent?",
+      [],
+    );
+    expect(given.content).toContain("44,00,000 - 4,80,000 = INR 39,20,000");
+    const guessed = await answerQuestion(
+      { db, model: answer("3,60,000", "40,40,000"), options: { wholeDocument: false } },
+      alice,
+      "How much of Granite Infra's fixed pay is left after rent?",
+      [],
+    );
+    // The model read the letters (the question is about them), and its own rent figure is dropped.
+    expect(guessed.status).toBe("unverified");
+    expect(guessed.content).not.toContain("40,40,000");
+  });
+
+  it("finds amounts and working that come from nowhere", async () => {
+    const { ungroundedFigures } = await import("../src/lib/figures.js");
+    const ground = "Fixed pay: INR 44,00,000 per annum. Fixed pay: SGD 136,000. Use 1 SGD = 64 INR. Bonus 10%.";
+    expect(ungroundedFigures("Granite pays INR 44,00,000 [1].", ground)).toEqual([]);
+    expect(ungroundedFigures("SGD 136,000 × 64 = INR 87,04,000 [1].", ground)).toEqual([]);
+    expect(ungroundedFigures("A bonus of 10% of 44,00,000 = 4,40,000 [1], so INR 4,40,000 more.", ground)).toEqual([]);
+    expect(ungroundedFigures("Monthly: 44,00,000 / 12 = 3,66,667 [1].", ground)).toEqual([]);
+    expect(ungroundedFigures("Granite pays INR 44 lakh [1].", ground)).toEqual([]);
+    expect(ungroundedFigures("That is about INR 87,00,000 [1].", ground)).toEqual(["INR 87,00,000"]);
+    expect(ungroundedFigures("SGD 136,000 × 63.5 = INR 86,36,000 [1].", ground)).toEqual(["SGD 136,000 × 63.5 = INR 86,36,000", "INR 86,36,000"]);
+    expect(ungroundedFigures("Take-home is ₹33,70,000 [1].", ground)).toEqual(["₹33,70,000"]);
+    // Page numbers, dates and counts carry no currency, so they are not amounts.
+    expect(ungroundedFigures("See page 231, dated 31 March 2031, 20 letters [1].", ground)).toEqual([]);
+  });
+
+  it("checks working written with currencies", () => {
+    expect(wrongWorking("SGD 136,000 × 64 = INR 87,04,000")).toEqual([]);
+    expect(wrongWorking("136,000 SGD x 64 = 87,04,000 INR")).toEqual([]);
+    expect(wrongWorking("SGD 136,000 × 64 = INR 88,04,000")).toHaveLength(1);
+  });
+
+  it("keeps the plain next steps for a missing rate or living costs", () => {
+    expect(isPlainSuggestion("To compare them in INR, ask again with your SGD to INR rate.")).toBe(true);
+    expect(isPlainSuggestion("To compare pay across cities, upload a cost-of-living sheet or ask again with your own figures.")).toBe(true);
+    expect(isPlainSuggestion("To compare them in INR, ask again with a rate of 64.")).toBe(false);
+    const kept = keepCitedSentences("Granite pays INR 44,00,000 [1].\n\nYour documents don't state an SGD to INR rate.", { question: "q", sources: new Map() });
+    expect(kept.content).toContain("Your documents don't state an SGD to INR rate.");
+  });
+});

@@ -12,6 +12,7 @@ import {
   type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
 } from "./model.js";
 import { wrongWorking } from "./lib/arith.js";
+import { ungroundedFigures } from "./lib/figures.js";
 import { detectFollowUp, ruleRewrite, type FollowUp } from "./followup.js";
 import { citedSentences, keepCitedSentences, removeSentences } from "./sentences.js";
 import { fuse, keywordSearch, phraseInDocuments, termCoverage, vectorSearch, type Hit } from "./search.js";
@@ -724,6 +725,16 @@ async function answerFromDocuments(
   const wrong = wrongWorking(content);
   if (wrong.length > 0) {
     content = recheck(dropLinesWith(content, wrong));
+    if (!/\[\d+\]/.test(content)) return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
+  }
+
+  // Every amount shown must come from the documents, the user's own words (an exchange
+  // rate or a rent they gave) or working shown above. A converted or estimated figure from
+  // anywhere else is dropped with its sentence or row, like a sum that doesn't add up.
+  const ground = [question, rewritten ?? "", ...history.map((t) => t.content), ...sources.map((s) => s.text)].join("\n");
+  const unsourced = ungroundedFigures(content, ground);
+  if (unsourced.length > 0) {
+    content = recheck(dropLinesWith(content, unsourced));
     if (!/\[\d+\]/.test(content)) return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
   }
 
