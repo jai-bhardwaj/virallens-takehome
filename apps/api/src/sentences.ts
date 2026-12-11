@@ -69,19 +69,28 @@ const norm = (t: string) =>
     .replace(/\[\d+\]/g, " ")
     .replace(/[^\p{L}\p{N}₹$€£%]+/gu, " ")
     .trim();
+/** A label names things; a verb or modal makes it a statement ("Bonus is payable", "Tenant shall pay"). */
+const LABEL_VERB = /\b(?:is|are|was|were|be|been|being|has|have|had|will|would|shall|should|must|may|might|can|could|does|did|do|paid|allows?|requires?|entitled|eligible|payable|refundable|applies|apply)\b/;
 const markersOf = (t: string) => [...t.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]));
 const levelOf = (line: string) => line.match(/^\s*(#{1,6})\s/)?.[1].length ?? 0;
 
-/** "X doesn't say Y.": kept without a citation only when it says that and nothing else. */
+/**
+ * "The documents don't say Y." / "The lease doesn't mention Y." / "I couldn't find Y.":
+ * kept without a citation only when its subject is the documents themselves (not a party:
+ * "Acme's offer doesn't include a bonus" is a claim about Acme) and nothing is joined on.
+ */
+const ABSENCE_SUBJECT =
+  /^\s*(?:i|(?:the|this|that|your|these|those|both|either|neither)?\s*(?:[\p{L}'-]+\s+){0,2}?(?:documents?|sources?|files?|letters?|offer letters?|lease|contract|agreement|policy|policies|passages?|text|invoices?|records?|pdf))\s*$/iu;
+const ABSENCE_VERB = /\b(?:(?:do|does|did)(?:n't| not)\s+(?:say|state|mention|specify)|(?:is|are)(?:n't| not)\s+(?:stated|mentioned|specified)|(?:says|say) nothing about|couldn't find|could not find)\b/i;
 function isPlainAbsence(s: string): boolean {
-  const m = ABSENCE.exec(s);
+  const m = ABSENCE_VERB.exec(s);
   if (!m) return false;
   const before = s.slice(0, m.index);
   const after = s.slice(m.index + m[0].length).replace(/[.!]\s*$/, "");
   // Anything joined on ("and the landlord pays", "; Beta is known to...", "— so take Acme") is a second claim.
-  const JOINED = /[,;:()—–]|\s-\s|\b(?:and|as|but|so|because|since|while|which|though|although|however|instead|therefore|whereas|plus|also|then)\b|\d/i;
+  const JOINED = /[,;:()—–]|\s-\s|\b(?:and|as|but|so|because|since|while|which|though|although|however|instead|therefore|whereas|plus|also|then|only|just|except|unlike|alone|other|others)\b|\d/i;
   if (JOINED.test(before) || JOINED.test(after)) return false;
-  return before.trim().split(/\s+/).filter(Boolean).length <= 5 && after.trim().split(/\s+/).filter(Boolean).length <= 10;
+  return ABSENCE_SUBJECT.test(before) && after.trim().split(/\s+/).filter(Boolean).length <= 10;
 }
 
 /**
@@ -103,22 +112,36 @@ function tableLines(lines: string[]): Map<number, "frame" | "row"> {
 export function keepCitedSentences(content: string, ground: LabelGround): SentenceCheck {
   /** The question and the passages behind these markers, as one normalised text to find a label in. */
   const corpusFor = (markers: number[]) => ` ${[ground.question, ...[...new Set(markers)].map((m) => ground.sources.get(m) ?? "")].map(norm).join(" | ")} `;
+  /**
+   * True when text appears word for word in the corpus, is short, states nothing (no verb
+   * like "is" or "shall"), and isn't the tail of a negated phrase ("no relocation bonus")
+   * or the head of a conditional one ("bonus payable only if").
+   */
   const quoted = (text: string, corpus: string, maxWords: number) => {
     const t = norm(text);
-    return t.length > 0 && t.split(" ").length <= maxWords && corpus.includes(` ${t} `);
+    if (!t || t.split(" ").length > maxWords || LABEL_VERB.test(t)) return false;
+    const needle = ` ${t} `;
+    for (let at = corpus.indexOf(needle); at >= 0; at = corpus.indexOf(needle, at + 1)) {
+      const prev = corpus.slice(0, at).trim().split(" ").pop() ?? "";
+      const next = corpus.slice(at + needle.length).trim().split(" ")[0] ?? "";
+      if (/^(?:no|not|non|never|neither|nor|without|cannot)$/.test(prev)) continue;
+      if (/^(?:only|unless|if|except|provided|subject)$/.test(next)) continue;
+      return true;
+    }
+    return false;
   };
   const columnOk = (cell: string, corpus: string) => {
     const t = norm(cell);
     if (!t || GENERIC_COLUMNS.has(t) || quoted(cell, corpus, 6)) return true;
     // A quoted name with a unit in brackets: "Annual CTC (INR)", "Notice (days)".
     const m = /^(.*?)\(([^()]*)\)\s*$/.exec(cell.trim());
-    return !!m && (GENERIC_COLUMNS.has(norm(m[1])) || quoted(m[1], corpus, 6)) && (UNIT.test(norm(m[2])) || quoted(m[2], corpus, 3));
+    return !!m && (GENERIC_COLUMNS.has(norm(m[1])) || quoted(m[1], corpus, 6)) && UNIT.test(norm(m[2]));
   };
   /** "Here are your offer letters:", "The fees are:", "Fees:" with the named part quoted. */
   const leadInOk = (line: string, corpus: string) => {
     const t = line.replace(/\*\*|__/g, "").trim().replace(/:\s*$/, "");
     const named = /^here (?:is|are) (?:all )?(?:of )?(?:the |your )?(.+)$/i.exec(t)?.[1] ?? /^(?:the |your )?(.+?) (?:is|are)$/i.exec(t)?.[1] ?? t;
-    return quoted(named, corpus, 6);
+    return quoted(named, corpus, 4);
   };
 
   const dropped: string[] = [];
@@ -148,8 +171,9 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
         return true;
       }
       if (isPlainAbsence(s)) return true;
-      // A lead-in ending in ":" is decided below, by the lines that follow it.
-      if (s.trim().endsWith(":") && s === sentences[sentences.length - 1]) return true;
+      // A lead-in ending in ":" is decided below, by the lines that follow it. It must be a
+      // line of its own, so a cited sentence before it can't carry it past that check.
+      if (s.trim().endsWith(":") && sentences.length === 1) return true;
       dropped.push(s);
       return false;
     });

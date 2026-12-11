@@ -605,9 +605,9 @@ async function answerFromDocuments(
     const passages = new Map<number, string>();
     for (const src of verified.sources) {
       const chunk = [...labelled.values()].find((c) => c.documentId === src.documentId && c.version === src.version && c.text.startsWith(src.excerpt.replace(/…$/, "")));
-      passages.set(src.n, `${src.documentName}\n${chunk?.text ?? src.excerpt}`);
+      passages.set(src.n, `${src.documentName} | ${chunk?.text ?? src.excerpt}`);
     }
-    const ground = { question: rewritten ? `${question}\n${rewritten}` : question, sources: passages };
+    const ground = { question: rewritten ? `${question} | ${rewritten}` : question, sources: passages };
     const checked = keepCitedSentences(content, ground);
     // The model did cite verified quotes, but nothing it wrote around them could be shown:
     // that is an unverified answer (closest passages only), not a "not found".

@@ -115,7 +115,9 @@ describe("formatting never carries an uncited claim", () => {
   it("keeps a 'the documents don't say' sentence only when it says nothing else", () => {
     const g = ground("Does Beta pay a bonus?", "Beta Labs offer letter. CTC ₹22,00,000.");
     const cited = "Beta Labs CTC is ₹22,00,000 [1].";
-    expect(keepCitedSentences(`${cited} Beta Labs doesn't mention a bonus.`, g).content).toBe(`${cited} Beta Labs doesn't mention a bonus.`);
+    expect(keepCitedSentences(`${cited} Beta's offer letter doesn't mention a bonus.`, g).content).toBe(`${cited} Beta's offer letter doesn't mention a bonus.`);
+    // A party as the subject makes it a claim about that party ("doesn't include" a bonus).
+    expect(keepCitedSentences(`${cited} Beta Labs does not include a joining bonus.`, g).content).toBe(cited);
     for (const extra of ["Beta Labs doesn't mention a bonus, so go with Acme and negotiate hard.", "I couldn't find a bonus in Beta's letter; Beta Labs is known to pay 25% bonuses."]) {
       expect(keepCitedSentences(`${cited} ${extra}`, g).content, extra).toBe(cited);
     }
@@ -137,6 +139,16 @@ describe("formatting never carries an uncited claim", () => {
     const g = ground("Notice periods", "Acme Corp offer letter. Notice period 60 days.", "Beta Labs offer letter. Notice period 30 days.");
     const answer = "## Acme Corp\n### Notice period\nIt is 60 days [1].\n\n## Beta Labs\n### Notice period\nIt is 30 days [2].";
     expect(keepCitedSentences(answer, g).content).toBe(answer);
+  });
+  it("drops labels that flip a negation, a condition or the question into a claim (review pass 5)", () => {
+    const g = ground("Is it true that the security deposit is refundable?", "No relocation bonus is payable. Bonus is payable only if targets are met. The security deposit is non-refundable and is forfeited.");
+    const cited = "The deposit is forfeited [1].";
+    for (const head of ["## Relocation bonus is payable", "## Bonus is payable", "## The security deposit is refundable"]) {
+      expect(keepCitedSentences(`${head}\n${cited}`, g).content, head).toBe(cited);
+    }
+    expect(keepCitedSentences(`| Security deposit (refundable) |\n| --- |\n| ₹50,000 [1] |`, g).content).toBe("|  |\n| --- |\n| ₹50,000 [1] |");
+    const acme = ground("Compare", "Acme pays ₹24 lakh a year.");
+    expect(keepCitedSentences("Acme pays ₹24 lakh a year [1]. You should accept Beta:\n- Acme [1]", acme).content).toBe("Acme pays ₹24 lakh a year [1].\n- Acme [1]");
   });
 });
 
