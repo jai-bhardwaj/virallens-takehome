@@ -732,6 +732,7 @@ export function Sidebar(p: SidebarProps) {
             type="button"
             className="btn"
             aria-label={`More actions for ${f.name}`}
+            data-inset
             aria-haspopup="menu"
             aria-expanded={p.folderMenuFor === f.id}
             onClick={(e) => f.folder && p.onFolderMenu(f.folder, e.currentTarget.getBoundingClientRect())}

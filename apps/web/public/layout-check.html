@@ -90,7 +90,7 @@ function leaves(doc, win) {
 }
 
 // Open layers: anything a person sees on top of the page.
-const LAYER = '[role=dialog], .pop.on, .sv.open, .exp.on, .ov.on, .toast.on, [data-layer="open"]';
+const LAYER = '[role=dialog], .pop.on, .sv.open, .exp.on, .ov.on, .toast.on, .menu.on, [data-layer="open"]';
 
 function describe(el) {
   const t = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ");
@@ -128,6 +128,8 @@ function check(doc, win) {
       const inside = (x, y) => x.r.left <= y.r.left + 1 && x.r.right >= y.r.right - 1 && x.r.top <= y.r.top + 1 && x.r.bottom >= y.r.bottom - 1;
       const field = (x) => /^(input|textarea|label|select)$/i.test(x.el.tagName);
       if ((field(a) && inside(a, b)) || (field(b) && inside(b, a))) continue;
+      // A small button placed over a row's reserved padding (a folder's "…") is marked data-inset.
+      if ((b.el.hasAttribute("data-inset") && inside(a, b)) || (a.el.hasAttribute("data-inset") && inside(b, a))) continue;
       if (layerOf(a.el) !== layerOf(b.el)) continue;
       // Inline pieces of one sentence (a bold phrase and its citation number) share line boxes.
       const para = (x) => x.el.closest("p");
