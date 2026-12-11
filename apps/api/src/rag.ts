@@ -504,7 +504,10 @@ async function answerFromDocuments(
   // standalone ones only fill free slots, so a short standalone question isn't pulled
   // toward the previous topic.
   const rewrittenFirst = modelRewrote || followUp.cue || ownTerms < 2;
-  const allItems = asksAboutAllItems(question) || (!!rewritten && asksAboutAllItems(rewritten));
+  // A follow-up with a subject of its own ("What is Acme's probation period?") is about
+  // that subject, even after a question about every document; only a bare follow-up
+  // ("and the bonus?") carries the earlier "all documents" over.
+  const allItems = asksAboutAllItems(question) || (!!rewritten && ownTerms < 2 && asksAboutAllItems(rewritten));
   const limits = allItems ? ALL_ITEMS : undefined;
   const first = await retrieveScored(deps, userId, question, documentIds, limits);
   let chunks = first.chunks;
@@ -590,15 +593,24 @@ async function answerFromDocuments(
 
   // Sentence check: a real quote doesn't prove the sentences around it. Every sentence
   // shown must carry a verified citation; the rest are dropped. Nothing cited left, no answer.
+  // After the optional support check removes sentences, labels are checked again, so no
+  // heading or column name is left standing over rows that were removed.
+  let recheck = (text: string) => text;
   if (opts.sentenceCheck) {
-    // Headings, column names and lead-ins may only use words from the question or the cited passages.
-    const citedText = [...labelled.values()]
-      .filter((c) => verified.sources.some((src) => src.documentId === c.documentId && c.text.startsWith(src.excerpt.replace(/…$/, ""))))
-      .map((c) => `${c.documentName}\n${c.text}`)
-      .join("\n");
-    const checked = keepCitedSentences(content, { question: rewritten ? `${question}\n${rewritten}` : question, sourceText: citedText });
-    if (!checked.content) return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
+    // Headings, column names and lead-ins may only use words from the question or the
+    // passages cited under them, so each cited source's full passage goes with its number.
+    const passages = new Map<number, string>();
+    for (const src of verified.sources) {
+      const chunk = [...labelled.values()].find((c) => c.documentId === src.documentId && c.version === src.version && c.text.startsWith(src.excerpt.replace(/…$/, "")));
+      passages.set(src.n, `${src.documentName}\n${chunk?.text ?? src.excerpt}`);
+    }
+    const ground = { question: rewritten ? `${question}\n${rewritten}` : question, sources: passages };
+    const checked = keepCitedSentences(content, ground);
+    // The model did cite verified quotes, but nothing it wrote around them could be shown:
+    // that is an unverified answer (closest passages only), not a "not found".
+    if (!checked.content) return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
     content = checked.content;
+    recheck = (text) => keepCitedSentences(text, ground).content;
   }
 
   // Optional (SUPPORT_CHECK=model): a small model checks that each sentence's own quotes
@@ -614,7 +626,7 @@ async function answerFromDocuments(
       usage = addUsage(usage, judged.usage);
       const unsupported = new Set(claims.filter((_, i) => judged.supported[i] === false).map((c) => c.sentence));
       if (unsupported.size > 0) {
-        content = removeSentences(content, unsupported);
+        content = recheck(removeSentences(content, unsupported));
         if (!/\[\d+\]/.test(content)) return { status: "not_found", content: MESSAGES.notFound, sources: [], usage };
       }
     } catch (err) {
@@ -622,9 +634,7 @@ async function answerFromDocuments(
       usage = addUsage(usage, (err as { usage?: TokenUsage }).usage);
     }
   }
-  // A question about every item that hit the passage cap says so plainly, so a table of
-  // 40 rows is never read as all 60. (Below the cap, a missing document didn't match.)
-  // Only when the 60-document cap was reached and more documents matched. Below the cap,
+  // A question about every item that hit the passage cap says so plainly. Only when the 60-document cap was reached and more documents matched. Below the cap,
   // every matching document already got a passage; a document that only shares a common
   // word with the question isn't one the answer "left out".
   if (allItems && !whole && coverage.inSources >= ALL_ITEMS.total && coverage.inSources < matchedDocuments.size) {

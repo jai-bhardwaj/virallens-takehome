@@ -118,8 +118,12 @@ export function SourceDetail({ s }: { s: Source }) {
 /** Up to four sources show as chips; more collapse to the first three and a "Show all N sources" button. */
 function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open: number; onOpenSource: (n: number) => void }) {
   const [all, setAll] = useState(false);
+  // A source opened from the answer text shows its chip; the chip stays after the source is
+  // closed, so pressing it to close doesn't remove the button that has focus.
+  const [extra, setExtra] = useState<number | null>(null);
+  if (open > 0 && open !== extra && sources.findIndex((s) => s.n === open) >= 3) setExtra(open);
   const many = sources.length > 4;
-  const shown = many && !all ? sources.filter((s, i) => i < 3 || s.n === open) : sources;
+  const shown = many && !all ? sources.filter((s, i) => i < 3 || s.n === open || s.n === extra) : sources;
   return (
     <>
       {shown.map((s) => (

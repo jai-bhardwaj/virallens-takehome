@@ -6,7 +6,7 @@ import type { ClaimToCheck } from "../src/model.js";
 import { answerQuestion, MESSAGES } from "../src/rag.js";
 import { keepCitedSentences, splitSentences } from "../src/sentences.js";
 import { FakeModel, type Answerer } from "./helpers.js";
-const NO_GROUND = { question: "", sourceText: "" };
+const NO_GROUND = { question: "", sources: new Map<number, string>() };
 
 const file = (name: string, text: string) => ({ originalname: name, buffer: Buffer.from(text), mimetype: "text/plain", size: text.length });
 
@@ -31,12 +31,12 @@ describe("sentence check", () => {
   it("keeps cited sentences, absence statements and supported list lead-ins; drops the rest", () => {
     const out = keepCitedSentences(
       "Notice is thirty days [1]. That is generous. The documents don't say whether notice must be by email.\n\nThe fees are:\n- Billed quarterly [2]\n- Probably in INR\n\nAlso:\n- nothing cited",
-      NO_GROUND,
+      { question: "How is notice given? Is email fine?", sources: new Map([[1, "Notice is thirty days."], [2, "Fees are billed quarterly."]]) },
     );
     expect(out.content).toBe(
       "Notice is thirty days [1]. The documents don't say whether notice must be by email.\n\nThe fees are:\n- Billed quarterly [2]",
     );
-    expect(out.dropped).toEqual(["That is generous.", "- Probably in INR", "Also:", "- nothing cited"]);
+    expect(out.dropped).toEqual(["That is generous.", "- Probably in INR", "- nothing cited", "Also:"]);
     expect(keepCitedSentences("Nothing here cites anything.", NO_GROUND).content).toBe("");
   });
 
@@ -56,11 +56,14 @@ describe("sentence check", () => {
     expect(off.content).toContain("10,000");
   });
 
-  it("says not found when no sentence carries a citation, even though a quote verified", async () => {
+  it("shows only the closest passages when no sentence carries a citation, even though a quote verified", async () => {
     const { db, alice } = await seed();
     const model = new FakeModel(answering("You can terminate with notice.", [{ source: "S1", quote: "thirty days written notice" }]));
     const r = await answerQuestion({ db, model }, alice, "How do I terminate the agreement?", []);
-    expect(r).toMatchObject({ status: "not_found", content: MESSAGES.notFound, sources: [] });
+    // The model quoted real text, so "not found" would be wrong; but none of its sentences
+    // can be shown, so the answer is unverified and only the closest passages are offered.
+    expect(r).toMatchObject({ status: "unverified", content: MESSAGES.unverified });
+    expect(r.sources.every((s) => s.kind === "related")).toBe(true);
     expect(r.usage).toBeDefined();
   });
 
