@@ -78,7 +78,8 @@ describe("the reason on a file's row can be read in full on a phone", () => {
   it("wraps a refusal reason and a file warning instead of cutting them to one line", () => {
     const sidebar = readFileSync(new URL("../../web/src/components/Sidebar.tsx", import.meta.url), "utf8");
     expect(sidebar).not.toContain('<span className="ell" title={p.failReason}');
-    expect(sidebar).toContain('<span style={sx("flex: 1; line-height: 1.4; overflow-wrap: anywhere")}>');
+    expect(sidebar).toContain('<span style={sx("line-height: 1.4; overflow-wrap: anywhere")}>');
+    expect(sidebar).toContain("flex-direction: column; align-items: flex-start; gap: 6px; font-size: 11.5px; color: var(--c-a1402e)");
     expect(sidebar).not.toMatch(/<div key=\{w\} className="ell"/);
     expect(sidebar).toContain('<span style={sx("line-height: 1.4; overflow-wrap: anywhere")}>{w}</span>');
   });

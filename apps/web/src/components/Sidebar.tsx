@@ -495,8 +495,8 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
           {p.status === "failed" && (
-            <div style={sx("margin-top: 5px; display: flex; gap: 8px; align-items: flex-start; font-size: 11.5px; color: var(--c-a1402e)")}>
-              <span style={sx("flex: 1; line-height: 1.4; overflow-wrap: anywhere")}>
+            <div style={sx("margin-top: 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 11.5px; color: var(--c-a1402e)")}>
+              <span style={sx("line-height: 1.4; overflow-wrap: anywhere")}>
                 {p.failReason}
               </span>
               {p.onRemove && (
