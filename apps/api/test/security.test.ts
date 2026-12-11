@@ -102,7 +102,12 @@ describe("password rules", () => {
       expect(res.status, password).toBe(400);
       expect(res.body.code, password).toBe("invalid_request");
       expect(res.body.error, password).toMatch(message);
+      // The sign-up form shows the message under the field it names.
+      expect(res.body.field, password).toBe("password");
     }
+    const badEmail = await anon(app).post("/api/auth/signup").send({ email: "not-an-email", password: PASSWORD });
+    expect(badEmail.status).toBe(400);
+    expect(badEmail.body.field).toBe("email");
     expect((await anon(app).post("/api/auth/signup").send({ email: "jordan.lee@example.com", password: PASSWORD })).status).toBe(201);
     expect(passwordProblem("correct horse battery", "a@example.com")).toBeUndefined();
   });
