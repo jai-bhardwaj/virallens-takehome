@@ -131,6 +131,30 @@ export function parseBlocks(text: string): Block[] {
 
 function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n: number) => void }) {
   const parts = text.split(/(\[\d+\]|\*\*[^*]+\*\*|`[^`]+`|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*])|(?<!\w)_[^_\s][^_]*?_(?!\w))/g);
+  // A source pill never starts a line alone or leaves its full stop on the next line:
+  // the word before it and the punctuation after it wrap together with it.
+  const isCite = (p: string | undefined) => !!p && /^\[\d+\]$/.test(p);
+  const lead: string[] = parts.map(() => "");
+  const tail: string[] = parts.map(() => "");
+  for (let i = 0; i < parts.length; i++) {
+    if (!isCite(parts[i])) continue;
+    const before = parts[i - 1];
+    if (before && !isCite(before) && !/^[*`_]/.test(before)) {
+      const m = /(\S+\s*)$/.exec(before);
+      if (m) {
+        lead[i] = m[1];
+        parts[i - 1] = before.slice(0, before.length - m[1].length);
+      }
+    }
+    const after = parts[i + 1];
+    if (after && !isCite(after) && !/^[*`_]/.test(after)) {
+      const m = /^[.,;:!?)\]]+/.exec(after);
+      if (m) {
+        tail[i] = m[0];
+        parts[i + 1] = after.slice(m[0].length);
+      }
+    }
+  }
   return (
     <>
       {parts.map((part, i) => {
@@ -138,10 +162,18 @@ function Inline({ text, open, onCite }: { text: string; open: number; onCite: (n
         const cite = /^\[(\d+)\]$/.exec(part);
         if (cite) {
           const n = Number(cite[1]);
-          return (
-            <button key={i} type="button" className={open === n ? "pill hit on" : "pill hit"} onClick={() => onCite(n)} aria-label={`Show source ${n}`} aria-pressed={open === n}>
+          const pill = (
+            <button type="button" className={open === n ? "pill hit on" : "pill hit"} onClick={() => onCite(n)} aria-label={`Show source ${n}`} aria-pressed={open === n}>
               {n}
             </button>
+          );
+          if (!lead[i] && !tail[i]) return <Fragment key={i}>{pill}</Fragment>;
+          return (
+            <span key={i} style={sx("white-space: nowrap")}>
+              {lead[i]}
+              {pill}
+              {tail[i]}
+            </span>
           );
         }
         // Bold and italic text is rendered through Inline again, so a citation inside it stays a source pill.
