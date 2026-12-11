@@ -48,12 +48,13 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
       aria-pressed={open}
       aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
       style={sx(
-        "max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: var(--c-1d1c1a)",
+        "max-width: min(100%, 300px); white-space: nowrap; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: var(--c-1d1c1a)",
       )}
+      title={`${s.documentName}${w ? ` · ${w}` : ""}`}
     >
-      <span style={{ font: `500 10.5px ${MONO}`, color: "var(--c-6e6a64)" }}>{s.n}</span>
-      {s.documentName}
-      {w && <span style={sx("color: var(--c-6e6a64)")}>· {w}</span>}
+      <span style={{ font: `500 10.5px ${MONO}`, color: "var(--c-6e6a64)", flexShrink: 0 }}>{s.n}</span>
+      <span className="srcname">{s.documentName}</span>
+      {w && <span style={sx("color: var(--c-6e6a64); flex-shrink: 0")}>· {w}</span>}
     </button>
   );
 }

@@ -2826,6 +2826,12 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
 .md-ol li::marker { font-variant-numeric: tabular-nums; }
 .md em { font-style: italic; }
 .md-code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.88em; background: var(--c-f4f2ee); border: 1px solid var(--c-e7e4de); border-radius: 5px; padding: 0 5px; }
+.srcname {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .md-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--c-e7e4de); border-radius: 12px; background: var(--c-ffffff); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .md-table:focus-visible { outline: 2px solid var(--c-17695a); outline-offset: 2px; }
 .md-table table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }

@@ -348,7 +348,7 @@ function BlockView({ b, open, onCite, caret }: { b: Block; open: number; onCite:
               {b.rows.map((r, ri) => (
                 <tr key={ri}>
                   {Array.from({ length: cols }, (_, c) => (
-                    <td key={c} style={{ textAlign: align(c) }} className={numeric[c] ? "num" : (r[c] ?? "").length <= 28 ? "nw" : undefined}>
+                    <td key={c} style={{ textAlign: align(c) }} className={numeric[c] ? "num" : (r[c] ?? "").length <= 16 ? "nw" : undefined}>
                       <Inline text={r[c] ?? ""} open={open} onCite={onCite} />
                     </td>
                   ))}
