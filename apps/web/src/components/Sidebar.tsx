@@ -5,6 +5,7 @@ import { formatBytes } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
 import { ChevronIcon, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UploadIcon } from "./icons";
+import { LogoLoader } from "./LogoLoader";
 import { fileKind, KindBadge, Wordmark } from "./ui";
 
 export const DOC_DRAG_TYPE = "application/x-sourced-document";
@@ -382,6 +383,11 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
         </div>
+        {busy && (
+          <span title={meta} style={sx("width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center")}>
+            <LogoLoader size={16} />
+          </span>
+        )}
         {ready && p.onMenu && (
           <button
             type="button"

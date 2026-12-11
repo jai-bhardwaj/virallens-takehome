@@ -8,7 +8,7 @@ import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
 import type { Message, Source } from "@/lib/types";
 import { AnswerText } from "./AnswerText";
 import { CheckIcon, CloseIcon } from "./icons";
-import { Dots } from "./ui";
+import { LogoLoader } from "./LogoLoader";
 
 /** What an answer was asked about, for its "Answered from …" line. Kept per answer in the browser. */
 export interface AnswerScope {
@@ -156,11 +156,11 @@ export function ScopeDivider({ text, dot }: { text: string; dot: React.CSSProper
   );
 }
 
-/** The line before an answer arrives: dots and a shimmering stage. */
+/** The line before an answer arrives: the logo loader and a shimmering stage. */
 export function Thinking({ text }: { text: string }) {
   return (
-    <div className="rise" role="status" aria-live="polite" style={sx("display: flex; align-items: center; gap: 12px")}>
-      <Dots />
+    <div className="rise" role="status" aria-live="polite" style={sx("display: flex; align-items: center; gap: 10px")}>
+      <LogoLoader size={16} />
       <span className="shim" style={sx("font-size: 13.5px")}>
         {text}
       </span>

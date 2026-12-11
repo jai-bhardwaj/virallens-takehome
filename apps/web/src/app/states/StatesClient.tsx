@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AppView, type AppViewInitial, type AppViewProps, type ThreadItem } from "@/components/AppView";
 import { AuthForm } from "@/components/AuthForm";
-import { AppSkeleton } from "@/components/Loading";
+import { LaunchScreen } from "@/components/Loading";
+import { LogoLoader } from "@/components/LogoLoader";
 import type { AnswerScope } from "@/components/MessageView";
 import type { BatchView, FolderSuggestionView, UploadItem } from "@/components/Sidebar";
 import { ToastView } from "@/components/Toasts";
@@ -65,6 +66,37 @@ function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; la
     </main>
   );
 }
+/** The prototype's loader showcase: every size on a light and a dark ground. */
+function LoaderShowcase() {
+  const sizes = [16, 24, 32, 48] as const;
+  const row = (dark: boolean) => (
+    <div
+      style={sx(
+        `margin-top: ${dark ? 10 : 20}px; ${dark ? "background: #1D1C1A" : "border: 1px solid #E7E4DE; background: #fff"}; border-radius: 16px; padding: 22px 24px; display: flex; align-items: flex-end; justify-content: space-around; gap: 16px`,
+      )}
+    >
+      {sizes.map((n) => (
+        <div key={n} style={sx("display: flex; flex-direction: column; align-items: center; gap: 10px")}>
+          <LogoLoader size={n} />
+          <span style={sx(`font: 500 11px var(--font-mono); color: ${dark ? "#B8B2A8" : "#6E6A64"}`)}>{n}</span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <main className="launch" style={sx("min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #FAF9F6")}>
+      <div style={sx("width: 100%; max-width: 560px")}>
+        <h1 style={sx("margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em")}>Loader</h1>
+        <p style={sx("margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: #6E6A64")}>
+          The Sourced mark reading a page: the highlight glides down the lines while they breathe. With reduced motion it only pulses slowly.
+        </p>
+        {row(false)}
+        {row(true)}
+      </div>
+    </main>
+  );
+}
+
 const phone = (s: string, label: string) => ({ s, w: 390, h: 844, label: `${label} · 390 × 844` });
 const small = (s: string, label: string) => ({ s, w: 360, h: 740, label: `${label} · 360 × 740` });
 const POP = { left: 284, top: 236 };
@@ -97,8 +129,9 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     render: () => <PhoneFrames frames={[phone("auth-errors", "Sign up, field errors"), small("login-error", "Sign in, wrong password")]} />,
   },
   "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
-  loading: { title: "Launch: skeleton", render: () => <AppSkeleton /> },
-  "loading-error": { title: "Launch: could not reach the server", render: () => <AppSkeleton error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
+  loading: { title: "Launch: loader and \"Opening your documents\"", render: () => <LaunchScreen /> },
+  loader: { title: "Loader at 16, 24, 32 and 48 px, light and dark", render: () => <LoaderShowcase /> },
+  "loading-error": { title: "Launch: could not reach the server", render: () => <LaunchScreen error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
   "empty-new": { title: "Empty: no documents yet", fixture: { docs: [], usage: F.usage({ docs: 0, questions: 0, creditsLeft: 2000 }), steps: [false, false, false] } },
   "empty-docs": {
     title: "Empty: documents, starter questions",

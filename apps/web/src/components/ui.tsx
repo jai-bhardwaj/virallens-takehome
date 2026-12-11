@@ -43,11 +43,6 @@ export function Dots({ color }: { color?: string }) {
   );
 }
 
-/** A placeholder block with a moving sheen. */
-export function Skeleton({ style }: { style?: React.CSSProperties }) {
-  return <span aria-hidden className="skel" style={style} />;
-}
-
 export { FOLDER_HEX } from "@/lib/sx";
 
 /** The type badge on a file row: a small page with the kind at its foot. */

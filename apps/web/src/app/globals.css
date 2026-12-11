@@ -117,15 +117,6 @@ a:hover {
     transform: none;
   }
 }
-/* Skeleton sheen (not in the prototype, which has no loading state). */
-@keyframes sheen {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
 
 .rise {
   /* backwards, not both: a transform held by fill-mode forwards makes every .rise element a
@@ -567,23 +558,6 @@ a:hover {
   height: 42px;
 }
 
-/* Placeholders while the app loads: the same boxes as the loaded screen, with a moving sheen. */
-.skel {
-  position: relative;
-  overflow: hidden;
-  display: block;
-  border-radius: 6px;
-  background: #ece9e3;
-}
-.skel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
-  transform: translateX(-100%);
-  animation: sheen 1.4s var(--ease) infinite;
-}
-
 @media (max-width: 767px) {
   .side {
     position: fixed;
@@ -773,9 +747,113 @@ a:hover {
     animation: none !important;
     transition: none !important;
   }
-  .skel::after {
-    display: none;
+}
+
+/* Loader: the Sourced mark reading a document. Three lines of text; the cream highlighter glides down them
+   (top, middle, bottom), matching each line's width, then fades and starts again, while the white lines
+   breathe in width. transform and opacity only. Two pixel-snapped drawings: viewBox 24 for 24 and 48 px
+   (.v24), viewBox 16 for 16 and 32 px (.v16). At rest it is the logo. */
+.ldr {
+  display: block;
+  flex: none;
+}
+.ldr-l,
+.ldr-hl {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+.ldr-l {
+  animation: ldr-br 1.2s ease-in-out infinite;
+}
+.ldr-l2 {
+  animation-delay: -0.4s;
+}
+.ldr-l3 {
+  animation-delay: -0.8s;
+}
+.ldr-hl {
+  animation: ldr-hl24 1.2s ease-in-out infinite;
+}
+.ldr.v16 .ldr-hl {
+  animation-name: ldr-hl16;
+}
+@keyframes ldr-br {
+  0%,
+  100% {
+    transform: scaleX(1);
   }
+  50% {
+    transform: scaleX(0.8);
+  }
+}
+@keyframes ldr-hl24 {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-5.5px) scale(0.2, 0.6667);
+  }
+  14%,
+  22% {
+    opacity: 1;
+    transform: translateY(-5.5px) scale(0.6667, 0.6667);
+  }
+  42%,
+  54% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+  74%,
+  84% {
+    opacity: 1;
+    transform: translateY(5.5px) scale(0.5, 0.6667);
+  }
+  96% {
+    opacity: 0;
+    transform: translateY(5.5px) scale(0.5, 0.6667);
+  }
+}
+@keyframes ldr-hl16 {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3.5px) scale(0.2, 0.5);
+  }
+  14%,
+  22% {
+    opacity: 1;
+    transform: translateY(-3.5px) scale(0.75, 0.5);
+  }
+  42%,
+  54% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+  74%,
+  84% {
+    opacity: 1;
+    transform: translateY(3.5px) scale(0.5, 0.5);
+  }
+  96% {
+    opacity: 0;
+    transform: translateY(3.5px) scale(0.5, 0.5);
+  }
+}
+@keyframes ldr-calm {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ldr .ldr-bars {
+    animation: ldr-calm 2.4s ease-in-out infinite !important;
+  }
+}
+.launch {
+  animation: fade 0.35s var(--ease) both;
 }
 
 /* iOS zooms into a field under 16 px, so the composer is 16 px on phones (the prototype's 15 px elsewhere). */

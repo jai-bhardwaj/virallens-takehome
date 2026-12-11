@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppView, SAMPLE_CONTRACT, type ThreadItem } from "@/components/AppView";
-import { AppSkeleton } from "@/components/Loading";
+import { LaunchScreen } from "@/components/Loading";
 import type { AnswerScope } from "@/components/MessageView";
 import { type BatchView, colorFor, type FolderSuggestionView, type UploadItem } from "@/components/Sidebar";
 import { useToasts } from "@/components/Toasts";
@@ -632,7 +632,7 @@ export default function Home() {
 
   if (!user || !features || !ready) {
     return (
-      <AppSkeleton
+      <LaunchScreen
         error={bootError}
         onRetry={() => {
           setBootError(null);
