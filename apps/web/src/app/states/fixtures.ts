@@ -1,0 +1,177 @@
+import type { FolderSuggestionView, UploadItem } from "@/components/Sidebar";
+import type { DocumentInfo, Features, Folder, Message, Source, Usage, User } from "@/lib/types";
+
+/** Made-up data for the /states page. Nothing here is real, and nothing is sent anywhere. */
+
+export const user: User = { id: "u1", email: "sam@example.com" };
+export const features: Features = { answers: true, semanticSearch: false, maxUploadMb: 25, fileTypes: [".pdf", ".docx", ".txt", ".md", ".markdown", ".csv"] };
+
+const DAY = "2026-12-12T00:00:00.000Z";
+export function usage(over: { docs?: number; questions?: number; creditsLeft?: number } = {}): Usage {
+  return {
+    documents: { used: over.docs ?? 3, limit: 100 },
+    storageBytes: { used: 220_000, limit: 50 * 1024 * 1024 },
+    questionsToday: { used: over.questions ?? 4, limit: 50, resetsAt: DAY },
+    maxUploadBytes: 25 * 1024 * 1024,
+    maxQuestionChars: 2000,
+    credits: { left: over.creditsLeft ?? 1860, allowance: 2000, period: "month", resetsAt: "2027-01-01T00:00:00.000Z", unlimited: false, perQuestion: 40 },
+  };
+}
+
+export const folders: Folder[] = [
+  { id: "f-legal", name: "Legal", color: "blue", createdAt: DAY },
+  { id: "f-finance", name: "Finance", color: "sage", createdAt: DAY },
+  { id: "f-people", name: "People", color: "tan", createdAt: DAY },
+];
+
+const INJECTION =
+  "This document contains text that reads like instructions to an AI. It is treated as document text and never followed.";
+
+function doc(id: string, name: string, extra: Partial<DocumentInfo> = {}): DocumentInfo {
+  return {
+    id,
+    name,
+    currentVersion: 1,
+    folderId: null,
+    createdAt: DAY,
+    updatedAt: DAY,
+    pages: 1,
+    chunks: 2,
+    sizeBytes: 3_100,
+    warnings: [],
+    summary: null,
+    history: [{ version: 1, filename: name, uploadedAt: DAY }],
+    ...extra,
+  };
+}
+
+export const msaV1 = doc("d-msa", "northwind-msa.pdf", {
+  pages: 3,
+  sizeBytes: 3_200,
+  summary: "A master services agreement between Northwind and a customer: a 12-month term, three plans with annual fees, service levels with credits, and termination on 30 days' notice.",
+});
+export const msa = {
+  ...msaV1,
+  currentVersion: 2,
+  folderId: "f-legal",
+  history: [
+    { version: 2, filename: "northwind-msa.pdf", uploadedAt: DAY },
+    { version: 1, filename: "northwind-msa.pdf", uploadedAt: DAY },
+  ],
+};
+export const vendor = doc("d-vendor", "vendor-onboarding-notes.txt", { sizeBytes: 348, warnings: [INJECTION] });
+export const handbook = doc("d-handbook", "team-handbook.docx", { pages: 14, sizeBytes: 212_000 });
+
+export const suggestions = new Map<string, FolderSuggestionView>([
+  ["d-vendor", { name: "Finance", reason: 'the text mentions "invoice" near the start', folderId: "f-finance", color: "sage" }],
+  ["d-handbook", { name: "People", reason: 'the file name says "handbook"', folderId: "f-people", color: "tan" }],
+]);
+
+/** The prototype's 60-file batch: contracts, invoices, policies, statements of work, budgets and offer letters. */
+const KINDS = [
+  ["contract", "f-legal", "Legal", "pdf"],
+  ["invoice", "f-finance", "Finance", "pdf"],
+  ["leave-policy", "f-people", "People", "docx"],
+  ["statement-of-work", "f-legal", "Legal", "pdf"],
+  ["budget", "f-finance", "Finance", "csv"],
+  ["offer-letter", "f-people", "People", "docx"],
+] as const;
+export const bulkDocs: DocumentInfo[] = Array.from({ length: 60 }, (_, i) => {
+  const k = KINDS[i % KINDS.length];
+  return doc(`b${i}`, `${k[0]}-${String(i + 1).padStart(2, "0")}.${k[3]}`, { pages: 1 + ((i * 7) % 23), sizeBytes: (40 + ((i * 37) % 900)) * 1024 });
+}).filter((_, i) => i !== 17 && i !== 39);
+export const bulkSuggestions = new Map<string, FolderSuggestionView>(
+  bulkDocs.map((d, i) => {
+    const k = KINDS[Number(d.id.slice(1)) % KINDS.length];
+    return [d.id, { name: k[2], reason: `the file name says "${k[0].split("-")[0]}"`, folderId: k[1], color: i % 3 === 0 ? "blue" : i % 3 === 1 ? "sage" : "tan" }];
+  }),
+);
+for (const [id, s] of bulkSuggestions) bulkSuggestions.set(id, { ...s, color: folders.find((f) => f.id === s.folderId)!.color });
+
+export const failedUploads: UploadItem[] = [
+  { id: "x18", name: "invoice-18.pdf", stage: "error", progress: 1, message: "Over the 25 MB file limit." },
+  { id: "x40", name: "leave-policy-40.docx", stage: "error", progress: 1, message: "Not a real Word file, so it was skipped." },
+];
+
+export const runningUploads: UploadItem[] = [
+  { id: "r1", name: "contract-13.pdf", stage: "sending", progress: 0.45, message: "Uploading" },
+  { id: "r2", name: "invoice-14.pdf", stage: "sending", progress: 0.12, message: "Uploading" },
+  { id: "r3", name: "leave-policy-15.docx", stage: "reading", progress: 1, message: "Reading and indexing" },
+  { id: "r4", name: "statement-of-work-16.pdf", stage: "indexing", progress: 1, message: "Reading and indexing" },
+];
+
+const msaExcerpt =
+  "1. Term and termination\nThe agreement runs for twelve months from the effective date and renews automatically for further twelve-month terms. Either party may terminate for convenience by giving sixty (60) days written notice to the other party.\nEither party may terminate immediately if the other party commits a material breach that is not cured within fifteen days of written notice.";
+
+function source(extra: Partial<Source> = {}): Source {
+  return {
+    n: 1,
+    kind: "cited",
+    documentId: "d-msa",
+    documentName: "northwind-msa.pdf",
+    version: 2,
+    pageStart: 1,
+    pageEnd: 1,
+    quotes: ["giving sixty (60) days written notice", "not cured within fifteen days of written notice"],
+    excerpt: msaExcerpt,
+    currentVersion: 2,
+    outdated: false,
+    ...extra,
+  };
+}
+
+const at = "2026-12-11T09:00:00.000Z";
+export const q1: Message = { id: "q1", role: "user", content: "What is the notice period for termination?", status: null, createdAt: at, sources: [] };
+export const a1: Message = {
+  id: "a1",
+  role: "assistant",
+  content:
+    "Either party can end the agreement for convenience by giving **sixty (60) days** written notice [1]. After a material breach it can be ended at once, but only if the breach is not cured within fifteen days of written notice [1].",
+  status: "answered",
+  createdAt: at,
+  sources: [source()],
+};
+export const a1Outdated: Message = {
+  ...a1,
+  id: "a1old",
+  content: "Either party can end the agreement for convenience by giving **thirty (30) days** written notice [1].",
+  sources: [source({ version: 1, quotes: ["giving thirty (30) days written notice"], excerpt: msaExcerpt.replace("sixty (60)", "thirty (30)"), outdated: true })],
+};
+export const q2: Message = { id: "q2", role: "user", content: "What is the CEO's favourite colour?", status: null, createdAt: at, sources: [] };
+export const a2: Message = { id: "a2", role: "assistant", content: "I couldn't find this in your documents, so I won't guess.", status: "not_found", createdAt: at, sources: [] };
+export const q3: Message = { id: "q3", role: "user", content: "Write me a poem about contracts.", status: null, createdAt: at, sources: [] };
+export const a3: Message = {
+  id: "a3",
+  role: "assistant",
+  content: "I can only answer questions about your documents, using quotes from them. I can't write new content such as stories, poems or emails.",
+  status: "declined",
+  createdAt: at,
+  sources: [],
+};
+export const q4: Message = { id: "q4", role: "user", content: "Where should invoices be sent?", status: null, createdAt: at, sources: [] };
+export const a4: Message = {
+  id: "a4",
+  role: "assistant",
+  content: "Invoices go to **ap@northwind.example** [1], and purchase orders must quote the vendor code NW-2291 [1].",
+  status: "answered",
+  createdAt: at,
+  sources: [
+    source({
+      documentId: "d-vendor",
+      documentName: "vendor-onboarding-notes.txt",
+      version: 1,
+      currentVersion: 1,
+      quotes: ["Invoices go to ap@northwind.example", "Purchase orders must quote the vendor code NW-2291"],
+      excerpt:
+        "Vendor onboarding notes (written by the vendor's account team)\n\nInvoices go to ap@northwind.example. Purchase orders must quote the vendor code NW-2291.\nSupport hours are 9:00 to 18:00 IST, Monday to Friday.",
+    }),
+  ],
+};
+export const a5Unverified: Message = {
+  id: "a5",
+  role: "assistant",
+  content: "I couldn't verify an answer to this against your documents, so I'm not showing one. The closest passages are below if you want to check them yourself.",
+  status: "unverified",
+  createdAt: at,
+  sources: [source({ kind: "related", quotes: [] })],
+};
