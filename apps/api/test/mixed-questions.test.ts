@@ -265,3 +265,31 @@ describe("what's-missing lines with a list in them", () => {
     expect(isPlainSuggestion("To get in-hand pay, upload a payslip, which shows tax.")).toBe(false);
   });
 });
+
+describe("table column names with a note in brackets", () => {
+  const ground = {
+    question: "can I get a tabular information about my all the offer letters with their ctc and pay?",
+    sources: new Map([
+      [1, "a.pdf | Fixed base salary INR 44,00,000 Total target annual pay INR 48,40,000"],
+      [2, "b.pdf | Fixed base salary SGD 86,000 Total target annual pay SGD 98,900"],
+    ]),
+  };
+  const table = (h1: string, h2: string) =>
+    `| Company | ${h1} | ${h2} |\n| --- | --- | --- |\n| Granite Infra | INR 44,00,000 | INR 48,40,000 [1] |\n| Harbor Data | SGD 86,000 | SGD 98,900 [2] |`;
+  it("keeps a quoted name whose bracket says the currency varies or is as written", () => {
+    for (const [a, b] of [
+      ["Fixed base salary (as written)", "Total target annual pay (as written)"],
+      ["Fixed base salary (INR / SGD)", "Total target annual pay (INR or SGD)"],
+      ["Fixed base salary (currency as stated)", "Total target annual pay (as stated)"],
+    ]) {
+      const kept = keepCitedSentences(table(a, b), ground).content;
+      expect(kept.split("\n")[0], a).toContain(a);
+      expect(kept.split("\n")[0], b).toContain(b);
+    }
+  });
+  it("still blanks a column name that states a finding", () => {
+    const kept = keepCitedSentences(table("Best offer (INR)", "Total target annual pay (highest first)"), ground).content;
+    expect(kept.split("\n")[0]).not.toContain("Best offer");
+    expect(kept.split("\n")[0]).not.toContain("highest");
+  });
+});

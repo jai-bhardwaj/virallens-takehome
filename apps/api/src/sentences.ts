@@ -60,7 +60,13 @@ const GENERIC_COLUMNS = new Set(
   "company|companies|employer|organisation|organization|role|position|designation|title|name|document|documents|file|source|sources|date|amount|total|status|type|notes|note|remarks|details|item|value|period|page|section|clause|location|currency|no|# |sl no|s no|serial|sr no".split("|").map((w) => w.trim()),
 );
 /** Units a column name may add in brackets: "Annual CTC (INR)", "Notice (days)". */
-const UNIT = /^(?:inr|rs|₹|usd|\$|sgd|eur|€|gbp|£|lpa|%|days?|weeks?|months?|years?|hours?|per annum|per month|monthly|annual|yearly|in inr|in lpa)$/;
+const UNIT_WORD = "(?:inr|rs|₹|usd|\\$|sgd|eur|€|gbp|£|aed|lpa|%|days?|weeks?|months?|years?|hours?|per annum|per month|per year|monthly|annual|yearly)";
+/**
+ * One unit, or several joined by "or", "and" or a slash ("INR / SGD" when the letters use
+ * both), or a note that the figures are copied as the documents write them ("as written",
+ * "currency as stated"). None of these can carry a finding.
+ */
+const UNIT = new RegExp(`^(?:(?:in )?${UNIT_WORD}(?: (?:or |and )?${UNIT_WORD})*|(?:currency |figures |amounts )?as (?:written|stated|given|shown)(?: in (?:the )?(?:letters?|documents?|sources?))?)$`);
 
 /** Lowercase words and numbers only, so "Annual CTC:" matches "annual CTC is". */
 const norm = (t: string) =>
