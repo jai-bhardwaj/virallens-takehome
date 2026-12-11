@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSheetDrag } from "@/lib/sheet";
-import { MONO, SERIF, sx } from "@/lib/sx";
+import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, SERIF, sx } from "@/lib/sx";
+import type { FolderColor } from "@/lib/types";
 import { MenuIcon, type MenuIconName } from "./icons";
 
 /** The Sourced mark: a page with one highlighted line, the passage an answer came from. */
@@ -47,6 +48,15 @@ export function Dots({ color }: { color?: string }) {
 export { FOLDER_HEX } from "@/lib/sx";
 
 /** The type badge on a file row: a small page with the kind at its foot. */
+/**
+ * A folder's marker everywhere folders are listed, phone and desktop: a small square dot in the
+ * folder's colour, or an outline square for All documents (no colour).
+ */
+export function FolderMark({ color, size = 8 }: { color?: FolderColor; size?: number }) {
+  if (!color) return <span aria-hidden style={{ ...ALL_DOT, width: size, height: size }} />;
+  return <span aria-hidden style={dotStyle(FOLDER_HEX[color], size)} />;
+}
+
 export const fileKind = (name: string) => {
   const ext = name.toLowerCase().split(".").pop() ?? "";
   if (ext === "pdf") return "PDF";
