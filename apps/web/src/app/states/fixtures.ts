@@ -4,7 +4,7 @@ import type { Chat, DocumentInfo, Features, Folder, Message, Source, Usage, User
 /** Made-up data for the /states page. Nothing here is real, and nothing is sent anywhere. */
 
 export const user: User = { id: "u1", email: "sam@example.com" };
-export const features: Features = { answers: true, semanticSearch: false, maxUploadMb: 25, fileTypes: [".pdf", ".docx", ".txt", ".md", ".markdown", ".csv"] };
+export const features: Features = { answers: true, semanticSearch: false, maxUploadMb: 25, fileTypes: [".pdf", ".docx", ".xlsx", ".pptx", ".html", ".htm", ".txt", ".md", ".csv"] };
 
 const DAY = "2026-12-12T00:00:00.000Z";
 export function usage(over: { docs?: number; questions?: number; creditsLeft?: number } = {}): Usage {

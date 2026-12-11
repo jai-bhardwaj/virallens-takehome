@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { formatBytes } from "@/lib/api";
+import { countLabel, formatBytes, partUnit } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, sx } from "@/lib/sx";
 import type { DocumentInfo, Folder, FolderColor, Scope, Usage } from "@/lib/types";
 import { CheckIcon, FolderIcon, MoreIcon, PlusIcon, SidebarIcon, SmallPlusIcon, UpDownIcon, UploadIcon } from "./icons";
@@ -929,7 +929,7 @@ export function Sidebar(p: SidebarProps) {
                     folder={folder ? { name: folder.name, color: folder.color } : undefined}
                     status={v ? (v.stage === "sending" || v.stage === "queued" ? "sending" : "reading") : "ready"}
                     pct={v ? v.progress * 100 : 100}
-                    meta={`v${d.currentVersion} · ${d.pages} page${d.pages === 1 ? "" : "s"} · ${formatBytes(d.sizeBytes)}`}
+                    meta={`v${d.currentVersion} · ${countLabel(d.pages, partUnit(d.name))} · ${formatBytes(d.sizeBytes)}`}
                     injection={injection}
                     otherWarnings={d.warnings.filter((w) => w !== injection)}
                     suggestion={s && sColor ? { name: s.name, color: sColor, reason: s.reason } : undefined}

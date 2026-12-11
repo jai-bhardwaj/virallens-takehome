@@ -71,9 +71,28 @@ export const signOutSettled = () => signingOut;
 export const formatBytes = (n: number) =>
   n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-/** Where a passage is, in the prototype's words: "page 1", "pages 2–3". */
-export const pagesLabel = (s: { pageStart: number; pageEnd: number }) =>
-  s.pageStart === s.pageEnd ? `page ${s.pageStart}` : `pages ${s.pageStart}–${s.pageEnd}`;
+/** The types the upload accepts, in words, for messages. Keep in step with the API's SUPPORTED_EXTENSIONS. */
+export const FILE_TYPES_PHRASE = "PDF, Word, Excel, PowerPoint, HTML, text, Markdown or CSV";
+/** The same list with the Office extensions spelled out, for "not a supported file type". */
+export const FILE_TYPES_DETAIL = "PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), HTML, TXT, Markdown or CSV";
+
+export type PartUnit = "page" | "slide" | "sheet";
+
+/**
+ * What a file's numbered parts are, so a citation reads "slide 3" for a deck and "sheet 2" for a
+ * workbook. Other types (Word, text, HTML) have no fixed parts: their passages show no number.
+ */
+export const partUnit = (documentName: string): PartUnit | undefined => {
+  const ext = documentName.toLowerCase().split(".").pop();
+  return ext === "pdf" ? "page" : ext === "pptx" ? "slide" : ext === "xlsx" ? "sheet" : undefined;
+};
+
+/** "3 slides", "1 page". */
+export const countLabel = (n: number, unit: PartUnit = "page") => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** Where a passage is, in the prototype's words: "page 1", "pages 2–3", "slide 4". */
+export const pagesLabel = (s: { pageStart: number; pageEnd: number }, unit: PartUnit = "page") =>
+  s.pageStart === s.pageEnd ? `${unit} ${s.pageStart}` : `${unit}s ${s.pageStart}–${s.pageEnd}`;
 
 /**
  * Upload one file with progress. fetch() cannot report upload progress, so this uses XHR.

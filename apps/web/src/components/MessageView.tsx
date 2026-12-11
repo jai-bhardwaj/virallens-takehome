@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { pagesLabel } from "@/lib/api";
+import { pagesLabel, partUnit } from "@/lib/api";
 import { reducedMotionNow, useReveal } from "@/lib/motion";
 import { ALL_DOT, dotStyle, FILE_DOT, MONO, sx } from "@/lib/sx";
 import type { Message, Source } from "@/lib/types";
@@ -31,7 +31,11 @@ function markQuotes(excerpt: string, quotes: string[]) {
   return excerpt.split(new RegExp(`(${patterns.join("|")})`, "gi"));
 }
 
-export const where = (s: Source) => (s.documentName.toLowerCase().endsWith(".pdf") ? pagesLabel(s) : "");
+/** "page 2" for a PDF, "slide 4" for a deck, "sheet 1" for a workbook; nothing for types without fixed pages. */
+export const where = (s: Source) => {
+  const unit = partUnit(s.documentName);
+  return unit ? pagesLabel(s, unit) : "";
+};
 
 function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: () => void }) {
   const w = where(s);

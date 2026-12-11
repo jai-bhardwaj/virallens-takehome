@@ -66,6 +66,9 @@ export const fileKind = (name: string) => {
   const ext = name.toLowerCase().split(".").pop() ?? "";
   if (ext === "pdf") return "PDF";
   if (ext === "docx" || ext === "doc") return "DOC";
+  if (ext === "xlsx") return "XLS";
+  if (ext === "pptx") return "PPT";
+  if (ext === "html" || ext === "htm") return "HTML";
   if (ext === "csv") return "CSV";
   if (ext === "md" || ext === "markdown") return "MD";
   return "TXT";

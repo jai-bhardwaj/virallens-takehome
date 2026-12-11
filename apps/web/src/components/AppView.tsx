@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
@@ -541,7 +542,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                   <p style={sx("margin: 12px auto 0; max-width: 460px; color: #6E6A64; line-height: 1.6; text-wrap: balance")}>
                     {hasDocs
                       ? "Answers use only your documents and quote the exact passage."
-                      : "Upload a PDF, Word file, text, Markdown or CSV. Every answer shows the passage it came from, and if your documents don't say, you're told so."}
+                      : `Upload a ${FILE_TYPES_PHRASE} file. Every answer shows the passage it came from, and if your documents don't say, you're told so.`}
                   </p>
                   {!allSteps && (
                     <div className="steps" style={sx("margin: 28px auto 0; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left")}>
