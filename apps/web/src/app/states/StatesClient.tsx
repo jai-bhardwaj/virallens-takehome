@@ -74,7 +74,28 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   signup: { title: "Sign up", note: "The answer demo loops on the right; with reduced motion it is a still frame.", render: () => <AuthForm mode="signup" preview={{}} /> },
   "signup-busy": { title: "Sign up, submitting", render: () => <AuthForm mode="signup" preview={{ busy: true }} demoAt={6000} /> },
   login: { title: "Sign in", render: () => <AuthForm mode="login" preview={{}} /> },
-  "login-error": { title: "Sign in, wrong password", render: () => <AuthForm mode="login" preview={{ error: "That email and password don't match." }} demoAt={6000} /> },
+  "login-error": { title: "Sign in, wrong password", render: () => <AuthForm mode="login" preview={{ error: "Wrong email or password." }} demoAt={6000} /> },
+  "auth-errors": {
+    title: "Sign up, inline field errors",
+    render: () => (
+      <AuthForm mode="signup" preview={{ email: "sam@company", fields: { email: "Enter an email address like name@company.com.", password: "Choose a password." } }} demoAt={6000} />
+    ),
+  },
+  "login-phone": {
+    title: "Phone: sign in (form first, above the fold)",
+    note: "Drawn in phone-sized frames.",
+    render: () => <PhoneFrames frames={[phone("login", "Sign in"), small("login", "Sign in")]} />,
+  },
+  "signup-phone": {
+    title: "Phone: sign up (form first, above the fold)",
+    note: "Drawn in phone-sized frames.",
+    render: () => <PhoneFrames frames={[phone("signup", "Sign up"), small("signup", "Sign up")]} />,
+  },
+  "auth-phone-error": {
+    title: "Phone: errors under the fields, and a server error",
+    note: "Drawn in phone-sized frames.",
+    render: () => <PhoneFrames frames={[phone("auth-errors", "Sign up, field errors"), small("login-error", "Sign in, wrong password")]} />,
+  },
   "auth-still": { title: "Sign up, demo still frame (reduced motion)", render: () => <AuthForm mode="signup" preview={{}} demoAt={6000} /> },
   loading: { title: "Launch: skeleton", render: () => <AppSkeleton /> },
   "loading-error": { title: "Launch: could not reach the server", render: () => <AppSkeleton error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
