@@ -49,12 +49,59 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 @keyframes ldr-calm{0%,100%{opacity:1}50%{opacity:.5}}
 @media(prefers-reduced-motion:reduce){.ldr .ldr-bars{animation:ldr-calm 2.4s ease-in-out infinite!important}}
 .launch{animation:fade .35s var(--ease) both}
+.pauth{display:none}.pa-lab{font-size:13px;font-weight:500;color:#4A4743}.pa-err{display:block;margin:6px 0 0;font-size:13px;line-height:1.45;color:#A1402E}.pa-banner{margin:0;font-size:13px;line-height:1.5;color:#A1402E;background:#FBEDEA;border:1px solid #F2D3CC;border-radius:10px;padding:8px 12px}
+.pcard{background:#fff;border:1px solid #E7E4DE;border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(29,28,26,.04),0 14px 30px -20px rgba(29,28,26,.22);display:flex;flex-direction:column;gap:8px}
+.pc-qrow{display:flex;justify-content:flex-end}.pc-q{background:#F4F2EE;border-radius:12px;padding:6px 12px;font-size:13px;line-height:18px}.pc-qt{display:inline-block;clip-path:inset(0 0 0 0);animation:pc-type 8s steps(25,end) infinite}
+.pc-a{margin:0;font-size:13px;line-height:20px;color:#1D1C1A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pc-show 8s var(--ease) infinite}
+.pc-m{color:inherit;border-radius:3px;padding:0 2px;background:linear-gradient(#F3E3B0,#F3E3B0) no-repeat 0 0/100% 100%;animation:pc-mark 8s var(--ease) infinite}
+.pc-ok{margin:0;display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;color:#17695A;animation:pc-ok 8s var(--ease) infinite}
+@keyframes pc-type{0%,4%{clip-path:inset(0 100% 0 0)}28%,92%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@keyframes pc-show{0%,34%{opacity:0;transform:translateY(4px)}42%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes pc-mark{0%,46%{background-size:0% 100%}58%,100%{background-size:100% 100%}}
+@keyframes pc-ok{0%,62%{opacity:0;transform:translateY(3px)}68%,92%{opacity:1;transform:none}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pc-qt,.pc-a,.pc-m,.pc-ok{animation:none!important}}
+@media(max-width:767px){.root{min-height:0!important}.dauth{display:none!important}
+.pauth{display:flex;flex-direction:column;height:100%;box-sizing:border-box;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
+.pa-top{height:32px;display:flex;align-items:center;flex:none}
+.pa-main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding:16px 0 8px;max-width:400px;width:100%;margin:0 auto}
+.pa-h{margin:24px 0 0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;letter-spacing:-.01em}.pcard+.pa-h{margin-top:28px}.pa-main>.pa-h:first-child{margin-top:0}
+.pa-sub{margin:6px 0 0;font-size:14px;line-height:1.5;color:#6E6A64}
+.pa-chip{margin:8px 0 0;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:#4A4743}.pa-chipmail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pa-change{flex:none;border:0;background:none;padding:10px 2px;margin:-10px 0;font:inherit;font-weight:500;color:#1D1C1A;text-decoration:underline;text-decoration-color:#D9D5CD;text-underline-offset:4px}
+.pa-form{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.pa-in{height:50px;font-size:16px;border-radius:12px}.pa-tog{height:50px}
+.pa-btn{height:50px;width:100%;border:0;border-radius:12px;background:#1D1C1A;color:#FAF9F6;font-family:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.pa-switch{margin:6px 0 0;font-size:14px;color:#6E6A64;text-align:center}.pa-link{border:0;background:none;padding:12px 2px;font:inherit;font-weight:500;color:#1D1C1A;text-decoration:underline;text-decoration-color:#D9D5CD;text-underline-offset:4px}
+.pa-foot{flex:none;margin:0;text-align:center;font-size:12px;line-height:1.5;color:#8A857D}}
+@media(max-width:767px) and (max-height:560px){.pcard,.pa-foot{display:none}.pa-main{justify-content:flex-start;padding-top:12px}.pa-h{margin-top:4px!important;font-size:28px}.pa-form{margin-top:14px}}
 </style>
 </helmet>
-<div style="min-height: 640px; height: 100dvh; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; color: #1D1C1A; font-size: 14px; background: #FAF9F6">
+<div class="root" style="min-height: 640px; height: 100dvh; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; color: #1D1C1A; font-size: 14px; background: #FAF9F6">
 
 <sc-if value="{{ isSignup }}" hint-placeholder-val="{{ true }}">
-<div class="{{ signupCls }}" style="min-height: 100%; display: flex; flex-wrap: wrap">
+<div class="pauth {{ signupCls }}" data-noscroll="">
+  <div class="pa-top rise d1"><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 7px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; line-height: 1">Sourced</span></span></div>
+  <div class="pa-main">
+    <sc-if value="{{ authB }}" hint-placeholder-val="{{ true }}">
+    <div class="pcard rise d2" role="img" aria-label="Example: the question What is the notice period gets an answer quoting the contract, marked Sourced.">
+      <div class="pc-qrow"><span class="pc-q"><span class="pc-qt">What's the notice period?</span></span></div>
+      <p class="pc-a">…for convenience by giving <mark class="pc-m">sixty (60) days written notice</mark></p>
+      <p class="pc-ok"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z"></path></svg>Sourced · northwind-msa.pdf, page 1</p>
+    </div>
+    </sc-if>
+    <h1 class="pa-h rise d3">{{ pTitle }}</h1>
+    <sc-if value="{{ pStepEmail }}" hint-placeholder-val="{{ true }}"><p class="pa-sub rise d3">{{ pSub }}</p></sc-if>
+    <sc-if value="{{ pStepPw }}" hint-placeholder-val="{{ false }}"><p class="pa-chip rise d3"><span class="pa-chipmail">{{ email }}</span><button type="button" class="pa-change" onClick="{{ pBack }}">Change</button></p></sc-if>
+    <form class="pa-form rise d4" novalidate onSubmit="{{ pSubmit }}" aria-busy="{{ signingStr }}">
+      <sc-if value="{{ pStepEmail }}" hint-placeholder-val="{{ true }}"><div><label style="display: block"><span class="pa-lab">Email</span><input class="authin pa-in" type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="{{ email }}" onChange="{{ onEmail }}" placeholder="you@company.com" aria-invalid="{{ emailInvalid }}" aria-describedby="pa-email-err"></label><sc-if value="{{ hasEmailErr }}" hint-placeholder-val="{{ false }}"><span id="pa-email-err" class="pa-err">{{ emailErr }}</span></sc-if></div></sc-if>
+      <sc-if value="{{ pStepPw }}" hint-placeholder-val="{{ false }}"><div><div style="position: relative"><label style="display: block"><span class="pa-lab">Password</span><input id="pa-pw" class="authin pw pa-in" type="{{ pwType }}" name="password" autocomplete="{{ pwAutocomplete }}" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="{{ pw }}" onChange="{{ onPw }}" placeholder="{{ pwPlaceholder }}" aria-invalid="{{ pwInvalid }}" aria-describedby="pa-pw-err"></label><button type="button" class="pwtog pa-tog" onClick="{{ togglePw }}" aria-label="{{ pwToggleLabel }}" aria-controls="pa-pw"><sc-if value="{{ pwMasked }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></sc-if><sc-if value="{{ showPw }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle><path d="M4 4l16 16"></path></svg></sc-if></button></div><sc-if value="{{ hasPwErr }}" hint-placeholder-val="{{ false }}"><span id="pa-pw-err" class="pa-err">{{ pwErr }}</span></sc-if></div></sc-if>
+      <div role="alert"><sc-if value="{{ hasAuthErr }}" hint-placeholder-val="{{ false }}"><p class="pa-banner">{{ authErr }}</p></sc-if></div>
+      <button type="submit" class="btn pa-btn" disabled="{{ signing }}"><sc-if value="{{ signing }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 4px"><span class="dot" style="background: #FAF9F6"></span><span class="dot" style="background: #FAF9F6"></span><span class="dot" style="background: #FAF9F6"></span></span></sc-if>{{ pButton }}</button>
+    </form>
+    <sc-if value="{{ pStepEmail }}" hint-placeholder-val="{{ true }}"><p class="pa-switch rise d5">{{ authSwitchLead }} <button type="button" class="pa-link" onClick="{{ pSwitch }}">{{ authSwitch }}</button></p></sc-if>
+  </div>
+  <p class="pa-foot">Private to your account. Every quote is checked against your file.</p>
+</div>
+<div class="dauth {{ signupCls }}" style="min-height: 100%; display: flex; flex-wrap: wrap">
   <section class="authcol" style="flex: 1 1 460px; display: flex; justify-content: center">
     <div style="width: 100%; max-width: 360px">
       <div class="rise d1 wide"><div style="display: flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 8px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box"><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%"></span><span style="height: 4px; border-radius: 2px; background: #F3E3B0; width: 100%"></span><span style="height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%"></span></span><span style="font-family: 'Instrument Serif', Georgia, serif; font-size: 24px; letter-spacing: -0.01em; line-height: 1">Sourced</span></div></div>
@@ -435,7 +482,7 @@ body{margin:0;background:#FAF9F6}:focus-visible{outline:2px solid #17695A;outlin
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null,
+    this.state = { pstep: "email", screen: "signup", mode: "signup", signing: false, email: "sujal@example.com", docs: [], msgs: [], busy: false, stage: 0, draft: "", side: true, dialog: null, toast: "", toastOn: false, scope: "all", scopeMenu: false, moveFor: null, dropOn: null,
       chats: [], chatId: null, chatQ: "", renaming: null, renameDraft: "", cact: null, chatDel: null, acct: false, hist: false, histPos: null, tab: "files", src: null, credits: 500, busyChat: null };
     this.timers = [];
     this.seq = 1;
@@ -453,6 +500,15 @@ class Component extends DCLogic {
     else if (/[?&]demo=history100\b/.test(search)) { this.wantMany = true; this.setState({ mode: "signin" }); this.launch(true); }
     // Layout check shortcuts: ?demo=empty (signed in, no files), files (the Files tab), answer (a sourced answer), source (its passage open).
     else if (/[?&]demo=empty\b/.test(search)) { this.setState({ mode: "signup", tab: "files" }); this.launch(false); }
+    // Phone sign-in review: ?auth=a (minimal) or b (with the sourced-answer card, default), &mode=signin, &step=pw, &fresh=1 (empty email), &err=1.
+    if (/[?&]auth=a\b/.test(search)) this.authA = true;
+    if (/[?&]auth=[ab]\b/.test(search)) {
+      const signin = /[?&]mode=signin\b/.test(search), pw = /[?&]step=pw\b/.test(search), err = /[?&]err=1\b/.test(search), fresh = /[?&]fresh=1\b/.test(search);
+      const next = { mode: signin ? "signin" : "signup", pstep: pw ? "pw" : "email", email: fresh ? "" : this.state.email, pw: pw && err && !signin ? "abc123" : "" };
+      if (err) next.errs = pw ? { pw: signin ? "Enter your password." : "Use at least 8 characters." } : { email: next.email ? "" : "Enter your email address." };
+      if (err && !pw && !fresh) next.errs = { email: "Enter an email address like name@company.com." }, next.email = "sujal@example";
+      this.setState(next);
+    }
     else { const m = /[?&]demo=(files|answer|source)\b/.exec(search); if (m) { this.wantView = m[1]; this.setState({ mode: "signin" }); this.launch(true); } }
     // Escape closes one layer at a time, innermost first: rename, the chat delete confirm, the chat row menu,
     // other menus and dialogs, then the History dropdown, then the source viewer.
@@ -1013,6 +1069,19 @@ class Component extends DCLogic {
       hasEmailErr: !!(st.errs && st.errs.email), emailErr: (st.errs && st.errs.email) || "", emailInvalid: st.errs && st.errs.email ? "true" : "false",
       hasPwErr: !!(st.errs && st.errs.pw), pwErr: (st.errs && st.errs.pw) || "", pwInvalid: st.errs && st.errs.pw ? "true" : "false",
       hasAuthErr: !!st.authErr, authErr: st.authErr || "",
+      authB: !this.authA, pStepEmail: st.pstep !== "pw", pStepPw: st.pstep === "pw",
+      pTitle: st.pstep === "pw" ? (st.mode === "signup" ? "Create a password" : "Enter your password") : st.mode === "signup" ? "Create your account" : "Welcome back",
+      pSub: st.mode === "signup" ? "Ask your documents. Every answer shows its source." : "Sign in to ask your documents.",
+      pButton: st.pstep === "pw" ? (st.signing ? (st.mode === "signup" ? "Creating account" : "Signing in") : st.mode === "signup" ? "Create account" : "Sign in") : "Continue",
+      pBack: () => this.setState({ pstep: "email", errs: {}, authErr: "", pw: "" }),
+      pSwitch: () => this.setState({ mode: st.mode === "signup" ? "signin" : "signup", pstep: "email", errs: {}, authErr: "" }),
+      pSubmit: (e) => {
+        e.preventDefault(); if (st.signing) return;
+        const errs = this.authErrors();
+        if (st.pstep !== "pw") { this.setState({ errs: { email: errs.email || "" }, authErr: "" }); if (!errs.email) { this.setState({ pstep: "pw" }); this.after(() => { const el = document.getElementById("pa-pw"); if (el) el.focus(); }, 30); } return; }
+        this.setState({ errs, authErr: "" }); if (errs.email || errs.pw) return;
+        this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); const returning = st.mode === "signin"; this.after(() => this.launch(returning), 1250);
+      },
       submitAuth: (e) => { e.preventDefault(); if (st.signing) return; const errs = this.authErrors(); this.setState({ errs, authErr: "" }); if (errs.email || errs.pw) return; if (typeof navigator !== "undefined" && navigator.onLine === false) { this.setState({ authErr: "You're offline. Check your connection and try again." }); return; } this.setState({ signing: true }); this.after(() => this.setState({ leaving: true }), 800); const returning = st.mode === "signin"; this.after(() => this.launch(returning), 1250); },
       signupCls: st.leaving ? "screen leave" : "screen",
       demo: this.demoVals(st.demoT || 0),
