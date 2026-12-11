@@ -11,6 +11,7 @@ import {
   ModelOutputError, ModelRefusedError, ModelTimeoutError, parseModelAnswer,
   type AnswerModel, type ModelAnswer, type SourceForModel, type TokenUsage, type Turn,
 } from "./model.js";
+import { wrongWorking } from "./lib/arith.js";
 import { detectFollowUp, ruleRewrite, type FollowUp } from "./followup.js";
 import { citedSentences, keepCitedSentences, removeSentences } from "./sentences.js";
 import { fuse, keywordSearch, phraseInDocuments, termCoverage, vectorSearch, type Hit } from "./search.js";
@@ -427,7 +428,8 @@ export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, Ret
 
 export const MESSAGES = {
   noDocuments: "You haven't uploaded any documents yet. Upload a PDF, Word, Excel, PowerPoint, HTML, text, Markdown or CSV file and ask again.",
-  notFound: "I couldn't find this in your documents, so I won't guess.",
+  notFound:
+    "Your documents don't cover this, so I won't guess. Ask about something your files state, like a figure, a date or a clause, or upload the file that has the answer.",
   unverified:
     "I couldn't verify an answer to this against your documents, so I'm not showing one. The closest passages are below if you want to check them yourself.",
   noModel:
@@ -637,6 +639,14 @@ async function answerFromDocuments(
       usage = addUsage(usage, (err as { usage?: TokenUsage }).usage);
     }
   }
+  // Working the answer shows ("44,00,000 + 4,40,000 = 48,40,000") must add up: a sentence or
+  // table row whose sum is wrong is dropped, like a sentence without a verified quote.
+  const wrong = wrongWorking(content);
+  if (wrong.length > 0) {
+    content = recheck(dropLinesWith(content, wrong));
+    if (!/\[\d+\]/.test(content)) return { status: "unverified", content: MESSAGES.unverified, sources: related(chunks, 3), usage };
+  }
+
   // A question about every item that hit the passage cap says so plainly. Only when the 60-document cap was reached and more documents matched. Below the cap,
   // every matching document already got a passage; a document that only shares a common
   // word with the question isn't one the answer "left out".
@@ -645,6 +655,25 @@ async function answerFromDocuments(
   }
   return { status: modelAnswer.status, content, sources: verified.sources, usage };
 }
+
+/** Removes every sentence (or whole table row) that contains one of `fragments`. */
+function dropLinesWith(content: string, fragments: string[]): string {
+  const plain = (t: string) => t.replace(/\*\*|__/g, "");
+  const hit = (t: string) => fragments.some((f) => plain(t).includes(f));
+  const bad = new Set<string>();
+  for (const line of content.split("\n")) {
+    if (!hit(line)) continue;
+    if (line.includes("|")) bad.add(line.trim());
+    else for (const s of splitAnswerSentences(line)) if (hit(s)) bad.add(s);
+  }
+  const rows = content
+    .split("\n")
+    .filter((l) => !(l.includes("|") && bad.has(l.trim())))
+    .join("\n");
+  return removeSentences(rows, bad);
+}
+
+const splitAnswerSentences = (line: string) => line.trim().split(/(?<=[.!?](?:\s*\[\d+\])*)\s+(?=[\p{Lu}\p{N}])/u);
 
 /** How many of the user's documents a question is about: the scoped ones, or all of them. */
 function documentsInScope(db: DB, userId: string, documentIds?: string[]): number {

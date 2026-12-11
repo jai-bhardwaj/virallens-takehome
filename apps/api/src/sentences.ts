@@ -94,6 +94,20 @@ function isPlainAbsence(s: string): boolean {
 }
 
 /**
+ * "To get exact in-hand pay, upload a payslip from each company." / "Upload the 2025 lease.":
+ * a next step the user can take, kept without a citation. It may only name what to get and
+ * what kind of file to add: no figures, no verbs that state a fact, nothing joined on.
+ */
+const SUGGESTION = /^\s*(?:to\s+(?:get|work\s+out|see|find|compare|calculate|check|know)\s+([^,;:()]{1,60}),\s+)?(?:upload|add)\s+([^,;:()]{1,90}?)\.?\s*$/i;
+const STATES_A_FACT = /\b(?:is|are|was|were|has|have|had|will|would|shall|should|must|shows|says|states|pays|gives|earns|costs|which|because|since|so|but|than|better|best|more|most|less|least|higher|highest|lower|lowest)\b/i;
+export function isPlainSuggestion(s: string): boolean {
+  const m = SUGGESTION.exec(s);
+  if (!m) return false;
+  const parts = `${m[1] ?? ""} ${m[2]}`;
+  return !/\d/.test(parts) && !STATES_A_FACT.test(parts) && !/\[\d+\]/.test(s);
+}
+
+/**
  * Marks the Markdown table rows of an answer: for each table (a run of lines with "|"
  * that has a separator row), its header and separator rows are "frame" and the rows
  * under them are "row". Other lines are left out of the map.
@@ -170,7 +184,7 @@ export function keepCitedSentences(content: string, ground: LabelGround): Senten
         cited += 1;
         return true;
       }
-      if (isPlainAbsence(s)) return true;
+      if (isPlainAbsence(s) || isPlainSuggestion(s)) return true;
       // A lead-in ending in ":" is decided below, by the lines that follow it. It must be a
       // line of its own, so a cited sentence before it can't carry it past that check.
       if (s.trim().endsWith(":") && sentences.length === 1) return true;
