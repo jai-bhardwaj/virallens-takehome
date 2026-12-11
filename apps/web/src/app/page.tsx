@@ -77,6 +77,14 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   // Saved chats, newest first, and the one on screen: null is a new chat the server makes on its first question.
   const [chats, setChats] = useState<Chat[]>([]);
+  // Chats come 50 at a time: the cursor for the next page and how many the account has.
+  const [chatCursor, setChatCursorState] = useState<string | null>(null);
+  const chatCursorRef = useRef<string | null>(null);
+  const setChatCursor = (c: string | null) => {
+    chatCursorRef.current = c;
+    setChatCursorState(c);
+  };
+  const [chatTotal, setChatTotal] = useState(0);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   // Bumped whenever another chat comes on screen, so a late answer or load for the old one is not shown here.
   const viewSeq = useRef(0);
@@ -122,10 +130,25 @@ export default function Home() {
 
   /** The list, newest first. A failure leaves the list as it was: chats are a convenience, not the app. */
   const loadChats = useCallback(async () => {
-    const list = await listChats();
-    setChats(list);
-    return list;
+    const page = await listChats();
+    setChats(page.chats);
+    setChatCursor(page.nextCursor);
+    setChatTotal(page.total);
+    return page.chats;
   }, []);
+  /** The next 50 saved chats, appended (History's Show more). */
+  const loadMoreChats = useCallback(async () => {
+    if (!chatCursorRef.current) return;
+    try {
+      const page = await listChats({ before: chatCursorRef.current });
+      setChats((list) => [...list, ...page.chats.filter((c) => !list.some((x) => x.id === c.id))]);
+      setChatCursor(page.nextCursor);
+      setChatTotal(page.total);
+    } catch {
+      toast("Couldn't load more chats. Try again in a moment.", { tone: "error" });
+    }
+  }, [toast]);
+  const searchChats = useCallback((q: string, before?: string | null) => listChats({ q, before }), []);
 
   /** Puts a chat on screen (or a new, empty one for null). */
   const showChat = useCallback(async (id: string | null) => {
@@ -711,6 +734,7 @@ export default function Home() {
   async function deleteChat(chat: Chat) {
     const wasActive = chat.id === activeChatId;
     setChats((list) => list.filter((c) => c.id !== chat.id));
+    setChatTotal((n) => Math.max(0, n - 1));
     // Deleting the chat on screen starts a new, empty one.
     if (wasActive) void showChat(null);
     try {
@@ -718,6 +742,7 @@ export default function Home() {
       toast(`Deleted the chat “${chat.title}”.`);
     } catch (err) {
       setChats((list) => [...list.filter((c) => c.id !== chat.id), chat].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
+      setChatTotal((n) => n + 1);
       toast(`Couldn't delete “${chat.title}”. ${(err as Error).message}`, { tone: "error" });
     }
   }
@@ -805,6 +830,9 @@ export default function Home() {
         batch={batchView}
         thread={thread}
         chats={chats}
+        chatsMore={chatCursor ? Math.max(0, chatTotal - chats.length) : 0}
+        onLoadMoreChats={loadMoreChats}
+        onSearchChats={searchChats}
         activeChatId={activeChatId}
         freshId={freshId}
         answerScopes={answerScopes}

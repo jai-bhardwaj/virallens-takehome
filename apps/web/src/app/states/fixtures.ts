@@ -194,3 +194,11 @@ export const chats: Chat[] = [
   chat("c7", "Who pays interest on late invoices?", MIDNIGHT - 6 * 86400_000),
   chat("c8", "Summarise the pricing table", MIDNIGHT - 21 * 86400_000),
 ];
+
+/** 100 saved chats spread over today, yesterday, the last week, the last month and older (the first 50 are loaded). */
+const TOPICS = ["notice period", "late payment interest", "invoice address", "uptime promise", "Business plan fee", "material breach", "vendor code", "renewal terms", "data retention", "liability cap", "support hours", "parental leave", "travel policy", "laptop refund", "probation period", "governing law", "price increase", "termination for convenience", "security audit", "subprocessors"];
+const FORMS = ["What is the %?", "Summarise the %", "Does the contract mention %?", "Where does it say % changes?", "Compare % across files", "Who is responsible for %?"];
+export const manyChats: Chat[] = Array.from({ length: 100 }, (_, i) => {
+  const age = i < 4 ? i * 1800_000 : i < 10 ? NOW - MIDNIGHT + (i - 3) * 3600_000 : i < 28 ? NOW - MIDNIGHT + (2 + (i - 10) / 4) * 86400_000 : i < 60 ? NOW - MIDNIGHT + (8 + (i - 28) * 0.7) * 86400_000 : NOW - MIDNIGHT + (32 + (i - 60) * 3) * 86400_000;
+  return chat(`m${i}`, FORMS[i % FORMS.length].replace("%", TOPICS[(i * 7) % TOPICS.length]), NOW - age);
+});

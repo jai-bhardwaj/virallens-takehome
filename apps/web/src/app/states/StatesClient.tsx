@@ -41,6 +41,7 @@ interface Fixture {
   answers?: boolean;
   glowId?: string;
   chats?: Chat[];
+  chatsMore?: number;
   activeChatId?: string;
 }
 
@@ -141,6 +142,10 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   layout: {
     title: "Layout: Sources, the chat panel with History and New chat (open a source for the viewer)",
     fixture: { docs: three, suggestions: F.suggestions, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT },
+  },
+  "history-100": {
+    title: "History with 100 saved chats (50 loaded, Show more for the rest)",
+    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], chats: F.manyChats.slice(0, 50), chatsMore: 50, activeChatId: "m1", initial: { history: { pos: HIST_POS, now: F.historyNow } } },
   },
   history: {
     title: "History dropdown: New chat, search, chats by day, the open chat marked",
@@ -352,6 +357,7 @@ export function build(fx: Fixture): AppViewProps {
     batch: fx.batch ?? null,
     thread,
     chats: fx.chats ?? [],
+    chatsMore: fx.chatsMore ?? 0,
     activeChatId: fx.activeChatId ?? null,
     freshId: fx.freshId ?? null,
     answerScopes: fx.answerScopes ?? {},

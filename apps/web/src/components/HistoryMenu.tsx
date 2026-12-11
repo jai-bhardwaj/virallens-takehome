@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sx } from "@/lib/sx";
-import type { Chat } from "@/lib/types";
+import type { Chat, ChatPage } from "@/lib/types";
 import { MoreIcon, PlusIcon } from "./icons";
 import { ConfirmDialog, PopMenu, popPosition, type PopPos } from "./ui";
 
@@ -10,7 +10,7 @@ export const MAX_CHAT_TITLE = 80;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Today, Yesterday, Previous 7 days and Older, by when each chat was last used (local days). */
+/** Today, Yesterday, Previous 7 days, Previous 30 days and Older, by when each chat was last used (local days). */
 export function groupChats(chats: Chat[], now: number): { label: string; items: Chat[] }[] {
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
@@ -19,12 +19,13 @@ export function groupChats(chats: Chat[], now: number): { label: string; items: 
     { label: "Today", from: today, items: [] as Chat[] },
     { label: "Yesterday", from: today - DAY, items: [] as Chat[] },
     { label: "Previous 7 days", from: today - 8 * DAY, items: [] as Chat[] },
+    { label: "Previous 30 days", from: today - 31 * DAY, items: [] as Chat[] },
     { label: "Older", from: -Infinity, items: [] as Chat[] },
   ];
   const sorted = [...chats].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   for (const c of sorted) {
     const t = Date.parse(c.updatedAt);
-    (groups.find((g) => (Number.isNaN(t) ? g.from === -Infinity : t >= g.from)) ?? groups[3]).items.push(c);
+    (groups.find((g) => (Number.isNaN(t) ? g.from === -Infinity : t >= g.from)) ?? groups[groups.length - 1]).items.push(c);
   }
   return groups.filter((g) => g.items.length).map(({ label, items }) => ({ label, items }));
 }
@@ -51,6 +52,9 @@ export function HistoryMenu({
   chats,
   activeId,
   initial,
+  more = 0,
+  onLoadMore,
+  onSearch,
   onNewChat,
   onOpen,
   onRename,
@@ -66,6 +70,11 @@ export function HistoryMenu({
   chats: Chat[];
   activeId: string | null;
   initial?: HistoryInitial;
+  /** Saved chats not loaded yet (they come 50 at a time). */
+  more?: number;
+  onLoadMore?: () => Promise<void>;
+  /** Searches every saved chat's title on the server, not only the loaded ones. */
+  onSearch?: (q: string, before?: string | null) => Promise<ChatPage>;
   onNewChat: () => void;
   onOpen: (chat: Chat) => void;
   onRename: (chat: Chat, title: string) => void;
@@ -83,6 +92,8 @@ export function HistoryMenu({
   const [deleting, setDeleting] = useState<Chat | null>(() => chats.find((c) => c.id === initial?.deleting) ?? null);
   const [lastDeleting, setLastDeleting] = useState(deleting);
   const panel = useRef<HTMLDivElement>(null);
+  // Chats deleted while a search result is showing, so they drop out of it straight away.
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
   // The chat being renamed, read by commit: Enter, Escape and the blur that follows must save at most once.
   const renamingRef = useRef<string | null>(renaming);
   const startRename = (c: Chat) => {
@@ -106,7 +117,40 @@ export function HistoryMenu({
   }, [open, phone]);
 
   const term = query.trim().toLowerCase();
-  const matching = chats.filter((c) => !term || c.title.toLowerCase().includes(term));
+  // With 100s of chats only the newest pages are loaded, so a search asks the server.
+  const [found, setFound] = useState<{ q: string; page: ChatPage } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  useEffect(() => {
+    if (!term || !onSearch) return;
+    let live = true;
+    const t = setTimeout(() => {
+      onSearch(term)
+        .then((page) => live && setFound({ q: term, page }))
+        .catch(() => live && setFound(null));
+    }, 180);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [term, onSearch]);
+  const searched = term && onSearch && found?.q === term ? found.page : null;
+  // Until the server answers, filter what's loaded; renames and deletes made here show at once.
+  const local = chats.filter((c) => !term || c.title.toLowerCase().includes(term));
+  const matching = searched
+    ? searched.chats.filter((c) => !deletedIds.has(c.id)).map((c) => chats.find((x) => x.id === c.id) ?? c)
+    : local;
+  const remaining = term ? (searched ? Math.max(0, searched.total - searched.chats.length) : 0) : more;
+  const showMore = async () => {
+    setLoadingMore(true);
+    try {
+      if (term && searched?.nextCursor && onSearch) {
+        const next = await onSearch(term, searched.nextCursor);
+        setFound({ q: term, page: { chats: [...searched.chats, ...next.chats], nextCursor: next.nextCursor, total: next.total } });
+      } else if (!term && onLoadMore) await onLoadMore();
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   const groups = groupChats(matching, now);
 
   const commit = () => {
@@ -233,6 +277,17 @@ export function HistoryMenu({
                 </div>
               </div>
             ))}
+            {remaining > 0 && (
+              <button
+                type="button"
+                className="btn"
+                disabled={loadingMore}
+                onClick={() => void showMore()}
+                style={sx("margin: 8px 6px 2px; width: calc(100% - 12px); height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; font-size: 12px; color: #4A4743")}
+              >
+                {loadingMore ? "Loading…" : `Show ${Math.min(50, remaining)} more of ${matching.length + remaining}`}
+              </button>
+            )}
           </nav>
           <button
             type="button"
@@ -285,7 +340,10 @@ export function HistoryMenu({
         onConfirm={() => {
           const c = deleting;
           setDeleting(null);
-          if (c) onDelete(c);
+          if (c) {
+            setDeletedIds((set) => new Set(set).add(c.id));
+            onDelete(c);
+          }
         }}
       />
     </>

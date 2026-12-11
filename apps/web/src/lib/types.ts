@@ -110,6 +110,14 @@ export interface Chat {
   updatedAt: string;
 }
 
+/** One page of GET /api/chats: 50 at a time, newest first. Pass nextCursor back as `before`. */
+export interface ChatPage {
+  chats: Chat[];
+  nextCursor: string | null;
+  /** How many chats match, across all pages. */
+  total: number;
+}
+
 /** POST /api/chat. conversationId names the chat the question went into (made on the first question). */
 export interface AskResponse {
   messages: Message[];

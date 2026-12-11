@@ -1,4 +1,4 @@
-import type { Chat, Message } from "./types";
+import type { Chat, ChatPage, Message } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -90,8 +90,16 @@ export function uploadFile<T>(path: string, file: File, onProgress: (fraction: n
 
 // ---- Saved chats ----
 
-/** Every saved chat, newest first. */
-export const listChats = async () => (await api<{ chats: Chat[] }>("/chats")).chats;
+/** One page of saved chats, newest first, optionally searched by title on the server. */
+export const listChats = async (opts: { before?: string | null; q?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.before) params.set("before", opts.before);
+  if (opts.q?.trim()) params.set("q", opts.q.trim());
+  const qs = params.toString();
+  const page = await api<Partial<ChatPage> & { chats: Chat[] }>(`/chats${qs ? `?${qs}` : ""}`);
+  // An older API answered only { chats }: treat that as one complete page.
+  return { chats: page.chats, nextCursor: page.nextCursor ?? null, total: page.total ?? page.chats.length } satisfies ChatPage;
+};
 
 /** An empty chat titled "New chat". Fails with code "chat_limit" past the account's limit. */
 export const createChat = async () => (await api<{ chat: Chat }>("/chats", { method: "POST" })).chat;

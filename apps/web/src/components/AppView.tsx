@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { reducedMotionNow } from "@/lib/motion";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
-import type { Chat, DocumentInfo, Features, Folder, Message, Scope, Usage, User } from "@/lib/types";
+import type { Chat, DocumentInfo, Features, Folder, Message, Scope, Usage, User, ChatPage } from "@/lib/types";
 import { MoveSheet, OverviewDialog } from "./Dialogs";
 import { HistoryMenu, type HistoryInitial } from "./HistoryMenu";
 import { ChatIcon, CheckIcon, ChevronIcon, ClockIcon, ComposeIcon, FolderIcon, PlusIcon, SendIcon, SidebarIcon } from "./icons";
@@ -111,6 +111,10 @@ export interface AppViewProps {
   onOpenChat: (chat: Chat) => void;
   onRenameChat: (chat: Chat, title: string) => void;
   onDeleteChat: (chat: Chat) => void;
+  /** Saved chats not loaded yet, and how to load the next 50 or search all of them. */
+  chatsMore?: number;
+  onLoadMoreChats?: () => Promise<void>;
+  onSearchChats?: (q: string, before?: string | null) => Promise<ChatPage>;
   onPickFile: () => void;
   onPickFolder: () => void;
   onQuestion: (q: string) => void;
@@ -745,6 +749,9 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
           setTab("chat");
           if (c.id !== p.activeChatId) p.onOpenChat(c);
         }}
+        more={p.chatsMore}
+        onLoadMore={p.onLoadMoreChats}
+        onSearch={p.onSearchChats}
         onRename={p.onRenameChat}
         onDelete={p.onDeleteChat}
         onClose={() => closeHistory(true)}
