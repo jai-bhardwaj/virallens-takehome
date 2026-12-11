@@ -13,8 +13,11 @@
  *   with ifMatch on the ETag it was loaded from, so the next request on any
  *   instance sees the change and a write never silently overwrites a newer one;
  * - work that outlives a request (the document summary) is awaited and saved too;
+ * - sign-out is answered before its save; if that save loses a race, the newer copy is
+ *   loaded, the session ended again and the save retried, because the reply already said done;
  * - requests are handled one at a time per instance, so a reload never swaps the
- *   database under a request that is still running.
+ *   database under a request that is still running (a request counts as running until
+ *   the app ends its response, even if the browser has gone away).
  *
  * This is right for a demo with a handful of reviewers, not for production
  * traffic: concurrent writers on different instances can conflict (the losing
@@ -31,7 +34,7 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { type DB, openDb } from "./db.js";
 import { logError } from "./lib/log.js";
-import { saveTiming } from "./lib/persist.js";
+import { type Redo, redoAfterReply, saveTiming } from "./lib/persist.js";
 import { VoyageEmbedder } from "./embeddings.js";
 import { ClaudeModel } from "./model.js";
 import { makeReranker } from "./rerank.js";
@@ -40,7 +43,8 @@ import { makeReranker } from "./rerank.js";
 // preview with a newer schema can never write over the live site's data.
 const branch = (process.env.VERCEL_GIT_COMMIT_REF ?? "local").replace(/[^a-zA-Z0-9._-]/g, "-");
 const BLOB_PATH = process.env.DB_BLOB_PATH ?? (process.env.VERCEL_ENV === "production" ? "ask-your-docs/app.db" : `ask-your-docs/preview/${branch}/app.db`);
-const config = { ...loadConfig(), dataDir: path.join("/tmp", "ask-your-docs") };
+// HOSTED_DATA_DIR lets tests run two "instances" side by side; on Vercel it is unset.
+const config = { ...loadConfig(), dataDir: process.env.HOSTED_DATA_DIR || path.join("/tmp", "ask-your-docs") };
 const model = config.anthropicApiKey ? new ClaudeModel(config.anthropicApiKey, config.anthropicModel, config.anthropicEffort, undefined, {
       timeoutMs: config.limits.modelTimeoutSeconds * 1000,
       maxTokens: config.limits.maxAnswerTokens,
@@ -54,6 +58,8 @@ if (!snapshots) console.warn("BLOB_READ_WRITE_TOKEN is not set: data lives only 
 let state: { app: Express; db: DB; etag: string | null } | undefined;
 let queue: Promise<void> = Promise.resolve();
 const background: Promise<unknown>[] = [];
+/** Changes already answered as done (sign-out) that must be re-applied if their save loses a race. */
+const redos: Redo[] = [];
 
 function open(etag: string | null) {
   state?.db.close();
@@ -124,6 +130,8 @@ function respondAfterSave(req: IncomingMessage, res: ServerResponse) {
     const timing = saveTiming(res, req.method ?? "GET");
     if (timing === "after-reply") {
       background.push(Promise.resolve());
+      const redo = redoAfterReply(res);
+      if (redo) redos.push(redo);
       return end(...args);
     }
     const success = res.statusCode < 400;
@@ -140,11 +148,37 @@ function respondAfterSave(req: IncomingMessage, res: ServerResponse) {
   res.end = held as ServerResponse["end"];
 }
 
+/** Times a change answered before its save is re-applied to a newer copy and saved again. */
+const REDO_ATTEMPTS = 3;
+
+/**
+ * Saves after the reply. A change the reply already confirmed (sign-out) is not dropped when
+ * another instance saved first: the newer copy is loaded, the change applied again, and saved.
+ */
+async function saveAfterReply() {
+  const pending = redos.splice(0);
+  if (await save()) return;
+  if (pending.length === 0) return;
+  for (let attempt = 0; attempt < REDO_ATTEMPTS; attempt++) {
+    await sync();
+    for (const redo of pending) redo(state!.db);
+    if (await save()) return;
+  }
+  logError("A change confirmed before it was saved could not be saved", new Error(`gave up after ${REDO_ATTEMPTS} retries`));
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse) {
   await sync();
+  // The request is done when the app ends its response, not when the socket closes: a
+  // browser that goes away mid-request (a closed tab during a long answer) must not let the
+  // next request reload the database under a handler that is still running.
   const finished = new Promise<void>((resolve) => {
-    res.on("finish", resolve);
-    res.on("close", resolve);
+    const end = res.end.bind(res) as (...args: unknown[]) => ServerResponse;
+    res.end = ((...args: unknown[]) => {
+      const out = end(...args);
+      resolve();
+      return out;
+    }) as ServerResponse["end"];
   });
   const mutating = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
   if (mutating) respondAfterSave(req, res);
@@ -152,7 +186,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   await finished;
   if (background.length) {
     await Promise.allSettled(background.splice(0));
-    await save();
+    await saveAfterReply();
   }
 }
 
@@ -170,3 +204,6 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   waitUntil(queue);
   return queue;
 }
+
+/** Resolves once every queued request, and the saves after them, are done. For tests. */
+export const whenIdle = () => queue;

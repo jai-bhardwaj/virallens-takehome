@@ -159,10 +159,14 @@ export function createApp(deps: AppDeps) {
   api.post("/auth/logout", (req, res) => {
     validate(req);
     const token: unknown = req.cookies?.[SESSION_COOKIE];
-    if (typeof token === "string") destroySession(db, token);
+    const end = (target: DB) => {
+      if (typeof token === "string") destroySession(target, token);
+    };
+    end(db);
     clearSessionCookie(res, config);
     // The browser has already left the page; it doesn't wait for the database upload.
-    markSaveAfterReply(res);
+    // If that upload loses a race, the hosted entry point ends the session again on the newer copy.
+    markSaveAfterReply(res, end);
     res.json({ ok: true });
   });
 
