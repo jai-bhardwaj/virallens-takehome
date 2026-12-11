@@ -157,6 +157,8 @@ export function HistoryMenu({
     }
   };
   const groups = groupChats(matching, now);
+  // Each chat's place in the whole list, so the opening stagger runs top to bottom across groups.
+  const order = new Map(groups.flatMap((g) => g.items).map((c, i) => [c.id, i]));
 
   const commit = () => {
     const chat = chats.find((c) => c.id === renamingRef.current);
@@ -249,7 +251,7 @@ export function HistoryMenu({
                       );
                     }
                     return (
-                      <div key={c.id} className={`crow${active ? " sel" : ""}${menuOpen ? " mopen" : ""}`}>
+                      <div key={c.id} className={`crow${active ? " sel" : ""}${menuOpen ? " mopen" : ""}`} style={{ ["--i" as string]: Math.min(order.get(c.id) ?? 0, 8) }}>
                         <button
                           type="button"
                           className="ell"

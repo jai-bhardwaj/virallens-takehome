@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const css = readFileSync(new URL("../../web/src/app/globals.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../../web/src/components/AppView.tsx", import.meta.url), "utf8");
+const hist = readFileSync(new URL("../../web/src/components/HistoryMenu.tsx", import.meta.url), "utf8");
 const side = readFileSync(new URL("../../web/src/components/Sidebar.tsx", import.meta.url), "utf8");
 
 describe("motion inside the Files panel and the chat", () => {
@@ -39,6 +40,8 @@ describe("motion inside the Files panel and the chat", () => {
 
   it("brings History's chats in top to bottom when it opens", () => {
     expect(css).toMatch(/\.pop\.hist\.on \.crow \{[^}]*animation: stgin/);
-    expect(css).toMatch(/\.pop\.hist\.on \.crow:nth-child\(2\) \{ animation-delay: 25ms; \}/);
+    expect(css).toMatch(/\.pop\.hist\.on \.crow \{[^}]*animation-delay: calc\(var\(--i, 0\) \* 25ms\)/);
+    // The order runs across the day groups, not from zero in each group.
+    expect(hist).toMatch(/groups\.flatMap\(\(g\) => g\.items\)/);
   });
 });

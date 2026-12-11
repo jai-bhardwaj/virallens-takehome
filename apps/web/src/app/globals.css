@@ -3376,16 +3376,12 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
   animation: tin var(--dur-msg) var(--ease-out) backwards;
   animation-delay: calc(var(--t, 0) * 45ms);
 }
-/* History: each time it opens, its chats come in top to bottom, 25 ms apart. */
+/* History: each time it opens, its chats come in top to bottom across the day groups, 25 ms
+   apart (--i is the chat's place in the list, capped at 8). */
 .pop.hist.on .crow {
   animation: stgin var(--dur-msg) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
 }
-.pop.hist.on .crow:nth-child(2) { animation-delay: 25ms; }
-.pop.hist.on .crow:nth-child(3) { animation-delay: 50ms; }
-.pop.hist.on .crow:nth-child(4) { animation-delay: 75ms; }
-.pop.hist.on .crow:nth-child(5) { animation-delay: 100ms; }
-.pop.hist.on .crow:nth-child(6) { animation-delay: 125ms; }
-.pop.hist.on .crow:nth-child(n + 7) { animation-delay: 150ms; }
 
 /* A fresh answer's footer: the Sourced badge, then each source chip, rising in 40 ms apart. */
 .chipsin > * {
