@@ -237,7 +237,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   "launch-error": { title: "Launch: could not reach the server", render: () => <LaunchScreen error="Can't reach the server. Check that the API is running." onRetry={noop} /> },
   loader: { title: "Loader at 16, 24, 32 and 48 px, light and dark", render: () => <LoaderShowcase /> },
   layout: {
-    title: "Layout: Sources, the chat panel with History and New chat (open a source for the viewer)",
+    title: "Layout: Files, the chat panel with History and New chat (open a source for the viewer)",
     fixture: { docs: three, suggestions: F.suggestions, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT },
   },
   "history-100": {
@@ -298,14 +298,14 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     render: () => <PhoneFrames frames={[phone("viewer", "Exact match"), small("sheet-over-chat", "Closest passage over a later answer")]} />,
   },
   "tab-files": {
-    title: "Files tab (phones; the Sources panel full width)",
+    title: "Files tab (phones; the Files panel full width)",
     note: "Narrow the window under 768 px, or see phone-tabs.",
     fixture: { docs: three, suggestions: F.suggestions, ...CHAT, initial: { tab: "files" } },
   },
   "tab-chat": {
     title: "Chat tab (phones)",
     note: "Narrow the window under 768 px, or see phone-tabs.",
-    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
+    fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
   },
   "phone-tabs": {
     title: "Phone: Files and Chat tabs",
@@ -316,8 +316,8 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Empty: documents, starter questions",
     fixture: { docs: [F.msaV1, F.vendor], suggestions: new Map([["d-msa", { name: "Legal", reason: 'the file name says "msa"', folderId: null, color: null }], ...F.suggestions]), steps: [true, false, false] },
   },
-  shell: { title: "Sources panel: upload buttons, folders, files, meter, account row", fixture: { docs: three, suggestions: F.suggestions, steps: [true, false, false] } },
-  "side-collapsed": { title: "Sources panel collapsed (the opener shows in the chat header)", fixture: { docs: three, suggestions: F.suggestions, initial: { sideOpen: false } } },
+  shell: { title: "Files panel: upload buttons, folders, files, meter, account row", fixture: { docs: three, suggestions: F.suggestions, steps: [true, false, false] } },
+  "side-collapsed": { title: "Files panel collapsed (the opener shows in the chat header)", fixture: { docs: three, suggestions: F.suggestions, initial: { sideOpen: false } } },
   "folder-scope": { title: "Viewing a folder: Files in Legal", fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, initial: { folderMenu: undefined } } },
   "file-scope": { title: "Chatting with one file (row selected)", fixture: { docs: three, suggestions: F.suggestions, scope: { kind: "doc", id: "d-vendor" } } },
   "new-folder": { title: "New folder field", fixture: { docs: three, suggestions: F.suggestions, initial: { creatingFolder: true } } },
@@ -358,11 +358,11 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "chat-answer": {
     title: "Phone Chat tab: a sourced answer with its citation chips, the composer above the tabs",
-    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
+    fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat" } },
   },
   "chat-source": {
     title: "Phone Chat tab: the source sheet open over the answer",
-    fixture: { docs: three, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat", viewer: { messageId: "a1", n: 1 } } },
+    fixture: { docs: three, scope: { kind: "folder", id: "f-legal" }, thread: [F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], ...CHAT, initial: { tab: "chat", viewer: { messageId: "a1", n: 1 } } },
   },
   settings: {
     title: "Settings: Account, Usage, Appearance and the Danger zone (full screen on phones, a dialog wider)",

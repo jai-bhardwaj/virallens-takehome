@@ -535,7 +535,7 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
         </div>
-        {busy && (
+        {p.status === "reading" && (
           <span title={meta} style={sx("width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center")}>
             <LogoLoader size={16} />
           </span>
@@ -666,7 +666,7 @@ function EmptyFiles({ folder, onUpload, onSamples }: { folder?: Folder; onUpload
 }
 
 /**
- * The left "Sources" panel (NotebookLM style): logo, Sources and its count, Upload and Upload a folder,
+ * The left "Files" panel (NotebookLM style): logo, Files and its count, Upload and Upload a folder,
  * folders, the file list, the usage meter and the account row. On desktop it collapses to nothing; on
  * phones it is the whole Files tab.
  */
@@ -878,7 +878,7 @@ export function Sidebar(p: SidebarProps) {
             setSearch(e.target.value);
             setShowN(PAGE);
           }}
-          placeholder={`Search ${fileCount} files`}
+          placeholder="Search files"
         />
       </label>
     </div>
@@ -1143,7 +1143,7 @@ export function Sidebar(p: SidebarProps) {
     <aside
       id="tab-files"
       className={`side enter${p.open ? "" : " shut"}`}
-      aria-label={isPhone ? "Files" : "Sources"}
+      aria-label="Files"
       inert={!isPhone && !p.open}
       style={sx("height: 100%")}
       onDragOver={(e) => {
@@ -1168,12 +1168,12 @@ export function Sidebar(p: SidebarProps) {
           <>
             <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
               <Wordmark size={24} />
-              <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close sources panel" title="Close sources panel">
+              <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close files panel" title="Close files panel">
                 <SidebarIcon />
               </button>
             </div>
             <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
-              <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Sources</h2>
+              <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Files</h2>
               {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{documents.length}</span>}
             </div>
             <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>

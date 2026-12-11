@@ -477,7 +477,7 @@ textarea,
 .side.shut + .panel {
   margin-left: 10px;
 }
-/* A file row in the Sources panel (phones: see the phone Files block). */
+/* A file row in the Files panel (phones: see the phone Files block). */
 .rowcard {
   border-radius: 10px;
   padding: 8px;
