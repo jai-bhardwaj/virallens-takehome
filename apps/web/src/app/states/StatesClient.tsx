@@ -528,6 +528,12 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
       steps: [true, true, true],
     },
   },
+  "slash-menu": { title: "Slash commands: / opens the command menu over the ask box", fixture: { docs: three, question: "/", steps: [true, false, false] } },
+  "slash-filter": { title: "Slash commands: /co filters to Compare", fixture: { docs: three, question: "/co", steps: [true, false, false] } },
+  "slash-picked": {
+    title: "Slash commands: Compare picked, the question written in the ask box",
+    fixture: { docs: three, question: "Compare these documents: where do they agree, and where do they differ?", steps: [true, false, false] },
+  },
   "composer-typed": { title: "Composer with a question (send active)", fixture: { docs: three, question: "What uptime is promised?", steps: [true, false, false] } },
   "notice-daily-cap": { title: "Daily question cap reached", fixture: { docs: three, usage: F.usage({ questions: 50 }), thread: [F.q1, F.a1], steps: [true, true, true] } },
   "notice-credits": { title: "Out of AI credits", fixture: { docs: three, usage: F.usage({ creditsLeft: 10 }), thread: [F.q1, F.a1], steps: [true, true, true] } },

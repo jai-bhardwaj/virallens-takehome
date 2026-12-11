@@ -891,7 +891,7 @@ export function Sidebar(p: SidebarProps) {
   );
 
   const fileRows = (
-    <div className="flist">
+    <div className="flist stgl" style={{ ["--b" as string]: isPhone ? 4 : 7 }}>
       {total === 0 && !(isPhone && listEmpty) && (
         <p className="fnone">
           {fileCount === 0
@@ -1077,7 +1077,7 @@ export function Sidebar(p: SidebarProps) {
           {/* Folders aren't searched, so a search shows only the files that match. */}
           {!scopeFolder && !term && (folders.length > 0 || fileCount > 0 || creating) && (
             <section aria-labelledby="ph-folders">
-              <div className="psec">
+              <div className="psec stg" style={{ ["--i" as string]: 0 }}>
                 <h2 id="ph-folders">Folders</h2>
                 <button
                   type="button"
@@ -1090,7 +1090,7 @@ export function Sidebar(p: SidebarProps) {
                   New folder
                 </button>
               </div>
-              <div className="pfolders">
+              <div className="pfolders stgl" style={{ ["--b" as string]: 1 }}>
                 {phoneFolderRow({ id: "all", name: "All documents" })}
                 {folders.map((f) => phoneFolderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending }))}
                 {creating && (
@@ -1116,7 +1116,7 @@ export function Sidebar(p: SidebarProps) {
               {selecting ? (
                 selectHeader(docsCount(total))
               ) : (
-                <div ref={filesHead} className="psec">
+                <div ref={filesHead} className="psec stg" style={{ ["--i" as string]: 3 }}>
                   <h2 id="ph-files">
                     {term ? `${total} match${total === 1 ? "" : "es"}` : docsCount(filteredDocs.length)}
                     {uploading > 0 && ` · ${uploading} uploading`}
@@ -1174,17 +1174,17 @@ export function Sidebar(p: SidebarProps) {
           phoneBody
         ) : (
           <>
-            <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
+            <div className="stg" style={{ ...sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px"), ["--i" as string]: 0 }}>
               <Wordmark size={24} />
               <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close files panel" title="Close files panel">
                 <SidebarIcon />
               </button>
             </div>
-            <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
+            <div className="stg" style={{ ...sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px"), ["--i" as string]: 1 }}>
               <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Files</h2>
               {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{documents.length}</span>}
             </div>
-            <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>
+            <div className="stg" style={{ ...sx("flex: none; padding: 0 10px; display: flex; gap: 6px"), ["--i" as string]: 2 }}>
               <button
                 type="button"
                 className="btn tap"
@@ -1210,8 +1210,8 @@ export function Sidebar(p: SidebarProps) {
             </div>
             <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
               <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
-                <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>Folders</div>
-                <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
+                <div className="stg" style={{ ...sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)"), ["--i" as string]: 3 }}>Folders</div>
+                <div className="stgl" style={{ ...sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px"), ["--b" as string]: 4 }}>
                   {folderRow({ id: "all", name: "All documents" })}
                   {folders.map((f) => folderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending, folder: f }))}
                   {creating ? (
@@ -1243,7 +1243,7 @@ export function Sidebar(p: SidebarProps) {
                 {selecting ? (
                   selectHeader(listTitle)
                 ) : (
-                  <div style={sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
+                  <div className="stg" style={{ ...sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)"), ["--i" as string]: 6 }}>
                     <span className="ell" style={sx("flex: 1")}>
                       {listTitle}
                     </span>
@@ -1259,7 +1259,7 @@ export function Sidebar(p: SidebarProps) {
               </div>
               {selecting && selectionBar}
             </div>
-            <div className="sfoot" style={sx("flex: none; padding-left: 10px; padding-right: 10px")}>
+            <div className="sfoot stg" style={{ ...sx("flex: none; padding-left: 10px; padding-right: 10px"), ["--i" as string]: 9 }}>
               {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
               <div aria-hidden style={sx("height: 1px; background: var(--c-e7e4de); margin: 0 8px 8px")} />
               <button

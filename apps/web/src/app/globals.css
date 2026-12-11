@@ -3243,3 +3243,121 @@ h4.md-h { font-size: 14.5px; color: var(--c-4a4743); }
       visibility 0s linear var(--dur-exit) !important;
   }
 }
+
+/* The slash command menu: a popover above the ask box (phones too, since the keyboard is up). It
+   scales and fades from the ask box's corner like the other menus, and its rows come in top to
+   bottom with a short stagger. */
+.slash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 25;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--c-ffffff);
+  border: 1px solid var(--c-e7e4de);
+  box-shadow: 0 16px 40px -16px var(--a-29-28-26-0p25);
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(6px * var(--move))) scale(calc(1 - 0.02 * var(--move)));
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-pop-out) var(--ease-out),
+    transform var(--dur-pop-out) var(--ease-out),
+    visibility 0s linear var(--dur-pop-out);
+}
+.slash.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    transform var(--dur-pop) var(--ease-ios),
+    visibility 0s;
+}
+.slashrow {
+  min-height: 44px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.slashrow.on {
+  background: var(--c-f1eee8);
+}
+.slash.on .slashrow {
+  animation: rise var(--dur-pop) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* The Files panel's entrance: its parts come in top to bottom, each sliding a few px down into place.
+   Desktop: once, when the app opens after the loader. Phones: each time the Files tab opens (the
+   class only applies while the tab shows, so leaving and coming back plays it again). Rows past the
+   tenth come in together, so a long list never drags. Reduced motion: --move is 0, so it only fades. */
+@keyframes stgin {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-6px * var(--move)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stgl > :nth-child(1) { --n: 0; }
+.stgl > :nth-child(2) { --n: 1; }
+.stgl > :nth-child(3) { --n: 2; }
+.stgl > :nth-child(4) { --n: 3; }
+.stgl > :nth-child(5) { --n: 4; }
+.stgl > :nth-child(6) { --n: 5; }
+.stgl > :nth-child(7) { --n: 6; }
+.stgl > :nth-child(8) { --n: 7; }
+.stgl > :nth-child(9) { --n: 8; }
+.stgl > :nth-child(n + 10) { --n: 9; }
+@media (min-width: 768px) {
+  .side .stg {
+    animation: stgin var(--dur-msg) var(--ease-out) both;
+    animation-delay: calc(60ms + var(--i, 0) * 30ms);
+  }
+  .side .stgl > * {
+    animation: stgin var(--dur-msg) var(--ease-out) both;
+    animation-delay: calc(60ms + (var(--b, 0) + var(--n, 0)) * 30ms);
+  }
+}
+@media (max-width: 767px) {
+  .t-files .side .stg {
+    animation: stgin var(--dur-msg) var(--ease-out) both;
+    animation-delay: calc(40ms + var(--i, 0) * 30ms);
+  }
+  .t-files .side .stgl > * {
+    animation: stgin var(--dur-msg) var(--ease-out) both;
+    animation-delay: calc(40ms + (var(--b, 0) + var(--n, 0)) * 30ms);
+  }
+}
+
+/* A fresh answer's footer: the Sourced badge, then each source chip, rising in 40 ms apart. */
+.chipsin > * {
+  animation: rise var(--dur-pop) var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 40ms);
+}
+/* The quoted words in a source: a short glow when the passage opens, so the eye lands on them. */
+@keyframes markin {
+  from {
+    box-shadow: 0 0 0 calc(4px * var(--move)) var(--c-fbebc3);
+  }
+  to {
+    box-shadow: 0 0 0 0 var(--c-fbebc3);
+  }
+}
+.qmark {
+  animation: markin var(--dur-settle) var(--ease-out) 120ms both;
+}

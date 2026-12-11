@@ -108,7 +108,7 @@ export function SourceDetail({ s }: { s: Source }) {
       >
         {parts.map((part, i) =>
           i % 2 === 1 ? (
-            <mark key={i} style={sx("background: var(--c-fbebc3); color: var(--c-1d1c1a); border-radius: 3px; padding: 1px 2px")}>
+            <mark key={i} className="qmark" style={sx("background: var(--c-fbebc3); color: var(--c-1d1c1a); border-radius: 3px; padding: 1px 2px")}>
               {part}
             </mark>
           ) : (
@@ -274,7 +274,8 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
       <AnswerText text={reveal.text} open={open} onCite={onOpenSource} caret={!reveal.done} />
       {reveal.done && (
         <div className={enter} style={sx("margin-top: 14px")}>
-          <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
+          {/* A fresh answer's badge and source chips come in one after another, left to right. */}
+          <div className={fresh ? "stgl chipsin" : undefined} style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
             <span
               className={glow ? "glow t13" : "t13"}
               style={sx(
