@@ -493,7 +493,7 @@ class Component extends DCLogic {
   componentDidMount() {
     // Review shortcuts: ?demo=returning opens a signed-in returning account (past chats and files), through the launch state;
     // ?demo=loader shows only the loader showcase (16 to 48 px, light and dark).
-    const search = typeof location !== "undefined" ? location.search || "" : "";
+    const search = typeof location !== "undefined" ? decodeURIComponent(location.search || "") : "";
     if (/[?&]demo=loader\b/.test(search)) this.setState({ screen: "loader" });
     else if (/[?&]demo=returning\b/.test(search)) { this.setState({ mode: "signin" }); this.launch(true); }
     // ?demo=history100: a returning account with 100 saved chats, History open.
