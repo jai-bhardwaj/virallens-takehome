@@ -341,6 +341,30 @@ const pagesLabel = (c: { pageStart: number; pageEnd: number }) =>
 
 const excerpt = (text: string, max = 700) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
+/**
+ * The passage shown with a cited source: the start of the passage, unless the quoted words
+ * sit past it. Then the window starts at the line a little before the first quote, so the
+ * person sees the words the answer quoted, highlighted, without scrolling a 260-row table.
+ */
+export function excerptFor(text: string, quotes: string[], max = 700): string {
+  if (text.length <= max) return text;
+  const lower = text.toLowerCase();
+  const at = quotes.map((q) => lower.indexOf(q.toLowerCase())).filter((i) => i >= 0);
+  if (at.length === 0) return excerpt(text, max);
+  const first = Math.min(...at);
+  const lastEnd = Math.max(...quotes.map((q) => {
+    const i = lower.indexOf(q.toLowerCase());
+    return i >= 0 ? i + q.length : 0;
+  }));
+  if (lastEnd <= max) return excerpt(text, max);
+  // Start a few lines before the quote, at a line break when there is one.
+  const back = Math.max(0, first - 200);
+  const nl = text.indexOf("\n", back);
+  const start = nl >= 0 && nl < first ? nl + 1 : back;
+  const end = Math.min(text.length, start + max - 1);
+  return `…${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
+
 function related(chunks: RetrievedChunk[], count: number): StoredSource[] {
   return chunks.slice(0, count).map((c, i) => ({
     n: i + 1,
@@ -420,7 +444,7 @@ export function verifyAnswer(modelAnswer: ModelAnswer, labelled: Map<string, Ret
       pageStart: c.pageStart,
       pageEnd: c.pageEnd,
       quotes: quotesByLabel.get(label)!,
-      excerpt: excerpt(c.text),
+      excerpt: excerptFor(c.text, quotesByLabel.get(label)!),
     };
   });
   return { content, sources, verified: sources.length > 0 };
@@ -606,7 +630,7 @@ async function answerFromDocuments(
     // passages cited under them, so each cited source's full passage goes with its number.
     const passages = new Map<number, string>();
     for (const src of verified.sources) {
-      const chunk = [...labelled.values()].find((c) => c.documentId === src.documentId && c.version === src.version && c.text.startsWith(src.excerpt.replace(/…$/, "")));
+      const chunk = [...labelled.values()].find((c) => c.documentId === src.documentId && c.version === src.version && c.text.includes(src.excerpt.replace(/^…|…$/g, "")));
       passages.set(src.n, `${src.documentName} | ${chunk?.text ?? src.excerpt}`);
     }
     const ground = { question: rewritten ? `${question} | ${rewritten}` : question, sources: passages };

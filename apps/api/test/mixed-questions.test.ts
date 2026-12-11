@@ -201,3 +201,19 @@ describe("chat history sent with a question", () => {
     expect(answeredTurns(rows).map((t) => t.content)).toEqual(["q2", "a2", "q3", "a3", "q4", "a4"]);
   });
 });
+
+describe("the passage shown with a cited source", () => {
+  it("shows the quoted words even when they sit past the start of a long passage", async () => {
+    const { excerptFor } = await import("../src/rag.js");
+    const rows = Array.from({ length: 40 }, (_, i) => `Month ${i + 1} | ${1000 + i} | ${2000 + i}`).join("\n");
+    const text = `Table 231: Shipments\n${rows}\nNote 231.1: The Pune Chakan warehouse lease runs until 31 March 2031 at an annual rent of INR 3,84,50,000.\nFigures are unaudited.`;
+    const shown = excerptFor(text, ["annual rent of INR 3,84,50,000"]);
+    expect(shown).toContain("annual rent of INR 3,84,50,000");
+    expect(shown.startsWith("…")).toBe(true);
+    expect(shown.length).toBeLessThanOrEqual(702);
+    // A quote near the start keeps the start, as before.
+    expect(excerptFor(text, ["Table 231"])).toBe(`${text.slice(0, 700)}…`);
+    // A short passage is shown whole.
+    expect(excerptFor("Fees are billed quarterly.", ["billed quarterly"])).toBe("Fees are billed quarterly.");
+  });
+});
