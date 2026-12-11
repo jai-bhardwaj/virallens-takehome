@@ -10,8 +10,8 @@ const DAY = "2026-12-12T00:00:00.000Z";
 export function usage(over: { docs?: number; questions?: number; creditsLeft?: number } = {}): Usage {
   return {
     documents: { used: over.docs ?? 3, limit: 100 },
-    storageBytes: { used: 220_000, limit: 50 * 1024 * 1024 },
-    questionsToday: { used: over.questions ?? 4, limit: 50, resetsAt: DAY },
+    storageBytes: { used: 220_000, limit: 200 * 1024 * 1024 },
+    questionsToday: { used: over.questions ?? 4, limit: 200, resetsAt: DAY },
     maxUploadBytes: 25 * 1024 * 1024,
     maxQuestionChars: 2000,
     credits: { left: over.creditsLeft ?? 1860, allowance: 2000, period: "month", resetsAt: "2027-01-01T00:00:00.000Z", unlimited: false, perQuestion: 40 },
