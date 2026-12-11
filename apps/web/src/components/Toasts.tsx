@@ -28,10 +28,10 @@ export function ToastView({ toast, open, onDismiss }: { toast: ToastState | null
     <div className={`toast${open ? " on" : ""}`} aria-hidden={!open} role={toast?.tone === "error" ? "alert" : "status"}>
       <div
         style={sx(
-          "background: #1D1C1A; color: #FAF9F6; border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap",
+          "background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 14px; padding: 10px 10px 10px 16px; font-size: 13px; box-shadow: 0 12px 30px -12px var(--a-0-0-0-0p35); max-width: 92vw; display: flex; align-items: center; gap: 12px; flex-wrap: wrap",
         )}
       >
-        {toast?.tone === "error" && <span aria-hidden style={sx("width: 7px; height: 7px; flex: none; border-radius: 9px; background: #F0A08F")} />}
+        {toast?.tone === "error" && <span aria-hidden style={sx("width: 7px; height: 7px; flex: none; border-radius: 9px; background: var(--c-f0a08f)")} />}
         <span style={sx("min-width: 0; flex: 1 1 auto")}>{toast?.text}</span>
         {toast?.actions.map((a) => (
           <button
@@ -44,7 +44,7 @@ export function ToastView({ toast, open, onDismiss }: { toast: ToastState | null
               onDismiss();
             }}
             style={sx(
-              `height: 30px; border: 0; border-radius: 9px; padding: 0 12px; font-size: 12.5px; font-weight: 500; ${a.primary ? "background: #FAF9F6; color: #1D1C1A" : "background: transparent; color: #D9D5CD"}`,
+              `height: 30px; border: 0; border-radius: 9px; padding: 0 12px; font-size: 12.5px; font-weight: 500; ${a.primary ? "background: var(--c-faf9f6); color: var(--c-1d1c1a)" : "background: transparent; color: var(--c-d9d5cd)"}`,
             )}
           >
             {a.label}

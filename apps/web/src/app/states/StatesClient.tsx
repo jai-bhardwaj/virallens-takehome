@@ -17,7 +17,7 @@ import * as F from "./fixtures";
 
 const noop = () => {};
 
-const LEGAL: AnswerScope = { phrase: "the Legal folder", count: "1 doc", kind: "folder", color: "#6F86A6" };
+const LEGAL: AnswerScope = { phrase: "the Legal folder", count: "1 doc", kind: "folder", color: "var(--c-6f86a6)" };
 const ALL3: AnswerScope = { phrase: "all documents", count: "3 docs", kind: "all" };
 
 interface Fixture {
@@ -56,7 +56,7 @@ const SELECTED = ["d-vendor", "d-handbook", "b1"];
  */
 function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; label: string }[] }) {
   return (
-    <main style={sx("min-height: 100dvh; background: #ECE9E3; padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: safe center; align-items: flex-start; overflow-x: auto")}>
+    <main style={sx("min-height: 100dvh; background: var(--c-ece9e3); padding: 32px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: safe center; align-items: flex-start; overflow-x: auto")}>
       {frames.map((f) => (
         <figure key={f.label} style={sx("margin: 0")}>
           <iframe
@@ -64,9 +64,9 @@ function PhoneFrames({ frames }: { frames: { s: string; w: number; h: number; la
             src={`/states?s=${f.s}&frame=1`}
             width={f.w}
             height={f.h}
-            style={sx("display: block; border: 1px solid #D9D5CD; border-radius: 28px; background: #FAF9F6; box-shadow: 0 18px 40px -24px rgba(29,28,26,.3)")}
+            style={sx("display: block; border: 1px solid var(--c-d9d5cd); border-radius: 28px; background: var(--c-faf9f6); box-shadow: 0 18px 40px -24px var(--a-29-28-26-0p3)")}
           />
-          <figcaption style={sx("margin-top: 10px; text-align: center; font-size: 12px; color: #6E6A64")}>{f.label}</figcaption>
+          <figcaption style={sx("margin-top: 10px; text-align: center; font-size: 12px; color: var(--c-6e6a64)")}>{f.label}</figcaption>
         </figure>
       ))}
     </main>
@@ -78,22 +78,22 @@ function LoaderShowcase() {
   const row = (dark: boolean) => (
     <div
       style={sx(
-        `margin-top: ${dark ? 10 : 20}px; ${dark ? "background: #1D1C1A" : "border: 1px solid #E7E4DE; background: #fff"}; border-radius: 16px; padding: 22px 24px; display: flex; align-items: flex-end; justify-content: space-around; gap: 16px`,
+        `margin-top: ${dark ? 10 : 20}px; ${dark ? "background: var(--c-1d1c1a)" : "border: 1px solid var(--c-e7e4de); background: var(--c-ffffff)"}; border-radius: 16px; padding: 22px 24px; display: flex; align-items: flex-end; justify-content: space-around; gap: 16px`,
       )}
     >
       {sizes.map((n) => (
         <div key={n} style={sx("display: flex; flex-direction: column; align-items: center; gap: 10px")}>
           <LogoLoader size={n} />
-          <span style={sx(`font: 500 11px var(--font-mono); color: ${dark ? "#B8B2A8" : "#6E6A64"}`)}>{n}</span>
+          <span style={sx(`font: 500 11px var(--font-mono); color: ${dark ? "var(--c-b8b2a8)" : "var(--c-6e6a64)"}`)}>{n}</span>
         </div>
       ))}
     </div>
   );
   return (
-    <main className="launch" style={sx("min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #FAF9F6")}>
+    <main className="launch" style={sx("min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: var(--c-faf9f6)")}>
       <div style={sx("width: 100%; max-width: 560px")}>
         <h1 style={sx("margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em")}>Loader</h1>
-        <p style={sx("margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: #6E6A64")}>
+        <p style={sx("margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--c-6e6a64)")}>
           The Sourced mark reading a page: the highlight glides down the lines while they breathe. With reduced motion it only pulses slowly.
         </p>
         {row(false)}
@@ -493,15 +493,15 @@ export function StatesClient() {
     return (
       <main style={sx("max-width: 720px; margin: 0 auto; padding: 48px 24px; font-size: 14px; line-height: 1.6")}>
         <h1 style={{ ...sx("margin: 0; font-weight: 400; font-size: 36px; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>UI states</h1>
-        <p style={sx("margin: 8px 0 24px; color: #6E6A64")}>
+        <p style={sx("margin: 8px 0 24px; color: var(--c-6e6a64)")}>
           Each link renders the real components with made-up data, for checking against the prototype. Nothing calls the API. Phone layouts apply below 768 px wide.
           {name && ` There is no state called "${name}".`}
         </p>
         <ol style={sx("margin: 0; padding-left: 22px")}>
           {Object.entries(STATES).map(([key, s]) => (
             <li key={key} style={sx("margin: 3px 0")}>
-              <Link href={`/states?s=${key}`}>{s.title}</Link> <code style={sx("color: #6E6A64; font-size: 12px")}>?s={key}</code>
-              {s.note && <span style={sx("color: #6E6A64")}> · {s.note}</span>}
+              <Link href={`/states?s=${key}`}>{s.title}</Link> <code style={sx("color: var(--c-6e6a64); font-size: 12px")}>?s={key}</code>
+              {s.note && <span style={sx("color: var(--c-6e6a64)")}> · {s.note}</span>}
             </li>
           ))}
         </ol>
@@ -516,7 +516,7 @@ export function StatesClient() {
         <Link
           href="/states"
           style={sx(
-            "position: fixed; right: 10px; bottom: 10px; z-index: 80; font-size: 11px; color: #6E6A64; background: #fff; border: 1px solid #E7E4DE; border-radius: 99px; padding: 3px 10px; text-decoration: none; opacity: .85",
+            "position: fixed; right: 10px; bottom: 10px; z-index: 80; font-size: 11px; color: var(--c-6e6a64); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 99px; padding: 3px 10px; text-decoration: none; opacity: .85",
           )}
         >
           All states

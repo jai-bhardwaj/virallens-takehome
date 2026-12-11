@@ -11,12 +11,12 @@ export function Logo({ size = 24 }: { size?: 24 | 26 }) {
     <span
       aria-hidden
       style={sx(
-        `width: ${size}px; height: ${size}px; flex: none; border-radius: ${big ? 8 : 7}px; background: #17695A; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box`,
+        `width: ${size}px; height: ${size}px; flex: none; border-radius: ${big ? 8 : 7}px; background: var(--c-17695a); display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 6px; box-sizing: border-box`,
       )}
     >
-      <span style={sx("height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 70%")} />
-      <span style={sx(`height: ${big ? 4 : 3}px; border-radius: 2px; background: #F3E3B0; width: 100%`)} />
-      <span style={sx("height: 2px; border-radius: 2px; background: rgba(255,255,255,.75); width: 50%")} />
+      <span style={sx("height: 2px; border-radius: 2px; background: var(--a-255-255-255-0p75); width: 70%")} />
+      <span style={sx(`height: ${big ? 4 : 3}px; border-radius: 2px; background: var(--c-f3e3b0); width: 100%`)} />
+      <span style={sx("height: 2px; border-radius: 2px; background: var(--a-255-255-255-0p75); width: 50%")} />
     </span>
   );
 }
@@ -52,7 +52,7 @@ export function KindBadge({ kind }: { kind: string }) {
       aria-hidden
       style={{
         ...sx(
-          "width: 26px; height: 30px; flex: none; border: 1px solid #D9D5CD; background: #fff; border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #4A4743",
+          "width: 26px; height: 30px; flex: none; border: 1px solid var(--c-d9d5cd); background: var(--c-ffffff); border-radius: 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: var(--c-4a4743)",
         ),
         font: `600 8px ${MONO}`,
       }}
@@ -215,20 +215,20 @@ export function ConfirmDialog({
       labelledBy={top ? "dlg-top-title" : "dlg-title"}
       onClose={onCancel}
       panelStyle={sx(
-        "width: min(92vw, 400px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)",
+        "width: min(92vw, 400px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
       <h2 id={top ? "dlg-top-title" : "dlg-title"} style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
         {request?.title ?? ""}
       </h2>
-      <p style={sx("margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743; white-space: pre-line")}>{request?.body ?? ""}</p>
+      <p style={sx("margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--c-4a4743); white-space: pre-line")}>{request?.body ?? ""}</p>
       <div style={sx("margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px")}>
         <button
           type="button"
           className="btn tap"
           data-autofocus={request?.danger === false ? undefined : true}
           onClick={onCancel}
-          style={sx("height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font-size: 13px; color: #1D1C1A")}
+          style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; padding: 0 14px; font-size: 13px; color: var(--c-1d1c1a)")}
         >
           Cancel
         </button>
@@ -238,7 +238,7 @@ export function ConfirmDialog({
           data-autofocus={request?.danger === false ? true : undefined}
           onClick={onConfirm}
           style={sx(
-            `height: 36px; border: 0; background: ${request?.danger === false ? "#1D1C1A" : "#B42318"}; border-radius: 10px; padding: 0 14px; font-size: 13px; font-weight: 500; color: #fff`,
+            `height: 36px; border: 0; background: ${request?.danger === false ? "var(--c-1d1c1a)" : "var(--c-b42318)"}; border-radius: 10px; padding: 0 14px; font-size: 13px; font-weight: 500; color: var(--on)`,
           )}
         >
           {request?.confirmLabel ?? "Delete"}
@@ -313,6 +313,8 @@ export function PopMenu({
   onClose,
   over = false,
   className = "",
+  extra,
+  extraAt = 0,
 }: {
   open: boolean;
   pos: PopPos | null;
@@ -323,6 +325,9 @@ export function PopMenu({
   over?: boolean;
   /** Extra classes on the .pop, such as "acct" for the account menu's width. */
   className?: string;
+  /** A block shown before items[extraAt], such as the account menu's Appearance switch. */
+  extra?: React.ReactNode;
+  extraAt?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useLatest(onClose);
@@ -347,7 +352,8 @@ export function PopMenu({
   }, [open, closeRef]);
 
   const onKey = (e: React.KeyboardEvent) => {
-    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled):not([aria-disabled="true"])')] : [];
+    // menuitem and menuitemradio (the Appearance switch), in page order.
+    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled):not([aria-disabled="true"])')] : [];
     const i = list.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -376,16 +382,18 @@ export function PopMenu({
           aria-label={title}
           onKeyDown={onKey}
           style={sx(
-            "background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)",
+            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08)",
           )}
         >
           <span className="grab" aria-hidden />
-          <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
+          <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
             {title}
           </div>
-          {items.map((o) => (
+          {items.length <= extraAt && extra}
+          {items.map((o, i) => (
             <div key={o.label}>
-              {o.divider && <div role="separator" style={sx("height: 1px; background: #EFECE6; margin: 4px 6px")} />}
+              {i === extraAt && extra}
+              {o.divider && <div role="separator" style={sx("height: 1px; background: var(--c-efece6); margin: 4px 6px")} />}
               <button
                 type="button"
                 role="menuitem"
@@ -397,13 +405,13 @@ export function PopMenu({
                   onClose();
                   o.onSelect();
                 }}
-                style={{ color: o.danger ? "#B42318" : o.info ? "#6E6A64" : "#1D1C1A", cursor: o.info ? "default" : undefined }}
+                style={{ color: o.danger ? "var(--c-b42318)" : o.info ? "var(--c-6e6a64)" : "var(--c-1d1c1a)", cursor: o.info ? "default" : undefined }}
               >
                 <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
                   <MenuIcon name={o.icon} />
                 </span>
                 <span style={sx("flex: 1")}>{o.label}</span>
-                {o.hint && <span style={{ font: `500 11px ${MONO}`, color: "#8A867F" }}>{o.hint}</span>}
+                {o.hint && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-8a867f)" }}>{o.hint}</span>}
               </button>
             </div>
           ))}
@@ -411,7 +419,7 @@ export function PopMenu({
             type="button"
             className="btn tap ponly"
             onClick={onClose}
-            style={sx("margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743")}
+            style={sx("margin-top: 8px; width: 100%; height: 44px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; font-size: 14px; color: var(--c-4a4743)")}
           >
             Cancel
           </button>

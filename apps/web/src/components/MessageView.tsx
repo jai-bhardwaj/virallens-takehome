@@ -47,12 +47,12 @@ function SourceChip({ s, open, onClick }: { s: Source; open: boolean; onClick: (
       aria-pressed={open}
       aria-label={`Show source ${s.n}: ${s.documentName}${w ? `, ${w}` : ""}`}
       style={sx(
-        `max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: #1D1C1A; border: 1px solid ${open ? "#17695A" : "#E7E4DE"}; background: ${open ? "#fff" : "#FAF9F6"}`,
+        `max-width: min(100%, 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 30px; display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 0 12px; font-size: 12.5px; color: var(--c-1d1c1a); border: 1px solid ${open ? "var(--c-17695a)" : "var(--c-e7e4de)"}; background: ${open ? "var(--c-ffffff)" : "var(--c-faf9f6)"}`,
       )}
     >
-      <span style={{ font: `500 10.5px ${MONO}`, color: "#6E6A64" }}>{s.n}</span>
+      <span style={{ font: `500 10.5px ${MONO}`, color: "var(--c-6e6a64)" }}>{s.n}</span>
       {s.documentName}
-      {w && <span style={sx("color: #6E6A64")}>· {w}</span>}
+      {w && <span style={sx("color: var(--c-6e6a64)")}>· {w}</span>}
     </button>
   );
 }
@@ -68,46 +68,46 @@ export function SourceDetail({ s }: { s: Source }) {
   return (
     <div
       style={sx(
-        "border: 1px solid #E7E4DE; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 10px 28px -22px rgba(29,28,26,.2)",
+        "border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 10px 28px -22px var(--a-29-28-26-0p2)",
       )}
     >
-      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64; min-width: 0")}>
-        <span style={{ ...sx("background: #17695A; color: #fff; border-radius: 5px; padding: 1px 6px; flex: none"), font: `500 10.5px ${MONO}` }}>{s.n}</span>
-        <span className="ell" title={s.documentName} style={sx("font-weight: 500; color: #1D1C1A")}>
+      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64); min-width: 0")}>
+        <span style={{ ...sx("background: var(--c-17695a); color: var(--on); border-radius: 5px; padding: 1px 6px; flex: none"), font: `500 10.5px ${MONO}` }}>{s.n}</span>
+        <span className="ell" title={s.documentName} style={sx("font-weight: 500; color: var(--c-1d1c1a)")}>
           {s.documentName}
         </span>
       </div>
-      <div style={sx("margin-top: 4px; font-size: 12px; color: #6E6A64")}>
+      <div style={sx("margin-top: 4px; font-size: 12px; color: var(--c-6e6a64)")}>
         {w ? `${w} · ` : ""}version {s.version}
       </div>
       {cited ? (
         <div
           style={sx(
-            "margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: #17695A; background: #EAF3EF; border-radius: 6px; padding: 2px 8px",
+            "margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--accent-text); background: var(--c-eaf3ef); border-radius: 6px; padding: 2px 8px",
           )}
         >
           <CheckIcon size={10} />
           Exact match in the file
         </div>
       ) : (
-        <div style={sx("margin-top: 10px; display: inline-flex; font-size: 11px; font-weight: 500; color: #6E6A64; background: #F4F2EE; border-radius: 6px; padding: 2px 8px")}>
+        <div style={sx("margin-top: 10px; display: inline-flex; font-size: 11px; font-weight: 500; color: var(--c-6e6a64); background: var(--c-f4f2ee); border-radius: 6px; padding: 2px 8px")}>
           Closest passage, not an answer
         </div>
       )}
       {s.outdated && s.currentVersion && (
-        <p style={sx("margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 8px; padding: 6px 10px")}>
+        <p style={sx("margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 8px; padding: 6px 10px")}>
           This quote is from version {s.version}. The file is now version {s.currentVersion}, so ask again for a current answer.
         </p>
       )}
       <p
         style={{
-          ...sx("margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #4A4743; white-space: pre-wrap; border-left: 2px solid #17695A; padding-left: 12px"),
-          borderLeftColor: cited ? "#17695A" : "#D9D5CD",
+          ...sx("margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: var(--c-4a4743); white-space: pre-wrap; border-left: 2px solid var(--c-17695a); padding-left: 12px"),
+          borderLeftColor: cited ? "var(--c-17695a)" : "var(--c-d9d5cd)",
         }}
       >
         {parts.map((part, i) =>
           i % 2 === 1 ? (
-            <mark key={i} style={sx("background: #FBEBC3; color: #1D1C1A; border-radius: 3px; padding: 1px 2px")}>
+            <mark key={i} style={sx("background: var(--c-fbebc3); color: var(--c-1d1c1a); border-radius: 3px; padding: 1px 2px")}>
               {part}
             </mark>
           ) : (
@@ -139,7 +139,7 @@ function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open:
           className="btn chip"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: #1D1C1A; border: 1px dashed #D9D5CD; background: transparent")}
+          style={sx("height: 30px; display: inline-flex; align-items: center; border-radius: 99px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--c-1d1c1a); border: 1px dashed var(--c-d9d5cd); background: transparent")}
         >
           {all ? "Show fewer" : `Show all ${sources.length} sources`}
         </button>
@@ -148,12 +148,12 @@ function SourceChips({ sources, open, onOpenSource }: { sources: Source[]; open:
   );
 }
 
-const NONE_DOT: Partial<Record<NonNullable<Message["status"]>, string>> = { error: "#B42318", unverified: "#D99A1E", no_model: "#D99A1E" };
+const NONE_DOT: Partial<Record<NonNullable<Message["status"]>, string>> = { error: "var(--c-b42318)", unverified: "var(--c-d99a1e)", no_model: "var(--c-d99a1e)" };
 
 export function UserBubble({ text, pending }: { text: string; pending?: boolean }) {
   return (
     <div className={pending ? "rise" : undefined} style={sx("display: flex; justify-content: flex-end")}>
-      <p style={sx("margin: 0; max-width: 80%; background: #EFECE6; border-radius: 18px; padding: 10px 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere")}>{text}</p>
+      <p style={sx("margin: 0; max-width: 80%; background: var(--c-efece6); border-radius: 18px; padding: 10px 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere")}>{text}</p>
     </div>
   );
 }
@@ -161,11 +161,11 @@ export function UserBubble({ text, pending }: { text: string; pending?: boolean 
 /** "Now asking the Legal folder": shown in the thread when the scope changes. */
 export function ScopeDivider({ text, dot }: { text: string; dot: React.CSSProperties }) {
   return (
-    <div className="fade" style={sx("display: flex; align-items: center; gap: 12px; font-size: 12px; color: #6E6A64")}>
-      <span style={sx("flex: 1; height: 1px; background: #E7E4DE")} />
+    <div className="fade" style={sx("display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--c-6e6a64)")}>
+      <span style={sx("flex: 1; height: 1px; background: var(--c-e7e4de)")} />
       <span style={dot} />
       {text}
-      <span style={sx("flex: 1; height: 1px; background: #E7E4DE")} />
+      <span style={sx("flex: 1; height: 1px; background: var(--c-e7e4de)")} />
     </div>
   );
 }
@@ -217,14 +217,14 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   if (!isAnswer) {
     return (
       <div className="rise">
-        <div style={sx("display: flex; gap: 10px; align-items: flex-start; color: #4A4743; line-height: 1.6")}>
-          <span style={{ ...sx("width: 7px; height: 7px; border-radius: 9px; background: #B8B2A8; margin-top: 9px; flex: none"), background: (message.status && NONE_DOT[message.status]) || "#B8B2A8" }} />
+        <div style={sx("display: flex; gap: 10px; align-items: flex-start; color: var(--c-4a4743); line-height: 1.6")}>
+          <span style={{ ...sx("width: 7px; height: 7px; border-radius: 9px; background: var(--c-b8b2a8); margin-top: 9px; flex: none"), background: (message.status && NONE_DOT[message.status]) || "var(--c-b8b2a8)" }} />
           <p style={sx("margin: 0; white-space: pre-wrap")}>{message.content}</p>
         </div>
         {related.length > 0 && (
           <div style={sx("margin: 12px 0 0 17px")}>
             <div style={sx("display: flex; flex-wrap: wrap; align-items: center; gap: 8px")}>
-              <span style={sx("font-size: 12px; color: #6E6A64; margin-right: 4px")}>Closest passages</span>
+              <span style={sx("font-size: 12px; color: var(--c-6e6a64); margin-right: 4px")}>Closest passages</span>
               {related.map((s) => (
                 <SourceChip key={s.n} s={s} open={open === s.n} onClick={() => onOpenSource(s.n)} />
               ))}
@@ -241,7 +241,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
   return (
     <div className="fade">
       {scope && (
-        <div style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: #6E6A64")}>
+        <div style={sx("margin-bottom: 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--c-6e6a64)")}>
           <span style={scopeDot(scope)} />
           Answered from {scope.phrase} · {scope.count}
         </div>
@@ -250,7 +250,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
         <div
           className="rise"
           style={sx(
-            "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 10px; padding: 7px 8px 7px 12px",
+            "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 8px 7px 12px",
           )}
         >
           From version {outdated.version}. This document is now version {outdated.currentVersion}.
@@ -259,7 +259,7 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
               type="button"
               className="btn"
               onClick={onAskAgain}
-              style={sx("margin-left: auto; height: 26px; flex: none; border: 1px solid #E9D3A3; background: #fff; border-radius: 7px; padding: 0 10px; font-size: 12px; color: #1D1C1A")}
+              style={sx("margin-left: auto; height: 26px; flex: none; border: 1px solid var(--c-e9d3a3); background: var(--c-ffffff); border-radius: 7px; padding: 0 10px; font-size: 12px; color: var(--c-1d1c1a)")}
             >
               Ask again
             </button>
@@ -274,8 +274,8 @@ export function MessageView({ message, fresh = false, scope, open, onOpenSource,
               className={glow ? "glow" : undefined}
               style={sx(
                 partial
-                  ? "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #8A5A0B; margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid #F1DFB8; background: #FBF3E2; border-radius: 99px"
-                  : "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #17695A; margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid #BFD9CF; background: #EAF3EF; border-radius: 99px",
+                  ? "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--c-8a5a0b); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-f1dfb8); background: var(--c-fbf3e2); border-radius: 99px"
+                  : "display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--accent-text); margin-right: 4px; padding: 3px 10px 3px 6px; border: 1px solid var(--c-bfd9cf); background: var(--c-eaf3ef); border-radius: 99px",
               )}
             >
               <CheckIcon />

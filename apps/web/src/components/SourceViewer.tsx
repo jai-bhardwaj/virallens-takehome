@@ -62,7 +62,7 @@ export function SourceViewer({
             {shown && (
               <div className="rise" key={`${shown.documentId}-${shown.n}-${shown.version}`}>
                 <SourceDetail s={shown} />
-                <p style={sx("margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: #6E6A64")}>
+                <p style={sx("margin: 12px 4px 0; font-size: 12px; line-height: 1.5; color: var(--c-6e6a64)")}>
                   {shown.kind === "cited"
                     ? "Highlighted words are the exact text the answer quoted. They were checked against this version of the file."
                     : "This is the passage that came closest to your question. Nothing in it was quoted as an answer."}

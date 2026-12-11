@@ -7,8 +7,8 @@ import { PlusIcon } from "./icons";
 import { FolderNameField } from "./Sidebar";
 import { Overlay } from "./ui";
 
-const ITEM = "height: 42px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; color: #1D1C1A; text-align: left";
-const CANCEL = "margin-top: 10px; width: 100%; height: 40px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 13px; color: #4A4743";
+const ITEM = "height: 42px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; color: var(--c-1d1c1a); text-align: left";
+const CANCEL = "margin-top: 10px; width: 100%; height: 40px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; font-size: 13px; color: var(--c-4a4743)";
 
 /** The prototype's move sheet: a dialog on desktop, a bottom sheet on phones. Moves one file, or several from select mode. */
 export function MoveSheet({
@@ -45,7 +45,7 @@ export function MoveSheet({
       labelledBy="mv-title"
       onClose={close}
       panelStyle={sx(
-        "width: min(92vw, 360px); background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 18px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)",
+        "width: min(92vw, 360px); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 18px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
       <span className="grab" aria-hidden />
@@ -61,13 +61,13 @@ export function MoveSheet({
               <span className="ell" style={sx("flex: 1")}>
                 {f.name}
               </span>
-              <span style={sx("font-size: 12px; color: #6E6A64")}>{shared === f.id ? "Current" : ""}</span>
+              <span style={sx("font-size: 12px; color: var(--c-6e6a64)")}>{shared === f.id ? "Current" : ""}</span>
             </button>
           ))}
         {anyFiled && (
           <button type="button" className="btn fold tap" onClick={() => onMove(null)} style={sx(ITEM)}>
-            <span style={sx("width: 10px; height: 10px; flex: none; border-radius: 3px; border: 1.5px dashed #8A857D")} />
-            <span className="ell" style={sx("flex: 1; color: #4A4743")}>
+            <span style={sx("width: 10px; height: 10px; flex: none; border-radius: 3px; border: 1.5px dashed var(--c-8a857d)")} />
+            <span className="ell" style={sx("flex: 1; color: var(--c-4a4743)")}>
               {current ? `Take out of ${current.name}` : "Take out of their folders"}
             </span>
           </button>
@@ -90,7 +90,7 @@ export function MoveSheet({
             className="btn fold tap"
             disabled={folders.length >= folderLimit}
             onClick={() => setNaming(true)}
-            style={{ ...sx(ITEM), color: "#6E6A64", opacity: folders.length >= folderLimit ? 0.5 : 1 }}
+            style={{ ...sx(ITEM), color: "var(--c-6e6a64)", opacity: folders.length >= folderLimit ? 0.5 : 1 }}
           >
             <span aria-hidden style={sx("width: 10px; display: inline-flex; justify-content: center; flex: none")}>
               <PlusIcon size={12} width={2} />
@@ -115,18 +115,18 @@ export function OverviewDialog({ doc, open, onClose }: { doc: DocumentInfo | nul
       labelledBy="ovw-title"
       onClose={onClose}
       panelStyle={sx(
-        "width: min(92vw, 440px); max-height: 80dvh; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px rgba(29,28,26,.35)",
+        "width: min(92vw, 440px); max-height: 80dvh; overflow-y: auto; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px -20px var(--a-29-28-26-0p35)",
       )}
     >
       <span className="grab" aria-hidden />
       <h2 id="ovw-title" className="ell" style={sx("margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em")}>
         {doc?.name ?? ""}
       </h2>
-      <p style={sx("margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: #4A4743; white-space: pre-line")}>
+      <p style={sx("margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--c-4a4743); white-space: pre-line")}>
         {doc?.summary ?? "The overview is still being written. Check back in a moment."}
       </p>
       {doc && doc.history.length > 1 && (
-        <div style={sx("margin-top: 14px; font-size: 12px; color: #6E6A64; line-height: 1.6")}>
+        <div style={sx("margin-top: 14px; font-size: 12px; color: var(--c-6e6a64); line-height: 1.6")}>
           {doc.history.map((h) => (
             <div key={h.version}>
               v{h.version} · {new Date(h.uploadedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -135,7 +135,7 @@ export function OverviewDialog({ doc, open, onClose }: { doc: DocumentInfo | nul
           ))}
         </div>
       )}
-      <p style={sx("margin: 14px 0 0; font-size: 12px; color: #6E6A64")}>AI-written overview. Answers always cite the text itself.</p>
+      <p style={sx("margin: 14px 0 0; font-size: 12px; color: var(--c-6e6a64)")}>AI-written overview. Answers always cite the text itself.</p>
       <button type="button" className="btn tap" onClick={onClose} style={sx(CANCEL)}>
         Close
       </button>

@@ -38,19 +38,19 @@ export const dotStyle = (color: string, size = 8): CSSProperties => ({
 });
 
 /** Outline square for "All documents". */
-export const ALL_DOT: CSSProperties = sx("width: 8px; height: 8px; border-radius: 3px; flex: none; border: 1.5px solid #1D1C1A");
+export const ALL_DOT: CSSProperties = sx("width: 8px; height: 8px; border-radius: 3px; flex: none; border: 1.5px solid var(--c-1d1c1a)");
 /** Outline page for one file. */
-export const FILE_DOT: CSSProperties = sx("width: 8px; height: 10px; border-radius: 2px; flex: none; border: 1.5px solid #1D1C1A");
+export const FILE_DOT: CSSProperties = sx("width: 8px; height: 10px; border-radius: 2px; flex: none; border: 1.5px solid var(--c-1d1c1a)");
 
 /** Folder colours. The first three are the prototype's Legal, Finance and People. */
 export const FOLDER_HEX: Record<FolderColor, string> = {
-  blue: "#6F86A6",
-  sage: "#7E9C74",
-  tan: "#C29466",
-  clay: "#B5715B",
-  teal: "#4F8F87",
-  ochre: "#C9A23F",
-  rose: "#B87C8A",
-  stone: "#8A857D",
+  blue: "var(--c-6f86a6)",
+  sage: "var(--c-7e9c74)",
+  tan: "var(--c-c29466)",
+  clay: "var(--c-b5715b)",
+  teal: "var(--c-4f8f87)",
+  ochre: "var(--c-c9a23f)",
+  rose: "var(--c-b87c8a)",
+  stone: "var(--c-8a857d)",
 };
 

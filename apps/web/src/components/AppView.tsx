@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FILE_TYPES_PHRASE } from "@/lib/api";
 import { reducedMotionNow } from "@/lib/motion";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
 import type { Chat, DocumentInfo, Features, Folder, Message, Scope, Usage, User, ChatPage } from "@/lib/types";
@@ -46,7 +47,7 @@ const STEP_META = [
 function checkStyle(done: boolean): React.CSSProperties {
   return sx(
     "width: 16px; height: 16px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; transition: all .4s var(--spring); " +
-      (done ? "background: #17695A; color: #fff; transform: scale(1)" : "background: transparent; color: transparent; border: 1px solid #D9D5CD; transform: scale(.9)"),
+      (done ? "background: var(--c-17695a); color: var(--on); transform: scale(1)" : "background: transparent; color: transparent; border: 1px solid var(--c-d9d5cd); transform: scale(.9)"),
   );
 }
 
@@ -413,7 +414,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   );
 
   return (
-    <div style={sx("min-height: 640px; height: 100dvh; color: #1D1C1A; font-size: 14px; background: #F4F2EE")}>
+    <div style={sx("min-height: 640px; height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-f4f2ee)")}>
       <div className={`screen app ${tab === "files" ? "t-files" : "t-chat"}`} style={sx("height: 100%; display: flex; flex-direction: column")} inert={modalOpen}>
         <div className="cols" style={sx("flex: 1; min-height: 0; display: flex")}>
           <Sidebar
@@ -484,8 +485,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     )}
                   >
                     <span style={info.dot} />
-                    <span style={sx("font-size: 14px; font-weight: 600; color: #1D1C1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{info.name}</span>
-                    <span style={sx("font-size: 12.5px; color: #6E6A64; white-space: nowrap")}>· {info.count}</span>
+                    <span style={sx("font-size: 14px; font-weight: 600; color: var(--c-1d1c1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{info.name}</span>
+                    <span style={sx("font-size: 12.5px; color: var(--c-6e6a64); white-space: nowrap")}>· {info.count}</span>
                     <ChevronIcon />
                   </button>
                   <ScopeMenu
@@ -527,7 +528,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
               {!p.features.answers && (
                 <div
                   style={sx(
-                    "max-width: 680px; margin: 4px auto 12px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 10px; padding: 7px 12px",
+                    "max-width: 680px; margin: 4px auto 12px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 12px",
                   )}
                 >
                   <span style={sx("font-weight: 600")}>Demo mode</span>
@@ -539,7 +540,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                   <h2 style={{ ...sx("margin: 0; font-weight: 400; font-size: 44px; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: "var(--font-serif)" }}>
                     {hasDocs ? "What would you like to know?" : "Ask your documents anything."}
                   </h2>
-                  <p style={sx("margin: 12px auto 0; max-width: 460px; color: #6E6A64; line-height: 1.6; text-wrap: balance")}>
+                  <p style={sx("margin: 12px auto 0; max-width: 460px; color: var(--c-6e6a64); line-height: 1.6; text-wrap: balance")}>
                     {hasDocs
                       ? "Answers use only your documents and quote the exact passage."
                       : `Upload a ${FILE_TYPES_PHRASE} file. Every answer shows the passage it came from, and if your documents don't say, you're told so.`}
@@ -551,17 +552,17 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                           key={sp.title}
                           className={`rise d${i + 2}`}
                           style={sx(
-                            `border-radius: 14px; padding: 12px; transition: all .4s var(--spring); border: 1px solid ${i === next ? "#1D1C1A" : "#E7E4DE"}; background: ${sp.done ? "#F4F2EE" : "#fff"}${i === next ? "; box-shadow: 0 0 0 1px #1D1C1A" : ""}`,
+                            `border-radius: 14px; padding: 12px; transition: all .4s var(--spring); border: 1px solid ${i === next ? "var(--c-1d1c1a)" : "var(--c-e7e4de)"}; background: ${sp.done ? "var(--c-f4f2ee)" : "var(--c-ffffff)"}${i === next ? "; box-shadow: 0 0 0 1px var(--c-1d1c1a)" : ""}`,
                           )}
                         >
                           <div style={sx("display: flex; align-items: center; justify-content: space-between")}>
-                            <span style={sx("font: 500 11px var(--font-mono); color: #6E6A64")}>0{i + 1}</span>
+                            <span style={sx("font: 500 11px var(--font-mono); color: var(--c-6e6a64)")}>0{i + 1}</span>
                             <span style={checkStyle(sp.done)}>
                               <CheckIcon size={10} />
                             </span>
                           </div>
                           <div style={sx("margin-top: 10px; font-size: 13.5px; font-weight: 500")}>{sp.title}</div>
-                          <div style={sx("margin-top: 2px; font-size: 12px; color: #6E6A64; line-height: 1.45")}>{sp.body}</div>
+                          <div style={sx("margin-top: 2px; font-size: 12px; color: var(--c-6e6a64); line-height: 1.45")}>{sp.body}</div>
                         </div>
                       ))}
                     </div>
@@ -599,7 +600,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             <div className="cmp" style={sx("flex: none; padding-left: 12px; padding-right: 12px")}>
               <div style={sx("max-width: 680px; margin: 0 auto")}>
                 {!empty && !allSteps && (
-                  <div className="rise" style={sx("margin-bottom: 10px; display: flex; justify-content: center; gap: 14px; font-size: 12px; color: #6E6A64")}>
+                  <div className="rise" style={sx("margin-bottom: 10px; display: flex; justify-content: center; gap: 14px; font-size: 12px; color: var(--c-6e6a64)")}>
                     {steps.map((sp) => (
                       <span key={sp.title} style={sx("display: inline-flex; align-items: center; gap: 6px")}>
                         <span style={checkStyle(sp.done)}>
@@ -616,8 +617,8 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     className="rise"
                     style={sx(
                       notice.tone === "amber"
-                        ? "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.5; color: #8A5A0B; background: #FBF3E2; border: 1px solid #F1DFB8; border-radius: 10px; padding: 7px 12px"
-                        : "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.5; color: #4A4743; background: #fff; border: 1px solid #E7E4DE; border-radius: 10px; padding: 7px 8px 7px 12px",
+                        ? "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.5; color: var(--c-8a5a0b); background: var(--c-fbf3e2); border: 1px solid var(--c-f1dfb8); border-radius: 10px; padding: 7px 12px"
+                        : "margin-bottom: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; line-height: 1.5; color: var(--c-4a4743); background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 10px; padding: 7px 8px 7px 12px",
                     )}
                   >
                     <span style={sx("flex: 1")}>{notice.text}</span>
@@ -626,7 +627,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         type="button"
                         className="btn"
                         onClick={notice.action.onClick}
-                        style={sx("height: 26px; flex: none; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 10px; font-size: 12px; color: #1D1C1A")}
+                        style={sx("height: 26px; flex: none; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 7px; padding: 0 10px; font-size: 12px; color: var(--c-1d1c1a)")}
                       >
                         {notice.action.label}
                       </button>
@@ -639,7 +640,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                     if (canSend) p.onAsk(p.question);
                   }}
                   style={sx(
-                    "background: #fff; border: 1px solid #E7E4DE; border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 16px 40px -24px rgba(29,28,26,.18)",
+                    "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 22px; padding: 10px 10px 10px 18px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 16px 40px -24px var(--a-29-28-26-0p18)",
                   )}
                 >
                   <label style={sx("display: block")}>
@@ -659,7 +660,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       }}
                       placeholder={hasDocs ? "Ask about your documents" : "Upload a document first, then ask"}
                       style={sx(
-                        "display: block; width: 100%; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 0; color: #1D1C1A; min-height: 34px; max-height: 180px; field-sizing: content",
+                        "display: block; width: 100%; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 0; color: var(--c-1d1c1a); min-height: 34px; max-height: 180px; field-sizing: content",
                       )}
                     />
                   </label>
@@ -683,7 +684,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         onClick={p.onPickFile}
                         aria-label="Upload a document"
                         style={sx(
-                          "width: 32px; height: 32px; flex: none; border: 1px solid #E7E4DE; background: #fff; border-radius: 99px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
+                          "width: 32px; height: 32px; flex: none; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 99px; color: var(--c-4a4743); display: inline-flex; align-items: center; justify-content: center",
                         )}
                       >
                         <PlusIcon size={15} />
@@ -696,15 +697,15 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         aria-expanded={scopeMenu === "composer"}
                         aria-label={`Asking ${info.name}, ${info.count}. Change what to ask`}
                         style={sx(
-                          "height: 32px; min-width: 0; border: 1px solid #E7E4DE; background: #fff; border-radius: 99px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: #1D1C1A",
+                          "height: 32px; min-width: 0; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 99px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--c-1d1c1a)",
                         )}
                       >
-                        <span className="wide" style={sx("color: #6E6A64")}>
+                        <span className="wide" style={sx("color: var(--c-6e6a64)")}>
                           Asking
                         </span>
                         <span style={info.dot} />
                         <span style={sx("max-width: 34vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{info.name}</span>
-                        <span className="wide" style={sx("color: #6E6A64; white-space: nowrap")}>
+                        <span className="wide" style={sx("color: var(--c-6e6a64); white-space: nowrap")}>
                           · {info.count}
                         </span>
                         <ChevronIcon size={12} />
@@ -717,7 +718,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       disabled={!canSend}
                       title={p.askWait > 0 ? `You can ask again in ${shortWait(p.askWait)}` : undefined}
                       style={sx(
-                        `width: 34px; height: 34px; flex: none; border: 0; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; color: #FAF9F6; background: ${canSend ? "#1D1C1A" : "#C9C4BB"}`,
+                        `width: 34px; height: 34px; flex: none; border: 0; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; color: var(--c-faf9f6); background: ${canSend ? "var(--c-1d1c1a)" : "var(--c-c9c4bb)"}`,
                       )}
                     >
                       <SendIcon />
@@ -733,7 +734,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                         className="btn chip"
                         disabled={blocked}
                         onClick={() => p.onAsk(label)}
-                        style={sx("height: 34px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 14px; font-size: 13px; color: #4A4743")}
+                        style={sx("height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 14px; font-size: 13px; color: var(--c-4a4743)")}
                       >
                         {label}
                       </button>
@@ -746,7 +747,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onLoadSamples}
-                      style={sx("height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #1D1C1A")}
+                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-1d1c1a)")}
                     >
                       Try with sample documents
                     </button>
@@ -754,7 +755,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onPickFile}
-                      style={sx("height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #4A4743")}
+                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
                     >
                       Upload your own
                     </button>
@@ -762,13 +763,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
                       type="button"
                       className="btn chip"
                       onClick={p.onPickFolder}
-                      style={sx("height: 36px; border: 1px solid #E7E4DE; background: #FAF9F6; border-radius: 99px; padding: 0 16px; font-size: 13px; color: #4A4743")}
+                      style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-faf9f6); border-radius: 99px; padding: 0 16px; font-size: 13px; color: var(--c-4a4743)")}
                     >
                       Upload a folder
                     </button>
                   </div>
                 )}
-                <p className="wide" style={sx("margin: 10px 0 0; text-align: center; font-size: 11.5px; color: #6E6A64")}>
+                <p className="wide" style={sx("margin: 10px 0 0; text-align: center; font-size: 11.5px; color: var(--c-6e6a64)")}>
                   Answers come only from your documents, and every quote is checked against the file.
                   {p.question.length > maxChars * 0.9 ? ` ${p.question.length} of ${maxChars} characters.` : ""}
                 </p>
@@ -812,7 +813,10 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
         onDelete={p.onDeleteChat}
         onClose={() => closeHistory(true)}
       />
-      <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""} />
+      <PopMenu open={!!menu} pos={shown?.pos ?? null} title={popTitle} items={popItems} onClose={closeMenu} className={shown?.kind === "account" ? "acct" : ""}
+        extra={shown?.kind === "account" ? <ThemeSwitch /> : undefined}
+        extraAt={usage ? 3 : 0}
+      />
       <MoveSheet
         docs={moveDocs.docs}
         open={moveOpen}

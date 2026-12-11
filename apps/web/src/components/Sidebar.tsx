@@ -86,7 +86,7 @@ export function InjectionBadge() {
         }}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <span aria-hidden style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E")} />
+        <span aria-hidden style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: var(--c-d99a1e)")} />
         <span className="ell">{INJECTION_BADGE}</span>
       </button>
       <span id={id} className="srOnly">
@@ -166,7 +166,7 @@ export function folderNameProblem(raw: string, folders: Folder[], exceptId?: str
   return null;
 }
 
-const INPUT = "width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none";
+const INPUT = "width: 100%; height: 32px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--c-1d1c1a); outline: none";
 
 /** Inline name field: Enter saves, Escape cancels, leaving an untouched field cancels. */
 export function FolderNameField({
@@ -221,23 +221,23 @@ export function FolderNameField({
         onBlur={() => {
           if (!value.trim() || value.trim() === initial) onCancel();
         }}
-        style={{ ...sx(INPUT), borderColor: "#17695A", boxShadow: "0 0 0 3px #EAF3EF" }}
+        style={{ ...sx(INPUT), borderColor: "var(--c-17695a)", boxShadow: "0 0 0 3px var(--c-eaf3ef)" }}
       />
-      <p id="folder-name-problem" role={problem ? "alert" : undefined} style={{ margin: "4px 2px 0", fontSize: 11, color: problem ? "#A1402E" : "#6E6A64" }}>
+      <p id="folder-name-problem" role={problem ? "alert" : undefined} style={{ margin: "4px 2px 0", fontSize: 11, color: problem ? "var(--c-a1402e)" : "var(--c-6e6a64)" }}>
         {problem ?? "Enter to save · Esc to cancel"}
       </p>
     </div>
   );
 }
 
-const FOLDER_ROW = "height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: #1D1C1A; text-align: left";
+const FOLDER_ROW = "height: 34px; border: 0; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13.5px; color: var(--c-1d1c1a); text-align: left";
 
 /** One meter in the prototype's usage style: a label, a mono figure and a 3 px bar. */
 export function Meter({ label, value, fraction, title }: { label: string; value: string; fraction: number; title?: string }) {
   const f = Math.max(0, Math.min(1, fraction));
   return (
     <div title={title}>
-      <div style={sx("display: flex; justify-content: space-between; font-size: 11.5px; color: #6E6A64")}>
+      <div style={sx("display: flex; justify-content: space-between; font-size: 11.5px; color: var(--c-6e6a64)")}>
         <span>{label}</span>
         <span style={{ fontFamily: MONO }}>{value}</span>
       </div>
@@ -247,7 +247,7 @@ export function Meter({ label, value, fraction, title }: { label: string; value:
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(f * 100)}
-        style={sx("margin-top: 5px; height: 3px; background: #E7E4DE; border-radius: 3px; overflow: hidden")}
+        style={sx("margin-top: 5px; height: 3px; background: var(--c-e7e4de); border-radius: 3px; overflow: hidden")}
       >
         <div className={`qbar${f >= 1 ? " full" : f >= 0.9 ? " warn" : ""}`} style={{ transform: `scaleX(${f})` }} />
       </div>
@@ -303,17 +303,17 @@ export function BatchPanel({ batch, onFile, onDismiss }: { batch: BatchView; onF
       : ""
     : `4 at a time · each file is read, indexed and checked${batch.failed ? ` · ${batch.failed} failed` : ""}`;
   return (
-    <div className="rise" role="status" aria-live="polite" style={sx("margin: 2px 10px 8px; padding: 10px; border: 1px solid #E7E4DE; background: #fff; border-radius: 12px")}>
+    <div className="rise" role="status" aria-live="polite" style={sx("margin: 2px 10px 8px; padding: 10px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 12px")}>
       <div style={sx("display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px")}>
         <span style={sx("font-weight: 500")}>{title}</span>
-        <span style={{ font: `500 11px ${MONO}`, color: "#6E6A64" }}>{count}</span>
+        <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{count}</span>
       </div>
       {!fin && (
-        <div style={sx("margin-top: 8px; height: 3px; background: #EFECE6; border-radius: 3px; overflow: hidden")}>
+        <div style={sx("margin-top: 8px; height: 3px; background: var(--c-efece6); border-radius: 3px; overflow: hidden")}>
           <div className="qbar" style={{ transform: `scaleX(${(batch.done + batch.failed) / Math.max(1, batch.total)})` }} />
         </div>
       )}
-      {sub && <div style={sx("margin-top: 7px; font-size: 11.5px; color: #6E6A64")}>{sub}</div>}
+      {sub && <div style={sx("margin-top: 7px; font-size: 11.5px; color: var(--c-6e6a64)")}>{sub}</div>}
       {fin && (
         <div style={sx("margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap")}>
           {batch.pendingSuggestions > 0 && (
@@ -321,7 +321,7 @@ export function BatchPanel({ batch, onFile, onDismiss }: { batch: BatchView; onF
               type="button"
               className="btn tap"
               onClick={onFile}
-              style={sx("height: 30px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500")}
+              style={sx("height: 30px; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 8px; padding: 0 10px; font-size: 12px; font-weight: 500")}
             >
               File {batch.pendingSuggestions} by suggestion
             </button>
@@ -330,7 +330,7 @@ export function BatchPanel({ batch, onFile, onDismiss }: { batch: BatchView; onF
             type="button"
             className="btn tap"
             onClick={onDismiss}
-            style={sx("height: 30px; border: 1px solid #E7E4DE; background: #fff; color: #4A4743; border-radius: 8px; padding: 0 10px; font-size: 12px")}
+            style={sx("height: 30px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-4a4743); border-radius: 8px; padding: 0 10px; font-size: 12px")}
           >
             Done
           </button>
@@ -454,16 +454,16 @@ export function FileRow(p: FileRowProps) {
               className="ell"
               onClick={p.onChat}
               title={`${p.name} · chat with this file`}
-              style={sx("display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: #1D1C1A")}
+              style={sx("display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; font-weight: 500; color: var(--c-1d1c1a)")}
             >
               {p.name}
             </button>
           ) : (
-            <div className="ell" title={p.name} style={sx("font-size: 13px; font-weight: 500; color: #1D1C1A")}>
+            <div className="ell" title={p.name} style={sx("font-size: 13px; font-weight: 500; color: var(--c-1d1c1a)")}>
               {p.name}
             </div>
           )}
-          <div className="ell" style={sx("font-size: 11.5px; color: #6E6A64; margin-top: 2px; display: flex; align-items: center; gap: 6px")}>
+          <div className="ell" style={sx("font-size: 11.5px; color: var(--c-6e6a64); margin-top: 2px; display: flex; align-items: center; gap: 6px")}>
             {p.folder && (
               <>
                 <span style={dotStyle(FOLDER_HEX[p.folder.color], 6)} />
@@ -474,12 +474,12 @@ export function FileRow(p: FileRowProps) {
             <span className="ell">{meta}</span>
           </div>
           {busy && (
-            <div style={sx("margin-top: 7px; height: 2px; background: #E7E4DE; border-radius: 2px; overflow: hidden")}>
+            <div style={sx("margin-top: 7px; height: 2px; background: var(--c-e7e4de); border-radius: 2px; overflow: hidden")}>
               <div className="bar" style={{ width: `${Math.round(p.status === "reading" ? 100 : p.pct)}%` }} />
             </div>
           )}
           {p.status === "failed" && (
-            <div style={sx("margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: #A1402E")}>
+            <div style={sx("margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--c-a1402e)")}>
               <span className="ell" title={p.failReason} style={sx("flex: 1")}>
                 {p.failReason}
               </span>
@@ -488,7 +488,7 @@ export function FileRow(p: FileRowProps) {
                   type="button"
                   className="btn"
                   onClick={p.onRemove}
-                  style={sx("height: 24px; border: 1px solid #E7E4DE; background: #fff; border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: #4A4743; flex: none")}
+                  style={sx("height: 24px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 7px; padding: 0 8px; font-size: 11.5px; color: var(--c-4a4743); flex: none")}
                 >
                   Remove
                 </button>
@@ -502,8 +502,8 @@ export function FileRow(p: FileRowProps) {
           )}
           {ready &&
             p.otherWarnings?.map((w) => (
-              <div key={w} className="ell" title={w} style={sx("margin-top: 5px; font-size: 11.5px; color: #8A5A0B; display: flex; gap: 6px; align-items: center")}>
-                <span style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: #D99A1E")} />
+              <div key={w} className="ell" title={w} style={sx("margin-top: 5px; font-size: 11.5px; color: var(--c-8a5a0b); display: flex; gap: 6px; align-items: center")}>
+                <span style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: var(--c-d99a1e)")} />
                 <span className="ell">{w}</span>
               </div>
             ))}
@@ -518,7 +518,7 @@ export function FileRow(p: FileRowProps) {
                 style={sx("border-radius: 8px; padding: 0 9px 0 7px; border-style: dashed; gap: 6px")}
               >
                 <SmallPlusIcon />
-                <span style={sx("color: #6E6A64")}>File in</span>
+                <span style={sx("color: var(--c-6e6a64)")}>File in</span>
                 <span style={dotStyle(FOLDER_HEX[p.suggestion.color], 7)} />
                 <span>{p.suggestion.name}</span>
               </button>
@@ -539,7 +539,7 @@ export function FileRow(p: FileRowProps) {
             aria-haspopup="menu"
             aria-expanded={!!p.menuOpen}
             style={sx(
-              "width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
+              "width: 26px; height: 26px; flex: none; border: 0; background: transparent; border-radius: 7px; color: var(--c-4a4743); display: inline-flex; align-items: center; justify-content: center",
             )}
           >
             <MoreIcon />
@@ -725,7 +725,7 @@ export function Sidebar(p: SidebarProps) {
           <span className="ell" style={sx("flex: 1")}>
             {f.name}
           </span>
-          <span style={{ font: `500 11px ${MONO}`, color: "#6E6A64" }}>{count}</span>
+          <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{count}</span>
         </button>
         {f.folder && sel && !f.pending && (
           <button
@@ -737,7 +737,7 @@ export function Sidebar(p: SidebarProps) {
             aria-expanded={p.folderMenuFor === f.id}
             onClick={(e) => f.folder && p.onFolderMenu(f.folder, e.currentTarget.getBoundingClientRect())}
             style={sx(
-              "position: absolute; right: 4px; top: 5px; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
+              "position: absolute; right: 4px; top: 5px; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 7px; color: var(--c-4a4743); display: inline-flex; align-items: center; justify-content: center",
             )}
           >
             <MoreIcon />
@@ -753,7 +753,7 @@ export function Sidebar(p: SidebarProps) {
       className={`side enter${p.open ? "" : " shut"}`}
       aria-label="Sources"
       inert={!isPhone && !p.open}
-      style={sx("background: #F4F2EE; height: 100%")}
+      style={sx("background: var(--side); height: 100%")}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -769,7 +769,7 @@ export function Sidebar(p: SidebarProps) {
         if (e.dataTransfer.files.length) p.onDropFiles(e.dataTransfer.files);
       }}
     >
-      <div className="sidein" style={{ ...sx("width: 272px; height: 100%; display: flex; flex-direction: column"), boxShadow: filesOver ? "inset 0 0 0 2px #17695A" : undefined }}>
+      <div className="sidein" style={{ ...sx("width: 272px; height: 100%; display: flex; flex-direction: column"), boxShadow: filesOver ? "inset 0 0 0 2px var(--c-17695a)" : undefined }}>
         <div style={sx("height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 16px")}>
           <Wordmark size={24} />
           <button type="button" className="btn tap ib wide" onClick={p.onToggleSide} aria-label="Close sources panel" title="Close sources panel">
@@ -778,7 +778,7 @@ export function Sidebar(p: SidebarProps) {
         </div>
         <div style={sx("flex: none; padding: 2px 18px 8px; display: flex; align-items: baseline; gap: 8px")}>
           <h2 style={sx("margin: 0; font-size: 13px; font-weight: 600")}>Sources</h2>
-          {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "#6E6A64" }}>{documents.length}</span>}
+          {documents.length > 0 && <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{documents.length}</span>}
         </div>
         <div style={sx("flex: none; padding: 0 10px; display: flex; gap: 6px")}>
           <button
@@ -786,7 +786,7 @@ export function Sidebar(p: SidebarProps) {
             className="btn tap"
             onClick={p.onPickFile}
             style={sx(
-              "flex: 1; min-width: 0; height: 34px; border: 0; background: #1D1C1A; color: #FAF9F6; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500",
+              "flex: 1; min-width: 0; height: 34px; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500",
             )}
           >
             <UploadIcon size={15} />
@@ -797,7 +797,7 @@ export function Sidebar(p: SidebarProps) {
             className="btn tap"
             onClick={p.onPickFolder}
             style={sx(
-              "flex: 1; min-width: 0; height: 34px; border: 1px solid #E7E4DE; background: #fff; color: #1D1C1A; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; white-space: nowrap",
+              "flex: 1; min-width: 0; height: 34px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-1d1c1a); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; white-space: nowrap",
             )}
           >
             <FolderIcon size={15} />
@@ -806,7 +806,7 @@ export function Sidebar(p: SidebarProps) {
         </div>
         <div style={sx("flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column")}>
           <div style={sx("flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px")}>
-            <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>Folders</div>
+            <div style={sx("padding: 16px 18px 6px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>Folders</div>
             <div style={sx("padding: 0 10px; display: flex; flex-direction: column; gap: 1px")}>
               {folderRow({ id: "all", name: "All documents" })}
               {folders.map((f) => folderRow({ id: f.id, name: f.name, color: f.color, pending: f.pending, folder: f }))}
@@ -827,7 +827,7 @@ export function Sidebar(p: SidebarProps) {
                   disabled={atLimit}
                   title={atLimit ? `You have ${p.folderLimit} folders, the most an account can have. Delete one to make another.` : undefined}
                   onClick={() => setCreating(true)}
-                  style={{ ...sx(FOLDER_ROW), color: "#6E6A64", fontSize: 13, opacity: atLimit ? 0.5 : 1 }}
+                  style={{ ...sx(FOLDER_ROW), color: "var(--c-6e6a64)", fontSize: 13, opacity: atLimit ? 0.5 : 1 }}
                 >
                   <span aria-hidden style={sx("width: 8px; display: inline-flex; justify-content: center; flex: none")}>
                     <PlusIcon size={11} width={2} />
@@ -837,22 +837,22 @@ export function Sidebar(p: SidebarProps) {
               )}
             </div>
             {selecting ? (
-              <div style={sx("padding: 10px 10px 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
+              <div style={sx("padding: 10px 10px 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
                 <label className="selall" title={allPicked ? "Clear the selection in this view" : "Select every file in this view"}>
                   <span className="selhit">
                     <input ref={allBox} type="checkbox" className="srOnly" checked={allPicked} disabled={inView.length === 0} onChange={toggleAll} />
                     <span className="selbox" aria-hidden>
-                      {allPicked ? <CheckIcon size={11} /> : somePicked ? <span style={sx("width: 8px; height: 2px; border-radius: 2px; background: #fff")} /> : null}
+                      {allPicked ? <CheckIcon size={11} /> : somePicked ? <span style={sx("width: 8px; height: 2px; border-radius: 2px; background: var(--c-ffffff)")} /> : null}
                     </span>
                   </span>
-                  <span style={sx("color: #1D1C1A")}>Select all</span>
+                  <span style={sx("color: var(--c-1d1c1a)")}>Select all</span>
                 </label>
                 <span className="ell" style={sx("padding-right: 8px")}>
                   {listTitle}
                 </span>
               </div>
             ) : (
-              <div style={sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
+              <div style={sx("padding: 12px 10px 2px 18px; min-height: 36px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>
                 <span className="ell" style={sx("flex: 1")}>
                   {listTitle}
                 </span>
@@ -894,7 +894,7 @@ export function Sidebar(p: SidebarProps) {
             )}
             <div style={sx("padding: 0 10px")}>
               {total === 0 && (
-                <p style={sx("margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: #6E6A64")}>
+                <p style={sx("margin: 4px 8px; font-size: 12.5px; line-height: 1.5; color: var(--c-6e6a64)")}>
                   {fileCount === 0
                     ? "Nothing yet. Files you upload are private to your account."
                     : term
@@ -965,7 +965,7 @@ export function Sidebar(p: SidebarProps) {
                   type="button"
                   className="btn"
                   onClick={() => setShowN((n) => n + PAGE)}
-                  style={sx("margin: 6px 8px 0; height: 30px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; padding: 0 10px; font-size: 12px; color: #4A4743")}
+                  style={sx("margin: 6px 8px 0; height: 30px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 8px; padding: 0 10px; font-size: 12px; color: var(--c-4a4743)")}
                 >
                   Show {Math.min(PAGE, total - showN)} more of {total}
                 </button>
@@ -975,7 +975,7 @@ export function Sidebar(p: SidebarProps) {
           {selecting && (
             <div className="rise selbar" role="toolbar" aria-label="Selected files">
               <div style={sx("display: flex; align-items: center; justify-content: space-between; gap: 8px")}>
-                <span role="status" aria-live="polite" className="ell" style={sx("font-size: 13px; font-weight: 600; color: #1D1C1A; padding-left: 2px")}>
+                <span role="status" aria-live="polite" className="ell" style={sx("font-size: 13px; font-weight: 600; color: var(--c-1d1c1a); padding-left: 2px")}>
                   {n === 0 ? "Select files" : `${n} selected`}
                 </span>
                 <button type="button" className="btn selcancel" onClick={p.onSelectEnd}>
@@ -989,7 +989,7 @@ export function Sidebar(p: SidebarProps) {
                   disabled={n === 0}
                   aria-label={n ? `Move ${docsWord(n)} to a folder` : "Move to folder"}
                   onClick={() => p.onMoveSelected(picked.map((d) => d.id))}
-                  style={sx("flex: 1; border: 0; background: #1D1C1A; color: #FAF9F6; gap: 7px")}
+                  style={sx("flex: 1; border: 0; background: var(--c-1d1c1a); color: var(--c-faf9f6); gap: 7px")}
                 >
                   <FolderIcon size={14} />
                   Move to folder
@@ -1000,7 +1000,7 @@ export function Sidebar(p: SidebarProps) {
                   disabled={n === 0}
                   aria-label={n ? `Delete ${docsWord(n)}` : "Delete"}
                   onClick={() => p.onDeleteSelected(picked.map((d) => d.id))}
-                  style={sx("flex: none; border: 1px solid #E7E4DE; background: #fff; color: #B42318")}
+                  style={sx("flex: none; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); color: var(--c-b42318)")}
                 >
                   Delete
                 </button>
@@ -1010,7 +1010,7 @@ export function Sidebar(p: SidebarProps) {
         </div>
         <div className="sfoot" style={sx("flex: none; padding-left: 10px; padding-right: 10px")}>
           {p.usage && fileCount > 0 && <UsageMeters usage={p.usage} />}
-          <div aria-hidden style={sx("height: 1px; background: #E7E4DE; margin: 0 8px 8px")} />
+          <div aria-hidden style={sx("height: 1px; background: var(--c-e7e4de); margin: 0 8px 8px")} />
           <button
             type="button"
             className={`btn acctrow${p.accountOpen ? " on" : ""}`}
@@ -1018,11 +1018,11 @@ export function Sidebar(p: SidebarProps) {
             aria-expanded={p.accountOpen}
             aria-label={`Account and usage, ${p.email}`}
             onClick={(e) => p.onAccountMenu(e.currentTarget.getBoundingClientRect())}
-            style={sx("width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: #4A4743")}
+            style={sx("width: 100%; height: 44px; border: 0; background: transparent; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 8px; text-align: left; color: var(--c-4a4743)")}
           >
             <span
               aria-hidden
-              style={sx("width: 28px; height: 28px; flex: none; border-radius: 99px; background: #E7E4DE; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4A4743")}
+              style={sx("width: 28px; height: 28px; flex: none; border-radius: 99px; background: var(--c-e7e4de); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--c-4a4743)")}
             >
               {(p.email.trim()[0] ?? "?").toUpperCase()}
             </span>

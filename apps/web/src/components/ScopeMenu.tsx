@@ -80,9 +80,9 @@ export function ScopeMenu({
       role="menu"
       aria-label={heading}
       onKeyDown={onKey}
-      style={sx(`${pos}; overflow-y: auto; background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px rgba(29,28,26,.25)`)}
+      style={sx(`${pos}; overflow-y: auto; background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -16px var(--a-29-28-26-0p25)`)}
     >
-      <div style={sx("padding: 6px 8px; font-size: 11.5px; color: #6E6A64")}>{heading}</div>
+      <div style={sx("padding: 6px 8px; font-size: 11.5px; color: var(--c-6e6a64)")}>{heading}</div>
       {searchOn && (
         <div style={sx("padding: 2px 4px 6px")}>
           <input
@@ -91,13 +91,13 @@ export function ScopeMenu({
             value={query}
             onChange={(e) => onQuery(e.target.value)}
             placeholder="Find a file or folder"
-            style={sx("width: 100%; height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: #1D1C1A; outline: none")}
+            style={sx("width: 100%; height: 32px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--c-1d1c1a); outline: none")}
           />
         </div>
       )}
       {items.map((o, i) =>
         o.kind === "heading" ? (
-          <div key={`h${i}`} style={sx("padding: 10px 8px 4px; font-size: 11.5px; color: #6E6A64")}>
+          <div key={`h${i}`} style={sx("padding: 10px 8px 4px; font-size: 11.5px; color: var(--c-6e6a64)")}>
             {o.name}
           </div>
         ) : (
@@ -108,12 +108,12 @@ export function ScopeMenu({
             className="btn fold"
             onClick={() => onPick(o.scope)}
             style={sx(
-              "width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: #1D1C1A; text-align: left",
+              "width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 13px; color: var(--c-1d1c1a); text-align: left",
             )}
           >
             <span style={o.dot} />
             <span style={sx("flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis")}>{o.name}</span>
-            <span style={{ font: `500 11px ${MONO}`, color: "#6E6A64" }}>{o.mark}</span>
+            <span style={{ font: `500 11px ${MONO}`, color: "var(--c-6e6a64)" }}>{o.mark}</span>
           </button>
         ),
       )}

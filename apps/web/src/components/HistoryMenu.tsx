@@ -178,11 +178,11 @@ export function HistoryMenu({
           role="dialog"
           aria-label="Chat history"
           style={sx(
-            "background: #fff; border: 1px solid #E7E4DE; border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08); display: flex; flex-direction: column; max-height: min(540px, 74vh)",
+            "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px -12px var(--a-29-28-26-0p28), 0 2px 6px -2px var(--a-29-28-26-0p08); display: flex; flex-direction: column; max-height: min(540px, 74vh)",
           )}
         >
           <span className="grab" aria-hidden />
-          <button type="button" className="btn mi" data-hnew onClick={onNewChat} style={sx("flex: none; color: #1D1C1A; font-weight: 500")}>
+          <button type="button" className="btn mi" data-hnew onClick={onNewChat} style={sx("flex: none; color: var(--c-1d1c1a); font-weight: 500")}>
             <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
               <PlusIcon size={15} width={1.9} />
             </span>
@@ -198,13 +198,13 @@ export function HistoryMenu({
           )}
           <nav aria-label="Past chats" style={sx("flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 4px")}>
             {groups.length === 0 && (
-              <p style={sx("margin: 14px 8px 0; font-size: 12.5px; line-height: 1.5; color: #6E6A64")}>
+              <p style={sx("margin: 14px 8px 0; font-size: 12.5px; line-height: 1.5; color: var(--c-6e6a64)")}>
                 {chats.length ? `No chats match “${query.trim()}”.` : "No chats yet. Your questions and their sourced answers will be kept here."}
               </p>
             )}
             {groups.map((g) => (
               <div key={g.label}>
-                <div style={sx("padding: 12px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>{g.label}</div>
+                <div style={sx("padding: 12px 9px 5px; font-size: 11.5px; font-weight: 500; color: var(--c-6e6a64)")}>{g.label}</div>
                 <div style={sx("display: flex; flex-direction: column; gap: 1px")}>
                   {g.items.map((c) => {
                     const active = c.id === activeId;
@@ -250,7 +250,7 @@ export function HistoryMenu({
                           onClick={() => onOpen(c)}
                           aria-current={active ? "page" : undefined}
                           title={c.title}
-                          style={sx("flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: #1D1C1A")}
+                          style={sx("flex: 1; height: 34px; border: 0; background: transparent; padding: 0 4px 0 9px; text-align: left; font-size: 13.5px; color: var(--c-1d1c1a)")}
                         >
                           {c.title}
                         </button>
@@ -266,7 +266,7 @@ export function HistoryMenu({
                           aria-haspopup="menu"
                           aria-expanded={menuOpen}
                           style={sx(
-                            "width: 28px; height: 28px; margin-right: 3px; flex: none; border: 0; background: transparent; border-radius: 7px; color: #4A4743; display: inline-flex; align-items: center; justify-content: center",
+                            "width: 28px; height: 28px; margin-right: 3px; flex: none; border: 0; background: transparent; border-radius: 7px; color: var(--c-4a4743); display: inline-flex; align-items: center; justify-content: center",
                           )}
                         >
                           <MoreIcon />
@@ -283,7 +283,7 @@ export function HistoryMenu({
                 className="btn"
                 disabled={loadingMore}
                 onClick={() => void showMore()}
-                style={sx("margin: 8px 6px 2px; width: calc(100% - 12px); height: 32px; border: 1px solid #E7E4DE; background: #fff; border-radius: 8px; font-size: 12px; color: #4A4743")}
+                style={sx("margin: 8px 6px 2px; width: calc(100% - 12px); height: 32px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 8px; font-size: 12px; color: var(--c-4a4743)")}
               >
                 {loadingMore ? "Loading…" : `Show ${Math.min(50, remaining)} more of ${matching.length + remaining}`}
               </button>
@@ -293,7 +293,7 @@ export function HistoryMenu({
             type="button"
             className="btn tap ponly"
             onClick={onClose}
-            style={sx("flex: none; margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743")}
+            style={sx("flex: none; margin-top: 8px; width: 100%; height: 44px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; font-size: 14px; color: var(--c-4a4743)")}
           >
             Close
           </button>

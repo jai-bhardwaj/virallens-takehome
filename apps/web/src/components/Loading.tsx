@@ -16,13 +16,13 @@ export function LaunchScreen({ error, onRetry }: { error?: string | null; onRetr
       role={error ? "alert" : "status"}
       aria-live="polite"
       style={sx(
-        "min-height: 640px; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 24px 6vh; background: #FAF9F6; color: #1D1C1A; font-size: 14px",
+        "min-height: 640px; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 24px 6vh; background: var(--c-faf9f6); color: var(--c-1d1c1a); font-size: 14px",
       )}
     >
       {error ? (
         <>
           <Logo size={26} />
-          <p className="rise d2" style={sx("margin: 0; max-width: 420px; text-align: center; color: #4A4743; line-height: 1.6")}>
+          <p className="rise d2" style={sx("margin: 0; max-width: 420px; text-align: center; color: var(--c-4a4743); line-height: 1.6")}>
             {error}
           </p>
           {onRetry && (
@@ -30,7 +30,7 @@ export function LaunchScreen({ error, onRetry }: { error?: string | null; onRetr
               type="button"
               className="btn tap rise d3"
               onClick={onRetry}
-              style={sx("height: 36px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; padding: 0 14px; font-size: 13px; color: #1D1C1A")}
+              style={sx("height: 36px; border: 1px solid var(--c-e7e4de); background: var(--c-ffffff); border-radius: 10px; padding: 0 14px; font-size: 13px; color: var(--c-1d1c1a)")}
             >
               Try again
             </button>
@@ -39,7 +39,7 @@ export function LaunchScreen({ error, onRetry }: { error?: string | null; onRetr
       ) : (
         <>
           <LogoLoader size={48} />
-          <p className="rise d2" style={sx("margin: 0; font-size: 13.5px; color: #6E6A64")}>
+          <p className="rise d2" style={sx("margin: 0; font-size: 13.5px; color: var(--c-6e6a64)")}>
             Opening your documents
           </p>
         </>

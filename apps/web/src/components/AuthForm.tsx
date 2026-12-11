@@ -47,15 +47,15 @@ export function AuthDemo({ at }: { at?: number }) {
     <div
       aria-hidden
       style={sx(
-        "background: #fff; border: 1px solid #E7E4DE; border-radius: 18px; padding: 22px; min-height: 330px; box-shadow: 0 1px 2px rgba(29,28,26,.04), 0 18px 40px -20px rgba(29,28,26,.16)",
+        "background: var(--c-ffffff); border: 1px solid var(--c-e7e4de); border-radius: 18px; padding: 22px; min-height: 330px; box-shadow: 0 1px 2px var(--a-29-28-26-0p04), 0 18px 40px -20px var(--a-29-28-26-0p16)",
       )}
     >
-      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6E6A64")}>
-        <span style={sx("width: 8px; height: 8px; border-radius: 3px; background: #6F86A6")} />
+      <div style={sx("display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-6e6a64)")}>
+        <span style={sx("width: 8px; height: 8px; border-radius: 3px; background: var(--c-6f86a6)")} />
         Legal · 1 doc
       </div>
       {d.q && (
-        <p className="rise" style={sx("margin: 16px 0 0 auto; width: fit-content; background: #F4F2EE; border-radius: 14px; padding: 8px 14px; font-size: 13px")}>
+        <p className="rise" style={sx("margin: 16px 0 0 auto; width: fit-content; background: var(--c-f4f2ee); border-radius: 14px; padding: 8px 14px; font-size: 13px")}>
           What is the notice period for termination?
         </p>
       )}
@@ -76,15 +76,15 @@ export function AuthDemo({ at }: { at?: number }) {
       )}
       <div className={d.open ? "exp on" : "exp"}>
         <div>
-          <div style={sx("margin-top: 14px; border: 1px solid #E7E4DE; border-radius: 12px; padding: 12px 14px; background: #FAF9F6")}>
-            <div style={sx("display: flex; gap: 8px; font-size: 12px; color: #6E6A64")}>
-              <span style={sx("font-weight: 500; color: #1D1C1A")}>northwind-msa.pdf</span>
+          <div style={sx("margin-top: 14px; border: 1px solid var(--c-e7e4de); border-radius: 12px; padding: 12px 14px; background: var(--c-faf9f6)")}>
+            <div style={sx("display: flex; gap: 8px; font-size: 12px; color: var(--c-6e6a64)")}>
+              <span style={sx("font-weight: 500; color: var(--c-1d1c1a)")}>northwind-msa.pdf</span>
               <span>page 1</span>
               <span>v2</span>
             </div>
-            <p style={sx("margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: #4A4743")}>
+            <p style={sx("margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--c-4a4743)")}>
               …may terminate for convenience by{" "}
-              <mark style={{ ...sx("border-radius: 3px; padding: 0 2px; color: #1D1C1A; transition: background .6s ease"), background: d.marked ? "#FBEBC3" : "transparent" }}>
+              <mark style={{ ...sx("border-radius: 3px; padding: 0 2px; color: var(--c-1d1c1a); transition: background .6s ease"), background: d.marked ? "var(--c-fbebc3)" : "transparent" }}>
                 giving sixty (60) days written notice
               </mark>{" "}
               to the other party.
@@ -93,7 +93,7 @@ export function AuthDemo({ at }: { at?: number }) {
         </div>
       </div>
       {d.ok && (
-        <p className="rise" style={sx("margin: 14px 0 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #17695A")}>
+        <p className="rise" style={sx("margin: 14px 0 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--accent-text)")}>
           <CheckIcon />
           Sourced · quote matched word for word
         </p>
@@ -102,9 +102,9 @@ export function AuthDemo({ at }: { at?: number }) {
   );
 }
 
-const LABEL = "font-size: 13px; font-weight: 500; color: #4A4743";
-const FIELD_NOTE = "display: block; margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: #6E6A64";
-const FIELD_ERROR = "display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #A1402E";
+const LABEL = "font-size: 13px; font-weight: 500; color: var(--c-4a4743)";
+const FIELD_NOTE = "display: block; margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-6e6a64)";
+const FIELD_ERROR = "display: block; margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--c-a1402e)";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 10;
 
@@ -302,7 +302,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
   const pLabel = onPasswordStep ? label : "Continue";
 
   return (
-    <main style={sx("min-height: 100dvh; color: #1D1C1A; font-size: 14px; background: #FAF9F6")}>
+    <main style={sx("min-height: 100dvh; color: var(--c-1d1c1a); font-size: 14px; background: var(--c-faf9f6)")}>
       {/* Phones (under 768 px). Hidden on desktop by CSS; see .pauth in globals.css. */}
       <div className={`pauth ${screen}`} data-noscroll="">
         <div className="pa-top rise d1">
@@ -404,7 +404,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
             {/* Kept in the page, empty, so screen readers announce an error when one appears. */}
             <div role="alert">{error && <p className="pa-banner rise">{error}</p>}</div>
             <button type="submit" className="btn pa-btn" disabled={busy || (onPasswordStep && waitLeft > 0)} style={{ opacity: onPasswordStep && waitLeft > 0 ? 0.6 : 1 }}>
-              {busy && <Dots color="#FAF9F6" />}
+              {busy && <Dots color="var(--c-faf9f6)" />}
               {pLabel}
             </button>
           </form>
@@ -429,7 +429,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
             <h1 className="rise d2 authh" style={{ ...sx("font-weight: 400; line-height: 1.05; letter-spacing: -0.01em"), fontFamily: SERIF }}>
               {isSignup ? "Create your account" : "Welcome back"}
             </h1>
-            <p className="rise d3 wide" style={sx("margin: 10px 0 0; color: #6E6A64; line-height: 1.55")}>
+            <p className="rise d3 wide" style={sx("margin: 10px 0 0; color: var(--c-6e6a64); line-height: 1.55")}>
               Ask questions about your own documents. Every answer shows the exact passage it came from.
             </p>
             <form className="rise d4 authform" noValidate onSubmit={submit} aria-busy={busy} style={sx("display: flex; flex-direction: column; gap: 14px")}>
@@ -513,7 +513,7 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                 {/* Kept in the page, empty, so screen readers announce an error when one appears. */}
                 <div role="alert">
                   {error && (
-                    <p className="rise" style={sx("margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #A1402E; background: #FBEDEA; border: 1px solid #F2D3CC; border-radius: 10px; padding: 8px 12px")}>
+                    <p className="rise" style={sx("margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--c-a1402e); background: var(--c-fbedea); border: 1px solid var(--c-f2d3cc); border-radius: 10px; padding: 8px 12px")}>
                       {error}
                     </p>
                   )}
@@ -523,40 +523,40 @@ export function AuthForm({ mode, demoAt, preview }: { mode: "login" | "signup"; 
                   className="btn tap authbtn"
                   disabled={busy || waitLeft > 0}
                   style={sx(
-                    `width: 100%; border: 0; border-radius: 10px; background: #1D1C1A; color: #FAF9F6; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px; opacity: ${waitLeft > 0 ? 0.6 : 1}`,
+                    `width: 100%; border: 0; border-radius: 10px; background: var(--c-1d1c1a); color: var(--c-faf9f6); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px; opacity: ${waitLeft > 0 ? 0.6 : 1}`,
                   )}
                 >
-                  {busy && <Dots color="#FAF9F6" />}
+                  {busy && <Dots color="var(--c-faf9f6)" />}
                   {label}
                 </button>
               </div>
             </form>
-            <p className="rise d5 authswitch" style={sx("margin: 22px 0 0; font-size: 13px; color: #6E6A64")}>
+            <p className="rise d5 authswitch" style={sx("margin: 22px 0 0; font-size: 13px; color: var(--c-6e6a64)")}>
               {isSignup ? "Already have an account?" : "New here?"}{" "}
               <Link
                 href={isSignup ? "/login" : "/signup"}
                 className="authlink"
-                style={sx("font-weight: 500; color: #1D1C1A; text-decoration: underline; text-decoration-color: #D9D5CD; text-underline-offset: 4px")}
+                style={sx("font-weight: 500; color: var(--c-1d1c1a); text-decoration: underline; text-decoration-color: var(--c-d9d5cd); text-underline-offset: 4px")}
               >
                 {isSignup ? "Sign in" : "Create an account"}
               </Link>
             </p>
           </div>
         </section>
-        <section className="wide" style={sx("flex: 1 1 460px; background: #F4F2EE; border-left: 1px solid #E7E4DE; display: flex; align-items: center; justify-content: center; padding: 48px")}>
+        <section className="wide" style={sx("flex: 1 1 460px; background: var(--c-f4f2ee); border-left: 1px solid var(--c-e7e4de); display: flex; align-items: center; justify-content: center; padding: 48px")}>
           <div className="rise d6" style={sx("width: 100%; max-width: 440px")}>
             <AuthDemo at={demoAt} />
-            <div style={sx("margin-top: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #4A4743")}>
+            <div style={sx("margin-top: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--c-4a4743)")}>
               <div className="rise d4" style={sx("display: flex; gap: 10px")}>
-                <span style={sx("font-weight: 500; color: #1D1C1A; width: 120px; flex: none")}>Cited or nothing</span>
+                <span style={sx("font-weight: 500; color: var(--c-1d1c1a); width: 120px; flex: none")}>Cited or nothing</span>
                 Every quote is checked against your file.
               </div>
               <div className="rise d5" style={sx("display: flex; gap: 10px")}>
-                <span style={sx("font-weight: 500; color: #1D1C1A; width: 120px; flex: none")}>Private</span>
+                <span style={sx("font-weight: 500; color: var(--c-1d1c1a); width: 120px; flex: none")}>Private</span>
                 Your files are visible only to you.
               </div>
               <div className="rise d6" style={sx("display: flex; gap: 10px")}>
-                <span style={sx("font-weight: 500; color: #1D1C1A; width: 120px; flex: none")}>Latest version</span>
+                <span style={sx("font-weight: 500; color: var(--c-1d1c1a); width: 120px; flex: none")}>Latest version</span>
                 New uploads replace old ones.
               </div>
             </div>
