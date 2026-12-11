@@ -74,16 +74,17 @@ function leaves(doc, win) {
     if (r.width < 2 || r.height < 2) continue;
     if (r.right <= 0 || r.bottom <= 0 || r.left >= win.innerWidth || r.top >= win.innerHeight) continue;
     if (!visible(el, win)) continue;
-    // Clipped away by a scroll box above it?
-    let clipped = false;
+    // Only the part a scroll box above it lets show counts: a paragraph half scrolled out of
+    // the thread is cut at the thread's edge, not lying under the header above it.
+    let v = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
       const cs = win.getComputedStyle(p);
       if (/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
         const pr = p.getBoundingClientRect();
-        if (r.bottom <= pr.top + 1 || r.top >= pr.bottom - 1 || r.right <= pr.left + 1 || r.left >= pr.right - 1) { clipped = true; break; }
+        v = { left: Math.max(v.left, pr.left), top: Math.max(v.top, pr.top), right: Math.min(v.right, pr.right), bottom: Math.min(v.bottom, pr.bottom) };
       }
     }
-    if (!clipped) out.push({ el, r });
+    if (v.right - v.left > 1 && v.bottom - v.top > 1) out.push({ el, r: v });
   }
   return out;
 }
@@ -160,6 +161,8 @@ function check(doc, win) {
       if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) continue;
       const top = doc.elementFromPoint(x, y);
       if (top && top.closest && top.closest("vercel-live-feedback")) continue;
+      // A menu's transparent click-away layer sits over everything under that menu on purpose.
+      if (top && typeof top.className === "string" && /scrim/.test(top.className)) continue;
       if (top && !layer.contains(top) && !layers.some((l) => l !== layer && l.contains(top) && layers.indexOf(l) > layers.indexOf(layer))) {
         const key = `shows through ${describe(layer)}: ${describe(top)}`;
         if (!seen.has(key)) { seen.add(key); issues.push(key); }
