@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MONO, SERIF, sx } from "@/lib/sx";
+import { MenuIcon, type MenuIconName } from "./icons";
 
 /** The Sourced mark: a page with one highlighted line, the passage an answer came from. */
 export function Logo({ size = 24 }: { size?: 24 | 26 }) {
@@ -267,4 +268,140 @@ export function useConfirm() {
   const accept = useCallback(() => close(true), [close]);
 
   return { confirm, confirmOpen: open, confirmDialog: <ConfirmDialog open={open} request={request} onCancel={cancel} onConfirm={accept} /> };
+}
+
+export interface PopItem {
+  label: string;
+  icon: MenuIconName;
+  hint?: string;
+  danger?: boolean;
+  /** Shown as information: muted and not pressable. */
+  info?: boolean;
+  /** Draw a divider above this item. */
+  divider?: boolean;
+  disabled?: boolean;
+  onSelect?: () => void;
+}
+
+export type PopPos = { left: number; top: number; up?: false } | { left: number; bottom: number; up: true };
+
+/** Where the prototype opens the file menu: beside the button, or below it when there's no room, above when near the bottom. */
+export function popPosition(rc: DOMRect): PopPos {
+  const beside = rc.right + 250 < window.innerWidth;
+  const left = beside ? rc.right + 6 : Math.max(8, Math.min(window.innerWidth - 244, rc.right - 236));
+  const top = beside ? rc.top - 6 : rc.bottom + 6;
+  const up = top + 230 > window.innerHeight;
+  return up ? { up: true, left, bottom: Math.max(8, window.innerHeight - (beside ? rc.bottom + 6 : rc.top - 6)) } : { left, top };
+}
+
+/**
+ * The prototype's .pop menu: a 236 px popover beside its button with no dim layer (a
+ * transparent click-catcher closes it), arrow keys and Escape; a bottom sheet with a
+ * grab handle and Cancel on phones.
+ */
+export function PopMenu({
+  open,
+  pos,
+  title,
+  items,
+  onClose,
+}: {
+  open: boolean;
+  pos: PopPos | null;
+  title: string;
+  items: PopItem[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useLatest(onClose);
+  useEffect(() => {
+    if (!open) return;
+    const el = ref.current;
+    const before = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => el?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus(), 30);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", onKey);
+      // Back to the button that opened it, unless the menu's action moved focus somewhere on purpose.
+      if (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement)) before?.focus?.();
+    };
+  }, [open, closeRef]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const list = ref.current ? [...ref.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')] : [];
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      (list[(i + 1) % list.length] ?? list[0])?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      (list[(i - 1 + list.length) % list.length] ?? list[0])?.focus();
+    } else if (e.key === "Tab") {
+      onClose();
+    }
+  };
+
+  const posStyle: React.CSSProperties = pos
+    ? pos.up
+      ? { left: pos.left, top: "auto", bottom: pos.bottom }
+      : { left: pos.left, top: pos.top }
+    : { left: -999, top: 0 };
+
+  return (
+    <>
+      {open && <button type="button" className="popscrim" aria-label="Close menu" tabIndex={-1} onClick={onClose} />}
+      <div className={`pop${open ? " on" : ""}${pos?.up ? " up" : ""}`} aria-hidden={!open} inert={!open} style={posStyle}>
+        <div
+          ref={ref}
+          role="menu"
+          aria-label={title}
+          onKeyDown={onKey}
+          style={sx(
+            "background: #fff; border: 1px solid #E7E4DE; border-radius: 12px; padding: 5px; box-shadow: 0 12px 32px -12px rgba(29,28,26,.28), 0 2px 6px -2px rgba(29,28,26,.08)",
+          )}
+        >
+          <span className="grab" aria-hidden />
+          <div className="ell" style={sx("padding: 7px 9px 5px; font-size: 11.5px; font-weight: 500; color: #6E6A64")}>
+            {title}
+          </div>
+          {items.map((o) => (
+            <div key={o.label}>
+              {o.divider && <div role="separator" style={sx("height: 1px; background: #EFECE6; margin: 4px 6px")} />}
+              <button
+                type="button"
+                role="menuitem"
+                className="btn mi"
+                disabled={o.disabled}
+                aria-disabled={o.info || undefined}
+                onClick={() => {
+                  if (o.info || !o.onSelect) return;
+                  onClose();
+                  o.onSelect();
+                }}
+                style={{ color: o.danger ? "#B42318" : o.info ? "#6E6A64" : "#1D1C1A", cursor: o.info ? "default" : undefined }}
+              >
+                <span aria-hidden style={sx("width: 16px; display: inline-flex; justify-content: center; flex: none")}>
+                  <MenuIcon name={o.icon} />
+                </span>
+                <span style={sx("flex: 1")}>{o.label}</span>
+                {o.hint && <span style={{ font: `500 11px ${MONO}`, color: "#8A867F" }}>{o.hint}</span>}
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn tap ponly"
+            onClick={onClose}
+            style={sx("margin-top: 8px; width: 100%; height: 44px; border: 1px solid #E7E4DE; background: #fff; border-radius: 10px; font-size: 14px; color: #4A4743")}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </>
+  );
 }
