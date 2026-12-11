@@ -20,6 +20,16 @@ const LEGACY: Record<string, string> = {
   ".ppt": "Older PowerPoint files (.ppt) aren't supported. Save it as .pptx and upload it again.",
 };
 
+/** Pictures: no OCR, so say so and what to upload instead. */
+const PICTURE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".heif", ".tif", ".tiff", ".bmp"];
+const PICTURE = "Pictures can't be read yet, because Sourced doesn't read text from images (OCR). Upload a PDF or Word file with selectable text.";
+/** Other word-processor formats that save cleanly as .docx. */
+const SAVE_AS_DOCX: Record<string, string> = {
+  ".odt": "OpenDocument text (.odt)",
+  ".rtf": "Rich Text (.rtf)",
+  ".pages": "Pages",
+};
+
 /** The zip-based Office formats: the part that proves the type, and how to name it to a person. */
 const OFFICE: Record<string, { part: string; kind: string; app: string; legacy: string }> = {
   ".docx": { part: "word/document.xml", kind: "a Word document", app: "Word", legacy: ".doc" },
@@ -43,6 +53,9 @@ const BINARY_SIGNATURES: [string, number[]][] = [
 ];
 
 const startsWithBytes = (data: Buffer, sig: number[]) => sig.every((b, i) => data[i] === b);
+/** A UTF-16 byte-order mark, as Notepad's "Unicode" encoding writes: its text holds NUL bytes by design. */
+const utf16Order = (data: Buffer): "utf-16le" | "utf-16be" | undefined =>
+  startsWithBytes(data, [0xff, 0xfe]) ? "utf-16le" : startsWithBytes(data, [0xfe, 0xff]) ? "utf-16be" : undefined;
 const isPdf = (data: Buffer) => data.subarray(0, 1024).indexOf("%PDF-", 0, "latin1") !== -1;
 const isEncryptedOffice = (data: Buffer) => startsWithBytes(data, COMPOUND) && data.indexOf(ENCRYPTED_PACKAGE) !== -1;
 
@@ -56,6 +69,7 @@ function describeContent(data: Buffer): string | undefined {
     return "a zip file";
   }
   if (startsWithBytes(data, COMPOUND)) return isEncryptedOffice(data) ? "a password-protected Office file" : "an older Office file (like .doc or .xls)";
+  if (utf16Order(data)) return "plain text";
   const binary = BINARY_SIGNATURES.find(([, sig]) => startsWithBytes(data, sig));
   if (binary) return binary[0];
   if (data.indexOf(0) === -1 && !new TextDecoder().decode(data.subarray(0, 4096), { stream: true }).includes("\uFFFD")) return "plain text";
@@ -72,6 +86,8 @@ function describeContent(data: Buffer): string | undefined {
 export function checkFileName(filename: string): string {
   const ext = path.extname(filename).toLowerCase();
   if (LEGACY[ext]) throw new ExtractionError(LEGACY[ext], "file_type");
+  if (PICTURE_EXTENSIONS.includes(ext)) throw new ExtractionError(PICTURE, "file_type");
+  if (SAVE_AS_DOCX[ext]) throw new ExtractionError(`${SAVE_AS_DOCX[ext]} files aren't supported. Save it as .docx and upload it again.`, "file_type");
   if (!SUPPORTED_EXTENSIONS.includes(ext)) throw new ExtractionError(UNSUPPORTED, "file_type");
   return ext;
 }
@@ -100,16 +116,32 @@ export function checkFileType(filename: string, data: Buffer): void {
   } else {
     const looks = describeContent(data);
     if (looks && looks !== "plain text") throw new ExtractionError(`This file is named ${ext} but looks like ${looks}.`, "file_type");
-    if (data.indexOf(0) !== -1) throw new ExtractionError(`This file is named ${ext} but isn't plain text.`, "file_type");
+    if (!utf16Order(data) && data.indexOf(0) !== -1) throw new ExtractionError(`This file is named ${ext} but isn't plain text.`, "file_type");
   }
 }
 
+/**
+ * Decodes a text file: a UTF-16 byte-order mark means UTF-16 (Notepad's "Unicode"); valid UTF-8
+ * (with or without a BOM) is UTF-8; anything else is read as Windows-1252, which is what Excel and
+ * older Windows tools write, so "José" stays "José" instead of becoming replacement characters.
+ */
 function decodeText(data: Buffer): string {
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(data);
-  // Lots of replacement characters means this isn't really text.
-  const bad = (text.match(/�/g) ?? []).length;
-  if (bad > 20 && bad / Math.max(text.length, 1) > 0.01) {
-    throw new ExtractionError("This file doesn't look like UTF-8 text. Save it as UTF-8 and upload it again.", "file_type");
+  const order = utf16Order(data);
+  let text: string;
+  if (order) text = new TextDecoder(order).decode(data);
+  else {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+    } catch {
+      // Windows-1252 text is mostly plain ASCII with a few accented letters; bytes that are mostly
+      // high (like a damaged or binary file) are not text in any encoding we should guess at.
+      let ascii = 0;
+      for (const b of data) if (b === 9 || b === 10 || b === 13 || (b >= 32 && b < 127)) ascii++;
+      if (ascii / data.length < 0.85) {
+        throw new ExtractionError("This file doesn't look like UTF-8 text. Save it as UTF-8 and upload it again.", "file_type");
+      }
+      text = new TextDecoder("windows-1252").decode(data);
+    }
   }
   return text.replace(/\r\n?/g, "\n");
 }

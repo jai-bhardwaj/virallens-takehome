@@ -15,6 +15,11 @@ interface Item {
 
 export const DEFAULT_MAX_PAGES = 1000;
 
+/** C0 control characters other than tab, newline and carriage return. */
+const UNMAPPED = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g;
+/** A stray one or two can be noise; this many means the font's letters aren't mapped. */
+const UNMAPPED_WARN_AT = 3;
+
 /**
  * Rebuilds each page's reading order from text positions instead of trusting the
  * PDF's internal order. Items on the same baseline become one line; a wide
@@ -80,6 +85,9 @@ export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Pr
   }
 
   const pages: ExtractedPage[] = [];
+  // Control characters in a page's text are glyphs the PDF maps to no real letter. Some apps write
+  // Hindi and other Indian-script PDFs this way; the letters around them often read wrongly too.
+  let unmapped = 0;
   try {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
@@ -87,8 +95,12 @@ export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Pr
       const items: Item[] = [];
       for (const raw of content.items) {
         if (!("str" in raw)) continue;
+        const str = raw.str.replace(UNMAPPED, () => {
+          unmapped++;
+          return "";
+        });
         items.push({
-          str: raw.str,
+          str,
           x: raw.transform[4],
           y: raw.transform[5],
           width: raw.width,
@@ -108,6 +120,11 @@ export async function extractPdf(data: Buffer, maxPages = DEFAULT_MAX_PAGES): Pr
   const chars = pages.reduce((sum, p) => sum + p.text.length, 0);
   const emptyPages = pages.filter((p) => p.text.trim().length < 20).length;
   if (chars === 0) throw noReadableText();
+  if (unmapped >= UNMAPPED_WARN_AT) {
+    warnings.push(
+      "Some letters in this PDF can't be read correctly, which happens with Hindi and other Indian-script PDFs from some apps. Answers from those parts may be wrong; if you have the Word file it came from, upload that instead.",
+    );
+  }
   if (emptyPages > 0) {
     warnings.push(
       `${emptyPages} of ${pages.length} page(s) have little or no text (likely scanned images). Answers can't use those pages.`,
