@@ -628,7 +628,7 @@ export default function Home() {
         return next;
       });
     try {
-      const [res] = await Promise.all([api<{ usage: Usage }>(`/documents/${doc.id}`, { method: "DELETE" }), afterExit(MOTION.slow)]);
+      const [res] = await Promise.all([api<{ usage: Usage }>(`/documents/${doc.id}`, { method: "DELETE" }), afterExit(MOTION.panel)]);
       setUsage(res.usage);
       // Answers that quoted it are gone from the open chat too.
       const seq = viewSeq.current;
@@ -681,7 +681,7 @@ export default function Home() {
     try {
       const [res] = await Promise.all([
         api<{ usage: Usage; deleted: string[] }>("/documents/delete", { method: "POST", body: JSON.stringify({ documentIds: [...gone] }) }),
-        afterExit(MOTION.slow),
+        afterExit(MOTION.panel),
       ]);
       setUsage(res.usage);
       // Answers that quoted them are gone from the open chat too.

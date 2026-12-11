@@ -3,10 +3,31 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
- * The motion tokens, mirrored from globals.css (--motion-*), for code that has to
- * wait for an exit animation before it unmounts something.
+ * The motion tokens, mirrored from globals.css (--dur-* and --ease-ios), for code that has to wait
+ * for an exit animation before it unmounts something. Keep the two in step.
  */
-export const MOTION = { fast: 120, base: 200, slow: 320, slower: 500 } as const;
+export const MOTION = {
+  /** A press going down. */
+  press: 100,
+  /** Colour and hover changes. */
+  fast: 150,
+  /** A desktop menu or popover opening, and closing. */
+  pop: 180,
+  popOut: 130,
+  /** Something leaving: a sheet, a panel, a removed row on a phone. */
+  exit: 220,
+  /** A new message rising in. */
+  msg: 250,
+  /** Sheets, panels and tab pages coming in, and a sheet springing back after a drag. */
+  panel: 360,
+  /** Spring settles and the desktop sidebar's width. */
+  settle: 450,
+  /** A whole screen fading in or out. */
+  screen: 400,
+} as const;
+
+/** iOS's sheet curve, for motion that JS drives. */
+export const EASE_IOS = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -28,14 +49,14 @@ export function useReducedMotion(): boolean {
 export const reducedMotionNow = () => typeof window !== "undefined" && window.matchMedia(REDUCED).matches;
 
 /** Waits for an exit animation (or not at all when motion is reduced). */
-export const afterExit = (ms: number = MOTION.base) =>
+export const afterExit = (ms: number = MOTION.exit) =>
   new Promise<void>((resolve) => setTimeout(resolve, reducedMotionNow() ? 0 : ms));
 
 /**
  * Keeps something mounted long enough to play its exit animation.
  * `state` is "open" while shown and "closed" while it animates out; put it on data-state.
  */
-export function usePresence(open: boolean, exitMs: number = MOTION.base) {
+export function usePresence(open: boolean, exitMs: number = MOTION.exit) {
   const [mounted, setMounted] = useState(open);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -51,11 +72,13 @@ export function usePresence(open: boolean, exitMs: number = MOTION.base) {
 }
 
 /**
- * Reveals already-verified text a few characters per frame, so a finished answer reads
- * as if it were being written. The text is complete and checked before this starts; this
- * only paces how it appears. Citation markers and **bold** are never shown half-typed.
+ * Reveals already-verified text a word at a time, so a finished answer reads as if it were being
+ * written. The text is complete and checked before this starts; this only paces how it appears.
+ * Whole words only (a half word would grow past the line end and jump to the next line), table rows
+ * only once complete, and citation markers and **bold** are never shown half-typed. Longer answers
+ * take a little longer, up to 1.6 s.
  */
-export function useReveal(text: string, active: boolean, msTotal = 900) {
+export function useReveal(text: string, active: boolean, msTotal = Math.min(1600, Math.max(700, text.length * 3))) {
   const [shown, setShown] = useState(active ? 0 : text.length);
   useEffect(() => {
     if (!active) return;
