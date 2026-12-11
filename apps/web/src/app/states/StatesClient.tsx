@@ -184,6 +184,10 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
   },
   "not-found": { title: "Not found", fixture: { docs: three, thread: [F.q2, F.a2], steps: [true, true, true] } },
   declined: { title: "Declined (off-topic)", fixture: { docs: three, thread: [F.q3, F.a3], steps: [true, true, true] } },
+  "sheet-over-chat": {
+    title: "Earlier answer's source open with a later answer below (phone sheet must cover it)",
+    fixture: { docs: three, thread: [F.q2, F.a5Unverified, F.q1, F.a1], answerScopes: { a1: LEGAL }, steps: [true, true, true], initial: { openSources: { a5: 1 } } },
+  },
   unverified: { title: "Unverified: closest passages only", fixture: { docs: three, thread: [F.q2, F.a5Unverified], steps: [true, true, true] } },
   outdated: {
     title: "Answer from an older version, with Ask again",
