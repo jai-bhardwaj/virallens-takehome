@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { reducedMotionNow } from "@/lib/motion";
 import { scopeInfo, scopeItems } from "@/lib/scope";
 import { sx } from "@/lib/sx";
 import type { DocumentInfo, Features, Folder, Message, Scope, Usage, User } from "@/lib/types";
@@ -147,6 +148,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const [creatingFolder, setCreatingFolder] = useState(initial?.creatingFolder ?? false);
   const [openSources, setOpenSources] = useState<Record<string, number>>(initial?.openSources ?? {});
   const topAnchor = useRef<HTMLDivElement>(null);
+  const threadEl = useRef<HTMLDivElement>(null);
   const composerAnchor = useRef<HTMLDivElement>(null);
 
   const openMenu = (m: Menu) => {
@@ -161,6 +163,13 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
   const closeMove = () => setMoveForId(null);
   const closeOverview = () => setOverviewId(null);
   const closeScopeMenu = () => setScopeMenu(null);
+
+  // As in the prototype, the thread follows new messages and the stage line to the bottom.
+  const threadLength = thread.length;
+  useEffect(() => {
+    const el = threadEl.current;
+    if (el && threadLength) el.scrollTo({ top: el.scrollHeight, behavior: reducedMotionNow() ? "auto" : "smooth" });
+  }, [threadLength, p.asking]);
 
   // Escape closes the phone drawer.
   useEffect(() => {
@@ -376,7 +385,7 @@ export function AppView({ composerRef, ...p }: AppViewProps) {
             )}
           </div>
 
-          <div style={sx("flex: 1; overflow-y: auto; padding: 0 20px")}>
+          <div ref={threadEl} style={sx("flex: 1; overflow-y: auto; padding: 0 20px")}>
             {!p.features.answers && (
               <div
                 style={sx(
