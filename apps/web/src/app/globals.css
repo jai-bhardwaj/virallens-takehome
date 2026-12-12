@@ -206,6 +206,37 @@
   --elev-3: inset 0 0.5px 0 rgba(255, 255, 255, 0.05), 0 2px 6px rgba(0, 0, 0, 0.32), 0 16px 36px -12px rgba(0, 0, 0, 0.5), 0 40px 80px -24px rgba(0, 0, 0, 0.62);
   --elev-up: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -12px 32px -14px rgba(0, 0, 0, 0.5), 0 -30px 70px -28px rgba(0, 0, 0, 0.6);
 }
+/* Scrollbars: thin, rounded, no track and no arrows, like Claude and ChatGPT. The thumb is faint
+   until the pointer is over the area that scrolls, and a little stronger on the thumb itself.
+   Chrome, Edge and Safari read the ::-webkit-scrollbar rules; Firefox only has the standard
+   properties, so they are set for Firefox alone (Chrome ignores the pseudo-elements once
+   scrollbar-color is set). */
+:root {
+  --sb-thumb: rgba(29, 28, 26, 0.14);
+  --sb-thumb-near: rgba(29, 28, 26, 0.26);
+  --sb-thumb-hover: rgba(29, 28, 26, 0.4);
+}
+:root[data-theme="dark"] {
+  --sb-thumb: rgba(255, 255, 255, 0.12);
+  --sb-thumb-near: rgba(255, 255, 255, 0.22);
+  --sb-thumb-hover: rgba(255, 255, 255, 0.36);
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-thumb {
+  background-color: var(--sb-thumb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  min-height: 32px;
+}
+*:hover::-webkit-scrollbar-thumb { background-color: var(--sb-thumb-near); }
+*::-webkit-scrollbar-thumb:hover, *::-webkit-scrollbar-thumb:active { background-color: var(--sb-thumb-hover); }
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) transparent; }
+  *:hover { scrollbar-color: var(--sb-thumb-near) transparent; }
+}
 :root[data-theme="dark"] [fill="#17695a" i] { fill: #277A65; }
 :root[data-theme="dark"] [stroke="#17695a" i] { stroke: #277A65; }
 :root[data-theme="dark"] [fill="#6e6a64" i] { fill: #A29E97; }
