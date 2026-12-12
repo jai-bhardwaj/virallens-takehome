@@ -60,6 +60,13 @@ export const msa = {
   ],
 };
 export const vendor = doc("d-vendor", "vendor-onboarding-notes.txt", { sizeBytes: 348, warnings: [INJECTION] });
+/** A Hindi PDF whose fonts map some letters to nothing: the extraction warning, as the server writes it. */
+export const hindiPdf = doc("d-hindi", "naukri-patra.pdf", {
+  sizeBytes: 24_334,
+  warnings: [
+    "Some letters in this PDF can't be read correctly, which happens with Hindi and other Indian-script PDFs from some apps. Answers from those parts may be wrong; if you have the Word file it came from, upload that instead.",
+  ],
+});
 export const handbook = doc("d-handbook", "team-handbook.docx", { pages: 14, sizeBytes: 212_000 });
 
 export const suggestions = new Map<string, FolderSuggestionView>([
@@ -91,6 +98,12 @@ for (const [id, s] of bulkSuggestions) bulkSuggestions.set(id, { ...s, color: fo
 export const failedUploads: UploadItem[] = [
   { id: "x18", name: "invoice-18.pdf", stage: "error", progress: 1, message: "Over the 25 MB file limit." },
   { id: "x40", name: "leave-policy-40.docx", stage: "error", progress: 1, message: "Not a real Word file, so it was skipped." },
+];
+
+/** Files the browser refuses before sending, each with the reason its row shows. */
+export const refusedShapes: UploadItem[] = [
+  { id: "p1", name: "offer-photo.jpg", stage: "error", progress: 1, message: "Pictures can't be read yet, because Sourced doesn't read text from images. Upload a PDF or Word file with selectable text." },
+  { id: "p2", name: "scanned-letter.pdf", stage: "error", progress: 1, message: "No readable text was found in this file. It may be empty, or a scanned image or photo of a page, and OCR (reading text from images) isn't supported. Upload a version with selectable text." },
 ];
 
 export const runningUploads: UploadItem[] = [

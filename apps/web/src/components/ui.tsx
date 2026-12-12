@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSheetDrag } from "@/lib/sheet";
+import { PICTURE_EXTENSIONS } from "@/lib/api";
 import { ALL_DOT, dotStyle, FOLDER_HEX, MONO, SERIF, sx } from "@/lib/sx";
 import type { FolderColor } from "@/lib/types";
 import { MenuIcon, type MenuIconName } from "./icons";
@@ -66,7 +67,9 @@ export const fileKind = (name: string) => {
   if (ext === "html" || ext === "htm") return "HTML";
   if (ext === "csv") return "CSV";
   if (ext === "md" || ext === "markdown") return "MD";
-  return "TXT";
+  if (ext === "txt") return "TXT";
+  if (PICTURE_EXTENSIONS.includes(`.${ext}`)) return "IMG";
+  return "FILE";
 };
 
 /** Whole seconds left until `until` (a Date.now() value), updated once a second; 0 once it has passed. */

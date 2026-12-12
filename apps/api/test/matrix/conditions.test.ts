@@ -79,7 +79,7 @@ describe.each(FILE_TYPES.map((t) => [t.type, t] as const))("%s", (_type, t: File
     expect(renamed.body.error).toContain(`This file is named ${t.wrongExtension} but isn't `);
     if (t.looksLike) expect(renamed.body.error).toContain(`(it looks like ${t.looksLike})`);
     else expect(renamed.body.error).not.toContain("it looks like");
-    const unsupported = await upload(agent, bytes, "acme.rtf");
+    const unsupported = await upload(agent, bytes, "acme.json");
     expect(unsupported.status).toBe(422);
     expect(unsupported.body).toMatchObject({ code: "file_type" });
     expect(unsupported.body.error).toMatch(/^Unsupported file type\. Upload a PDF, Word \(\.docx\), Excel \(\.xlsx\), PowerPoint \(\.pptx\), HTML/);

@@ -457,6 +457,7 @@ export const STATES: Record<string, { title: string; note?: string; fixture?: Fi
     title: "Uploading a new version (the file's own row)",
     fixture: { docs: [F.msaV1, F.vendor], uploads: [{ id: "u1", name: "northwind-msa.pdf", stage: "sending", progress: 0.62, message: "Uploading", targetId: "d-msa" }] },
   },
+  "upload-shapes": { title: "A picture and a scanned PDF refused, a Hindi PDF with a warning", fixture: { docs: [F.msaV1, F.hindiPdf], uploads: F.refusedShapes, initial: { tab: "files" } } },
   "upload-failed": { title: "Failed upload with reason and Remove", fixture: { docs: [F.msaV1], uploads: [F.failedUploads[0]] } },
   "batch-running": {
     title: "Batch: Uploading 60 files, 12 of 60",

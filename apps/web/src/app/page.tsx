@@ -8,7 +8,7 @@ import type { AnswerScope } from "@/components/MessageView";
 import { type BatchView, colorFor, type FolderSuggestionView, type UploadItem } from "@/components/Sidebar";
 import { useToasts } from "@/components/Toasts";
 import { deadlineIn, useConfirm, useSecondsLeft } from "@/components/ui";
-import { api, ApiError, chatMessages, signOutInBackground, deleteChat as deleteChatApi, FILE_TYPES_DETAIL, FILE_TYPES_PHRASE, listChats, renameChat as renameChatApi, uploadFile } from "@/lib/api";
+import { api, ApiError, chatMessages, signOutInBackground, deleteChat as deleteChatApi, FILE_TYPES_PHRASE, listChats, unsupportedMessage, renameChat as renameChatApi, uploadFile } from "@/lib/api";
 import { afterExit, MOTION } from "@/lib/motion";
 import { sameScope, scopeInfo } from "@/lib/scope";
 import { FOLDER_HEX } from "@/lib/sx";
@@ -469,7 +469,7 @@ export default function Home() {
       }
       const ext = `.${file.name.toLowerCase().split(".").pop() ?? ""}`;
       if (!features.fileTypes.includes(ext)) {
-        const message = `Not a supported file type. Upload ${FILE_TYPES_DETAIL}.`;
+        const message = unsupportedMessage(ext);
         patchUpload(id, { stage: "error", message });
         results.push({ item: items[i], ok: false, message });
         return;

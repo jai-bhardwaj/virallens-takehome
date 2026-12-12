@@ -75,6 +75,13 @@ export const formatBytes = (n: number) =>
 export const FILE_TYPES_PHRASE = "PDF, Word, Excel, PowerPoint, HTML, text, Markdown or CSV";
 /** The same list with the Office extensions spelled out, for "not a supported file type". */
 export const FILE_TYPES_DETAIL = "PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), HTML, TXT, Markdown or CSV";
+/** Picture extensions get their own message, since the reason (no OCR) is what people need to hear. */
+export const PICTURE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".heif", ".tif", ".tiff", ".bmp"];
+/** Why a file of this extension can't be uploaded, in words for its row. */
+export const unsupportedMessage = (ext: string) =>
+  PICTURE_EXTENSIONS.includes(ext)
+    ? "Pictures can't be read yet, because Sourced doesn't read text from images. Upload a PDF or Word file with selectable text."
+    : `Not a supported file type. Upload ${FILE_TYPES_DETAIL}.`;
 
 export type PartUnit = "page" | "slide" | "sheet";
 

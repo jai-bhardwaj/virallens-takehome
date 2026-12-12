@@ -495,8 +495,8 @@ export function FileRow(p: FileRowProps) {
             </div>
           )}
           {p.status === "failed" && (
-            <div style={sx("margin-top: 5px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--c-a1402e)")}>
-              <span className="ell" title={p.failReason} style={sx("flex: 1")}>
+            <div style={sx("margin-top: 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 11.5px; color: var(--c-a1402e)")}>
+              <span style={sx("line-height: 1.4; overflow-wrap: anywhere")}>
                 {p.failReason}
               </span>
               {p.onRemove && (
@@ -518,9 +518,9 @@ export function FileRow(p: FileRowProps) {
           )}
           {ready &&
             p.otherWarnings?.map((w) => (
-              <div key={w} className="ell" title={w} style={sx("margin-top: 5px; font-size: 11.5px; color: var(--c-8a5a0b); display: flex; gap: 6px; align-items: center")}>
-                <span style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: var(--c-d99a1e)")} />
-                <span className="ell">{w}</span>
+              <div key={w} style={sx("margin-top: 5px; font-size: 11.5px; color: var(--c-8a5a0b); display: flex; gap: 6px; align-items: flex-start")}>
+                <span style={sx("width: 5px; height: 5px; flex: none; border-radius: 5px; background: var(--c-d99a1e); margin-top: 6px")} />
+                <span style={sx("line-height: 1.4; overflow-wrap: anywhere")}>{w}</span>
               </div>
             ))}
           {ready && p.suggestion && !p.selectMode && (

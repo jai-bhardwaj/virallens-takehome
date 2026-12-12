@@ -350,7 +350,7 @@ describe("damaged, protected and misnamed files", () => {
 
   it("lists every supported type when the type isn't one", async () => {
     expect(SUPPORTED_EXTENSIONS).toEqual([".pdf", ".docx", ".xlsx", ".pptx", ".html", ".htm", ".txt", ".md", ".csv"]);
-    const err = await failure("photo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const err = await failure("data.json", Buffer.from("{}"));
     expect(err.code).toBe("file_type");
     expect(err.message).toBe("Unsupported file type. Upload a PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), HTML, text, Markdown or CSV file.");
   });
